@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/xmpp/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/xmpp/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Command-line XMPP Client]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/net/clix"/>
+    <id>tag:openfusion.net,2008:/net/clix</id>
+    <published>2008-01-10T00:00:00Z</published>
+    <updated>2008-01-10T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[From the quick-hack-department: I'm online for most of the day,<br>
+and almost always have one or two instant messaging (IM) clients<br>
+open - most often [pidgin/gaim](<a href="http://www.pidgin.im/">http://www.pidgin.im/</a>) and<br>
+[gajim](<a href="http://www.gajim.org/">http://www.gajim.org/</a>) lately. I also use IM to <a href="http://twitter.com/gavincarr">follow<br>
+twitter and to tweet</a>.<br>
+
+<p>Now graphical clients are very nice for lots of uses, but one thing
+they're often not good at is packing info into less space.
+Depending on how many people you're following, twitter in particular
+can get noisy fast, and I found myself really wanting a command-line
+xmpp client that I could just leave open in a term out of the way
+and use as a river-of-news style xmpp stream. Even read-only would
+be fine, since I could always pull up my graphical client to tweet
+(and I'm a
+<a href="http://blog.whatfettle.com/2008/01/05/are-you-a-twitter-twit-or-a-twerp/">twit, not a twerp</a>).</p>
+
+<p>Google turned up a few candidates, but nothing really had my use
+case in mind. So a couple of hours later, the first version of
+<code>clix</code> was born. It's a quick perl script using
+<a href="http://search.cpan.org/~elmex/Net-XMPP2-0.10/lib/Net/XMPP2.pm">Net::XMPP2</a>,
+and is available here:</p>
+
+<ul>
+<li>"http://www.openfusion.com.au/labs/dist/clix"</li>
+<li>"http://www.openfusion.com.au/labs/dist/clix-0.001004.tar.gz"</li>
+<li>"http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/clix-0.001004-1.of.noarch.rpm"</li>
+</ul>
+
+<p>It aggregates XMPP posts from any number of accounts into a single
+river-of-news style view, and is (currently at least) read-only
+i.e. there's no post capability.</p>
+
+<p><strong>Update:</strong> updated to version 0.001004 with Yoshizumi's fix from
+comments.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[DJabberd Bookmarks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/net/djabberd"/>
+    <id>tag:openfusion.net,2007:/net/djabberd</id>
+    <published>2007-12-28T00:00:00Z</published>
+    <updated>2007-12-28T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Just started some serious playing with <a href="http://www.danga.com/djabberd/">djabberd</a>,
+<a href="http://www.danga.com/">Danga's</a> pluggable XMPP/Jabber server.</p>
+
+<p>At this stage it's almost more a toolkit than an out-of-the-box jabber server,
+but it's pretty fun. I'm running the
+<a href="http://code.sixapart.com/svn/djabberd/trunk/">subversion trunk</a> version,
+running than the older version on CPAN.</p>
+
+<p>Documentation is pretty sparse though, so thought I'd collate the resources I've
+found useful so far:</p>
+
+<ul>
+<li><a href="http://brad.livejournal.com/2200148.html">Brad's Fitzpatrick's initial DJabberd post</a></li>
+<li><a href="http://brad.livejournal.com/2225369.html">a later Brad post</a></li>
+<li><a href="http://graveyard.martinjansen.com/2006/08/06/djabberd.html">a Martin Jansen blog post on djabberd</a></li>
+<li><a href="http://osterman.com/wordpress/2007/08/11/djabberd-debian-howto">an Erik Osterman blog post on djabberd</a></li>
+<li><a href="http://www.mail-archive.com/djabberd@lists.danga.com/">a djabberd list archive</a></li>
+</ul>
+
+<p>So far I've got an RPM for CentOS 5 of the svn trunk code, and am running it
+in test mode at a couple of places. I've got LDAP auth, rosters, and vcards
+working well, and am still working on offline storage, multi-user chat, and
+bot integration. I'll post the RPM and some example configs when I'm a little
+further along.</p>
+]]></content>
+  </entry>
+</feed>

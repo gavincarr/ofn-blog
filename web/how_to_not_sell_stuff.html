@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="how_to_not_sell_stuff" href="/web/how_to_not_sell_stuff" title="Permalink: Rant&#58; How To Not Sell Stuff">Rant&amp;#58; How To Not Sell Stuff</a></h2>
+<p class="story_meta"><span class="story_date">Thu 04 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/rant" title="Posts tagged 'rant'">rant</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a></p>
+<p>Today I've been reminded that while the web revolution continues
+apace - witness Web 2.0, ajax, mashups, RESTful web services, etc. -
+much of the web hasn't yet made it to Web 1.0, let alone Web 2.0.</p>
+
+<p>Take ecommerce.</p>
+
+<p>One of this afternoon's tasks was this: order some graphics cards
+for a batch of workstations. We had a pretty good idea of the kind
+of cards we wanted - PCIe Nvidia 8600GT-based cards. The unusual
+twist today was this: ideally we wanted ones that would only take
+up a single PCIe slot, so we could use them okay even if the
+neighbouring slot was filled i.e.</p>
+
+<pre><code>select * from graphics_cards
+where chipset_vendor = 'nvidia'
+and chipset = '8600GT'
+order by width desc;
+</code></pre>
+
+<p>or something. Note that we don't even really care much about price.
+We just need some retailer to expose the data on their cards in a
+useful sortable fashion, and they would get our order.</p>
+
+<p>In practice, this is Mission Impossible.</p>
+
+<p>Mostly, merchants will just allow me to drill down to their
+graphics cards page and browse the gazillion cards they have
+available. If I'm lucky, I'll be able to get a view that only
+includes Nvidia PCIe cards. If I'm very lucky, I might even be
+able to drill down to only 8000-series cards, or even 8600GTs.</p>
+
+<p>Some merchants also allow ordering on certain columns, which
+is actually pretty useful when you're buying on price. But none
+seem to expose RAM or clockspeeds in list view, let alone card
+dimensions.</p>
+
+<p>And even when I manually drill down to the cards themselves,
+very few have much useful information there. I did find two
+sites that actually quoted the physical dimensions for some
+cards, but the in both cases the numbers they were quoting
+seemed bogus.</p>
+
+<p>Okay, so how about we try and figure it out from the
+manufacturer's websites?</p>
+
+<p>This turns out to be Mission Impossible II. The manufacturer's
+websites are all controlled by their marketing departments and
+largely consist of flash demos and brochureware. Even finding
+a particular card is an impressive feat, even if you have the
+merchant's approximation of its name. And when you do they often
+have <strong>less</strong> information than the retailers'. If there is any
+significant data available for a card, it's usually in a pdf
+datasheet or a manual, rather than available on a webpage.</p>
+
+<p>Arrrghh!</p>
+
+<p>So here are a few free suggestions for all and sundry, born
+out of today's frustration.</p>
+
+<p>For manufacturers:</p>
+
+<ul>
+<li><p>use part numbers - all products need a unique identifier,
+like books have an ISBN. That means I don't have to try and
+guess whether your 'SoFast HyperFlapdoodle 8600GT' is the
+same things as the random mislabel the merchant put on it.</p></li>
+<li><p>provide a standard url for getting to a product page given
+your part number. I know, that's pretty revolutionary, but
+maybe take a few tips from google instead of just listening
+to your marketing department e.g.
+<code><a href="http://www.supervidio.com.tw/?q=sofast-hf-8600gt-256">http://www.supervidio.com.tw/?q=sofast-hf-8600gt-256</a></code></p></li>
+<li><p>keep old product pages around, since people don't just buy
+your latest and greatest, and products take a long time to
+clear in some parts of the world</p></li>
+<li><p>include some <strong>data</strong> on your product pages, rather than
+just your brochureware. Put it way down the bottom of the
+page so your marketing people don't complain as much. For
+bonus points, mark it up with semantic microformat-type
+classes to make parsing easier.</p></li>
+<li><p>alternatively, provide dedicated data product pages, perhaps
+in xml, optimised for machine use rather than marketing.
+They don't even have to be visible via browse paths, just
+available via search urls given product ids.</p></li>
+</ul>
+
+<p>For merchants:</p>
+
+<ul>
+<li><p>include manufacturer's part numbers, even if you want to
+use your own as the primary key. It's <strong>good</strong> to let your
+customers get additional information from the manufacturer,
+of course.</p></li>
+<li><p>provide links at least to the manufacturer's home page, and
+ideally to individual product pages</p></li>
+<li><p>invest in your web interface, particularly in terms of
+filtering results. If you have 5 items that are going to
+meet my requirements, I want to be able to filter down to
+exactly and only those five, instead of having to hunt for
+them among 50. Price is usually an important determiner of
+shopping decisions, of course, but if I have two merchants
+with similar pricing, one of whom let me find exactly the
+target set I was interested in, guess who I'm going to buy
+from?</p></li>
+<li><p>do provide as much data as possible as conveniently as
+possible for shopping aggregators, particularly product
+information and stock levels. People will build useful
+interfaces on top of your data if you let them, and will
+send traffic your way for free. Pricing is important, but
+it's only one piece of the equation.</p></li>
+<li><p>simple and useful beats pretty and painful - in particular,
+don't use frames, since they break lots of standard web
+magic like bookmarking and back buttons; don't do things
+like magic javascript links that don't work in standard
+browser fashion; and don't open content in new windows for
+me - I can do that myself</p></li>
+<li><p>actively solicit feedback from your customers - very few
+people will give you feedback unless you make it very clear
+you welcome and appreciate it, and when you get it, take it
+seriously</p></li>
+</ul>
+
+<p>End of rant.</p>
+
+<p>So tell me, are there any clueful manufacturers and merchants
+out there? I don't like just hurling brickbats ...</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

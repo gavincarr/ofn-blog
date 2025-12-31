@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/investing/index.atom"/>
+  <updated>2013-10-21T20:12:10Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/investing/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Introducing PlanetAUX]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/planetaux"/>
+    <id>tag:openfusion.net,2011:/web/planetaux</id>
+    <published>2011-01-31T00:00:00Z</published>
+    <updated>2011-03-25T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I wrote a <a href="/web/asx20_announcements">post</a> a couple of years ago surveying
+the 20 biggest Australian listed companies in terms of how they syndicate
+the ASX announcements they make when they have news for the market.</p>
+
+<p>All of the companies made their announcements available on their (or an
+associated) website, but that obviously requires that an interested investor
+or follower of the company regularly check the announcements page of each
+company they're interested in - not ideal, timely, or scalable.</p>
+
+<p>"Push" or broadcast approaches are much more useful for this sort of thing,
+and back then 14 or the 20 did make their announcements available via email
+- which is useful enough - and 7 of the 20 also published RSS or Atom feeds,
+which are better still, because they're more lightweight, centralised, and
+standardised/re-mixable.</p>
+
+<p>On the other hand, 7/20 is a pretty ordinary score, especially considering
+these are the biggest Australian listed companies. Smaller companies with
+fewer resources are presumably going to fare even worse.</p>
+
+<p>Two years on the number of ASX20 companies with announcements feeds has now
+leapt to ... 9. :-/</p>
+
+<p>And so towards the end of last year I decided to scratch this particular
+itch, and built an announcement aggregator site called
+<a href="http://www.planetaux.com/">PlanetAUX</a>. It aggregates the announcements
+feeds of the ASX20 companies with them, and generates announcements feeds
+for those that don't have them.</p>
+
+<p>Of the companies in the ASX20, there was only one whose HTML was so terrible
+that I couldn't manage to parse it. I figured 19/20 isn't bad for starters.</p>
+
+<p>Plans are to add more companies as time and interest demands, presumably
+the remainder of the ASX50 initially, and then we'll see how things go.</p>
+
+<p>Happy feeding.</p>
+]]></content>
+  </entry>
+</feed>

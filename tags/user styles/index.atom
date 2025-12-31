@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/user styles/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/user styles/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Delicious CSS Bookmarklet]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/delicious_css_bookmarklet"/>
+    <id>tag:openfusion.net,2009:/web/delicious_css_bookmarklet</id>
+    <published>2009-06-09T00:00:00Z</published>
+    <updated>2009-06-09T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Further to my <a href="/web/delicious_css">Delicious CSS</a> post, here's a javascript
+bookmarklet to make adding delicious css tags that much easier:</p>
+
+<p><a href="javascript:(function(){f='<a href="http://delicious.com/save?url=">http://delicious.com/save?url=</a>'+encodeURIComponent(window.location.host)+'&amp;title='+encodeURIComponent(window.location.host)+'&amp;tags=delicious_css%2520delicious_css%253d'+encodeURIComponent(window.location.host)+'&amp;v=5&amp;';a=function(){if(!window.open(f+'noui=1&amp;jump=doclose','deliciousuiv5','location=yes,links=no,scrollbars=no,toolbar=no,width=550,height=550'))location.href=f+'jump=yes'};if(/Firefox/.test(navigator.userAgent)){setTimeout(a,0)}else{a()}})()">Delicious CSS</a></p>
+
+<p>Just drag it to your bookmarks toolbar somewhere, and click to use.</p>
+
+<p>Unfortunately, the latest version of the delicious tag form doesn't accept
+tag arguments in the URL, which is what we need to preset the <code>delicious_css</code>
+tags we need. To workaround this, you need to also install the
+<a href="http://userscripts.org/scripts/show/37076">Auto-Fill Delicious Tag Field</a>
+greasemonkey script.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Delicious CSS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/delicious_css"/>
+    <id>tag:openfusion.net,2009:/web/delicious_css</id>
+    <published>2009-05-30T00:00:00Z</published>
+    <updated>2009-05-30T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>And from the quick-weekend-hack department ...</p>
+
+<p>Ever wanted to quickly add a style to a page you were on to make it
+more usable? If you're a Firefox user with Firebug installed you can
+do that directly, but it's a temporary and local-only solution. User
+stylesheets are more permanent, but at least in Firefox
+(<a href="/web/site_specific_user_stylesheets">as I've complained before</a>)
+they're relatively difficult to use, and they're still a single-host
+solution.</p>
+
+<p>I've wanted a lightweight method of defining and applying user styles
+on the network for ages now, and this weekend it struck me that a simple
+and relatively elegant hack would be to just store user styles as
+<a href="http://delicious.com/">delicious</a> tags, applying them to a page via
+a <a href="http://www.greasespot.net">greasemonkey</a> script.</p>
+
+<p>So here it is: available at <a href="http://userscripts.org">userscripts.org</a> is a
+relatively trivial <a href="http://userscripts.org/scripts/show/50451">Delicious CSS</a>
+greasemonkey script. It looks for delicious bookmarks belonging to a list
+of  specified delicious usernames that are tagged with
+<code>delicious_css=&lt;current_domain&gt;</code>,
+and applies any 'style tags' it finds on that bookmark to the current
+page.</p>
+
+<p>Say if for example you wanted to hide the sidebar on my blog and make
+the content wider, you might do this in CSS:</p>
+
+<pre class="sh_css">
+div#sidebar { display: none }
+div#main    { width: 100% }
+</pre>
+
+<p>To define these rules for Delicious CSS you'd just create a bookmark
+for <code>www.openfusion.net</code> with the following tags:</p>
+
+<pre class="sh_css">
+delicious_css
+delicious_css=www.openfusion.net
+div#sidebar=display:none
+div#main=width:100%
+</pre>
+
+<p>Note that since delicious tags are space-separated, you have to be
+careful to avoid spaces.</p>
+
+<p>The general format of the style tags is:</p>
+
+<pre><code>ELT[,ELT...]=STYLE[;STYLE...]
+</code></pre>
+
+<p>so more complex styles are fine too. Here for example are the styles
+I'm using for the Sydney Morning Herald:</p>
+
+<pre class="sh_css">
+div.header,div.sidebar,div.aside,div.ad,div.footer=display:none
+div#content,div.col1,.span-11=width:100%
+body=background:none
+</pre>
+
+<p>which turns this:</p>
+
+<p><a href="/images/delicious_css_smh1.png"><img src="/images/delicious_css_smh1_small.png" alt="SMH Article, unstyled" width="640" height="400"></a></p>
+
+<p>into this:</p>
+
+<p><a href="/images/delicious_css_smh2.png"><img src="/images/delicious_css_smh2_small.png" alt="SMH Article, restyled" width="640" height="400"></a></p>
+
+<p>And to setup a new machine, all you need to do is install the
+Delicious CSS greasemonkey script, adjust the usernames you're
+trusting, and all your styles are available immediately.</p>
+
+<p>I'll be setting up my userstyles under my 'gavincarr' delicious account,
+so you should be able to find additional examples at
+<a href="http://delicious.com/gavincarr/delicious_css"><a href="http://delicious.com/gavincarr/delicious_css">http://delicious.com/gavincarr/delicious_css</a></a>.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Site-Specific User Stylesheets]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/site_specific_user_stylesheets"/>
+    <id>tag:openfusion.net,2008:/web/site_specific_user_stylesheets</id>
+    <published>2008-01-16T00:00:00Z</published>
+    <updated>2008-01-16T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been messing with user stylesheets the last couple of days, almost
+getting what I want, but not quite.</p>
+
+<p>I'm a happy little firefox user, but the stock firefox functionality in
+this area really isn't that useful. My gripes:</p>
+
+<ol>
+<li><p>first, firefox/mozilla seems to only support a single global user
+stylesheet, which gets huge and unwieldy awfully fast. Opera does
+this much better than firefox, I hear.</p></li>
+<li><p>because of this, to apply styles to a particular site you have to use
+a magic <code>@-moz-document domain</code> style modifier, and this doesn't
+seem to play nicely with <code>@media</code> modifiers, so afaict there doesn't seem
+to be a way of specifying print styles for a particular site, say.
+If I'm wrong about this, I'd be happy to hear about it.</p></li>
+<li><p>user stylesheets are local files, which means they don't follow me around
+across the different machines I use, and I don't get any
+network effects from the work of others, as is available using a
+'cloud' solution like <a href="https://addons.mozilla.org/en-US/firefox/addon/748">greasemonkey</a></p></li>
+<li><p>(more minor) I know it's to spec, but having to specify <code>!important</code>
+everywhere to force user styles to stick gets old fast</p></li>
+</ol>
+
+<p>As usual with firefox, there's an extension/add-on that does the job
+better though. The <a href="https://addons.mozilla.org/en-US/firefox/addon/2108">Stylish</a>
+extension - "Stylish is to CSS what Greasemonkey is to JavaScript" - does
+a pretty nice job of addressing (1) and some of (3) above (the network
+effects part), allowing you to import and manage multiple per-site
+stylesheets pretty nicely.</p>
+
+<p>My other quibbles remain, though. In particular, there doesn't seem to be
+a nice way of setting up media-specific per-site styles, which is a must-have,
+I think. I'd also really love a solution that would follow me across browsers,
+especially given the number of sites you might want to tweak is typically much
+larger than the number of extensions you typically have installed.</p>
+
+<p>Hmmmm.</p>
+]]></content>
+  </entry>
+</feed>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="css_js_minification" href="/perl/css_js_minification" title="Permalink: CSS and Javascript Minification">CSS and Javascript Minification</a></h2>
+<p class="story_meta"><span class="story_date">Fri 07 Nov 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a>, <a rel="tag" href="/tags/css" title="Posts tagged 'css'">css</a>, <a rel="tag" href="/tags/javascript" title="Posts tagged 'javascript'">javascript</a>, <a rel="tag" href="/tags/minify" title="Posts tagged 'minify'">minify</a>, <a rel="tag" href="/tags/yslow" title="Posts tagged 'yslow'">yslow</a>, <a rel="tag" href="/tags/catalyst" title="Posts tagged 'catalyst'">catalyst</a>, <a rel="tag" href="/tags/mason" title="Posts tagged 'mason'">mason</a></p>
+<p>I've been playing with the very nice
+<a href="http://developer.yahoo.com/yslow/">YSlow</a> firefox plugin recently,
+while doing some front-end optimisation on a
+<a href="http://www.catalystframework.org/">Catalyst</a> web project.</p>
+
+<p>Most of YSlow's tuning tips were reasonably straightforward, but I
+wasn't sure how to approach the concatenation and minification of
+CSS and javascript files that they recommend.</p>
+
+<p>Turns out - as is often the case - there's a very nice packaged
+solution on CPAN.</p>
+
+<p>The <a href="http://search.cpan.org/perldoc?File::Assets">File::Assets</a>
+module provides concatentation and minification for CSS and
+Javascript 'assets' for a web page, using the
+<a href="http://search.cpan.org/perldoc?CSS::Minifier">CSS::Minifier</a>
+(<a href="http://search.cpan.org/perldoc?CSS::Minifier::XS">::XS</a>) and
+<a href="http://search.cpan.org/perldoc?JavaScript::Minifier">JavaScript::Minifier</a>
+(<a href="http://search.cpan.org/perldoc?JavaScript::Minifier::XS">::XS</a>)
+modules for minification. To use, you add a series of .css and .js
+files in building your page, and then 'export' them at the end,
+which generates a concatenated and minified version of each type
+in an export directory, and an appropriate link to the exported
+version. You can do separate exports for CSS and Javascript if you
+want to follow the Yahoo/YSlow recommendation of putting your
+stylesheets at the top and your scripts at the bottom.</p>
+
+<p>There's also a
+<a href="http://search.cpan.org/perldoc?Catalyst::Plugin::Assets">Catalyst::Plugin::Assets</a>
+module to facilitate using File::Assets from Catalyst.</p>
+
+<p>I use <a href="http://www.masonhq.com/">Mason</a> for my Catalyst views (I prefer
+using perl in my views rather than having another mini-language to
+learn) and so use this as follows.</p>
+
+<p>First, you have to configure Catalyst::Plugin::Assets in your
+project config file (e.g. $PROJECT_HOME/project.yml):</p>
+
+<pre><code>Plugin::Assets:
+    path: /static
+    output_path: build/
+    minify: 1
+</code></pre>
+
+<p>Next, I set the per-page javascript and and css files I want to
+include as mason page attributes in my views (using an arrayref
+if there's more than one item of the given type) e.g.</p>
+
+<pre class="sh_perl">
+%# in my person view
+&amp;lt;%attr&amp;gt;
+js =&gt; [ 'jquery.color.js', 'person.js' ]
+css =&gt; 'person.css'
+&amp;lt;/%attr&amp;gt;
+</pre>
+
+<p>Then in my top-level autohandler, I include both global and
+per-page assets like this:</p>
+
+<pre class="sh_perl">
+&amp;lt;%init&amp;gt;
+# Asset collation, javascript (globals, then per-page)
+$c-&gt;assets-&gt;include('js/jquery.min.js');
+$c-&gt;assets-&gt;include('js/global.js');
+if (my $js = $m-&gt;request_comp-&gt;attr_if_exists('js')) {
+  if (ref $js &amp;&amp; ref $js eq 'ARRAY') {
+    $c-&gt;assets-&gt;include("js/$_") foreach @$js;
+  } else {
+    $c-&gt;assets-&gt;include("js/$js");
+  }
+}
+# The CSS version is left as an exercise for the reader ...
+# ...
+&amp;lt;/%init&amp;gt;
+</pre>
+
+<p>Then, elsewhere in the autohandler, you add an exported link at
+the appropriate point in the page:</p>
+
+<pre><code>&amp;lt;% $c-&gt;assets-&gt;export('text/javascript') %&amp;gt;
+</code></pre>
+
+<p>This generates a link something like the following (wrapped here):</p>
+
+<pre class="sh_html">
+&amp;lt;script src="http://www.example.com/static/build/assets-ec556d1e.js"
+  type="text/javascript"&amp;gt;&amp;lt;/script&amp;gt;
+</pre>
+
+<p>Beautiful, easy, maintainable.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

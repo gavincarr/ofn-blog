@@ -1,0 +1,2108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/index.atom"/>
+  <updated>2021-11-06T05:42:36Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[GNU sort traps with field separators]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/gnu_sort_nasties"/>
+    <id>tag:openfusion.net,2021:/linux/gnu_sort_nasties</id>
+    <published>2021-11-06T00:00:00Z</published>
+    <updated>2021-11-06T05:42:36Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p><a href="https://en.wikipedia.org/wiki/Sort_(Unix)">GNU sort</a> is an excellent
+utility that is a mainstay of the linux command line. It has all kinds
+of tricks up its sleeves, including support for uniquifying records,
+stable sorts, files larger than memory, parallelisation, controlled
+memory usage, etc. Go read the
+<a href="https://www.gnu.org/software/coreutils/manual/html_node/sort-invocation.html">man page</a>
+for all the gory details.</p>
+
+<p>It also supports sorting with field separators, but unfortunately this
+support has some nasty traps for the unwary. Hence this post.</p>
+
+<p>First, GNU sort cannot do general sorts of CSV-style datasets, because
+it doesn't understand CSV-features like quoting rules, quote-escaping,
+separator-escaping, etc. If you have very simple CSV files that don't
+do any escaping and you can avoid quotes altogether (or <em>always</em> use
+them), you might be able to use GNU sort - but it can get difficult
+fast.</p>
+
+<p>Here I'm only interested in very simple delimited files - no quotes
+or escaping at all, Even here, though, there are some nasty traps to
+watch out for.</p>
+
+<p>Here's a super-simple example file with just two lines and three fields,
+called <code>dsort.csv</code>:</p>
+
+<pre class="sh_sh">
+$ cat dsort.csv
+a,b,c
+a,b+c,c
+</pre>
+
+<p>If we do a vanilla sort on this file, we get the following (I'm also
+running it through <code>md5sum</code> to highlight when the output changes):</p>
+
+<pre class="sh_sh">
+$ sort dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>The longer line sorts before the shorter line because the '+' sign
+collates before the second comma in the short line - this is sorting
+on the whole line, not on the individual fields.</p>
+
+<p>Okay, so if I want do an individual field sort, I can just use the <code>-t</code>
+option, right? You would think so, but unfortunately:</p>
+
+<pre class="sh_sh">
+$ sort -t, dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>Huh? Why doesn't that work the short line first, like we'd expect?
+Maybe it's not sorting on all the fields or something? Do I need to
+explicitly include all fields? Let's see:</p>
+
+<pre class="sh_sh">
+$ sort -t, -k1,3 dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>Huh? What the heck is going on here?</p>
+
+<p>It turns out this unintuitive behaviour is because of the way sort
+interprets the the <code>-k</code> option - <code>-kM,N</code> (where <code>M != N</code>) doesn't mean 
+'sort by field M, then field M+1,... then by field N', it means instead
+'join all fields from M to N (with the field separator?), and sort by
+that'. Ugh!</p>
+
+<p>So I just need to specify the fields individually? Unfortunately, even
+that's not enough:</p>
+
+<pre class="sh_sh">
+$ sort -t, -k1 -k2 -k3 dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>This is because the first option here - <code>-k1</code> is interpreted as <code>-k1,3</code>
+(since the last field is '3'), because the default 'end-field' is the
+last. Double-ugh!</p>
+
+<p>So the takeaway is: if you want an individual-field sort you have to
+specify every field individually, <em>AND</em> you have to use <code>-kN,N</code> syntax,
+like so:</p>
+
+<pre class="sh_sh">
+$ sort -t, -k1,1 -k2,2 -k3,3 dsort.csv | tee /dev/stderr | md5sum
+a,b,c
+a,b+c,c
+493ce7ca60040fa184f1bf7db7758516  -
+</pre>
+
+<p>Yay, finally what we're after!</p>
+
+<p>Also, unfortunately, there doesn't seem to be a generic way of
+specifying 'all fields' or 'up to the last field' or 'M-N' fields -
+you have to specify them all individually. It's verbose and ugly, but
+it works.</p>
+
+<p>And for some good news, you can use sort suffixes on those individual
+options (like <code>n</code> for numerics, <code>r</code> for reverse sorts, etc.) just fine.</p>
+
+<p>Happy sorting!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[ctap (or: reasons I like Go and modern tooling)]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/go/ctap"/>
+    <id>tag:openfusion.net,2021:/go/ctap</id>
+    <published>2021-09-26T00:00:00Z</published>
+    <updated>2021-09-26T11:23:51Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>So this weekend I scratched a long-standing itch and whipped up
+a little utility for colourising
+output. It's called <code>ctap</code> and is now available on
+<a href="https://github.com/gavincarr/ctap/">Github</a>.</p>
+
+<p>I have a bunch of processes that spit out TAP output at various
+points as tests are run on outputs, and having the output
+coloured for fast scanning is a surprisingly significant UX
+improvement.</p>
+
+<p>I've been a happy user of the javascript
+<a href="https://github.com/substack/tap-colorize">tap-colorize</a>
+utility for quite a while, and it does the job nicely.
+Unfortunately, it's not packaged (afaict) on either CentOS or
+Ubuntu, which means you typically have to install from source
+via <code>npm</code>, which is fine on a laptop, but a PITA on a server.</p>
+
+<p>And though I'm pretty comfortable building
+I've always found node packages to be more bother than they're
+worth.</p>
+
+<p>Which brings us back to ctap this weekend. Given how simple the
+TAP protocol is, I figured building an MVP colouriser couldn't
+more than an hour or two - and so it turned out.</p>
+
+<p>But what's really nice is all the modern tooling that provides
+you with impressive boosts as you go these days. On this project
+that included:</p>
+
+<ul>
+<li><p>nice unit tests using Go's standard test tools</p></li>
+<li><p><a href="https://goreportcard.com/report/github.com/gavincarr/ctap">code quality checks</a>
+using e.g. <code>go vet</code>, <a href="https://github.com/golang/lint">golint</a>,
+<a href="https://github.com/fzipp/gocyclo">gocyclo</a>, and
+<a href="https://goreportcard.com/">greportcard</a></p></li>
+<li><p><a href="https://github.com/gavincarr/ctap/releases/latest">super-easy release builds</a>
+using <a href="https://github.com/goreleaser/goreleaser">GoReleaser</a>,
+which cross-compiles packages for Linux (Ubuntu and RedHat),
+as well as Macintosh and Windows packages, and binary/source
+tarballs</p></li>
+<li><p><a href="https://github.com/gavincarr/ctap/actions?query=workflow%3Atest">automatic test runs</a>
+on every commit using Github Actions, again covering Linux
+and Macintosh and Windows environments, and multiple versions
+of go</p></li>
+</ul>
+
+<p>These are fun times to be a software engineer!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Top 5 Bash Functions]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/tips/top_bash_functions"/>
+    <id>tag:openfusion.net,2021:/tips/top_bash_functions</id>
+    <published>2021-08-06T00:00:00Z</published>
+    <updated>2021-08-06T08:37:08Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Here are a few bash functions that I find myself using all the time.</p>
+
+<p>Functions are great where you have something that's slightly more
+complex than an alias, or wants to parse out its arguments, but
+isn't big enough to turn into a proper script. Drop these into your
+<code>~/.bashrc</code> file (and <code>source ~/.bashrc</code>) and you're good to go!</p>
+
+<p>Hope one or two of these are helpful/interesting.</p>
+
+<p>1. <strong>ssht</strong></p>
+
+<p>Only came across this one fairly recently, but it's nice - you can
+combine the joys of <code>ssh</code> and <code>tmux</code> to drop you automagically into
+a given named session - I use <code>sshgc</code> (with my initials), so as
+not to clobber anyone else's session. (Because <code>ssh</code> and <em>then</em>
+<code>tmux attach</code> is so much typing!) </p>
+
+<pre class="sh_sh">
+ssht() {
+  local SESSION_NAME=sshgc
+  command ssh -t "$1" tmux new-session -A -s $SESSION_NAME
+}
+</pre>
+
+<p>2. <strong>lead</strong></p>
+
+<p><code>lead</code> is a combination of <code>ls -l</code> and <code>head</code>, showing you the most
+recent N files in the given (or current) directory:</p>
+
+<pre class="sh_sh">
+lead() {
+  if [[ "$2" =~ ^[0-9]+$ ]]; then
+    command ls -lt "$1" | head -n $2
+  else
+    # This version works with multiple args or globs
+    command ls -lt "$@" | head -n 30
+  fi
+}
+</pre>
+
+<p>Or if you're using <a href="https://github.com/ogham/exa">exa</a> instead of <code>ls</code>,
+you can use:</p>
+
+<pre class="sh_sh">
+lead() {
+  if [[ "$2" =~ ^[0-9]+$ ]]; then
+    command exa -l -s newest -r --git --color always "$1" | head -n $2
+  else
+    command exa -l -s newest -r --git --color always "$@" | head -n 30
+  fi
+}
+</pre>
+
+<p>Usage:</p>
+
+<pre class="sh_sh">
+# Show the 30 most recent items in the current directory
+lead
+# Show the 30 most recent items in the given directory
+lead /etc
+# Show the 50 most recent items in the current directory
+lead . 50
+# Show the most recent items beginning with `abc`
+lead abc*
+</pre>
+
+<p>3. <strong>l1</strong></p>
+
+<p>This ("lowercase L - one", in case it's hard to read) is similar
+in spirit to <code>lead</code>, but it just returns the filename of the most
+recently modified item in the current directory.</p>
+
+<pre class="sh_sh">
+l1() {
+  command ls -t | head -n1
+}
+</pre>
+
+<p>This can be used in places where you'd use bash's <code>!$</code> e.g. to edit
+or view some file you just created:</p>
+
+<pre class="sh_sh">
+solve_the_meaning_of_life &gt;| meaning.txt
+cat !$
+42!
+# OR: cat `l1`
+</pre>
+
+<p>But <code>l1</code> can also be used in situations where the filename <em>isn't</em>
+present in the previous command. For instance, I have a script that
+produces a pdf invoice from a given text file, where the pdf name is
+auto-derived from the text file name. With <code>l1</code>, I can just do:</p>
+
+<pre class="sh_sh">
+invoice ~/Invoices/cust/Hours.2107
+evince `l1`
+</pre>
+
+<p>4. <strong>xtitle</strong></p>
+
+<p>This is a cute hack that lets you set the title of your terminal to
+the first argument that doesn't being with a '-':</p>
+
+<pre class="sh_sh">
+function xtitle() {
+  if [ -n "$DISPLAY" ]; then
+    # Try and prune arguments that look like options
+    while [ "${1:0:1}" == '-' ]; do
+      shift
+    done
+    local TITLE=${1:-${HOSTNAME%%.*}}
+    echo -ne "\033]0;"$TITLE"\007"
+  fi
+}
+</pre>
+
+<p>Usage:</p>
+
+<pre class="sh_sh">
+# Set your terminal title to 'foo'
+xtitle foo
+# Set your terminal title to the first label of your hostname
+xtitle
+</pre>
+
+<p>I find this nice to use with <code>ssh</code> (or incorporated into <code>ssht</code> above) e.g.</p>
+
+<pre class="sh_sh">
+function sshx() {
+  xtitle "$@"
+  command ssh -t "$@"
+  local RC=$?
+  xtitle
+  return $RC
+}
+</pre>
+
+<p>This (hopefully) sets your terminal title to the hostname you're ssh-ing
+to, and then resets it when you exit.</p>
+
+<p>5. <strong>line</strong></p>
+
+<p>This function lets you select a particular line or set of lines from a
+text file:</p>
+
+<pre class="sh_sh">
+function line() {
+  # Usage: line &lt;line&gt; [&lt;window&gt;] [&lt;file&gt;]
+  local LINE=$1
+  shift
+  local WINDOW=1
+  local LEN=$LINE
+  if [[ "$1" =~ ^[0-9]+$ ]]; then
+    WINDOW=$1
+    LEN=$(( $LINE + $WINDOW/2 ))
+    shift
+  fi
+  head -n "$LEN" "$@" | tail -n "$WINDOW"
+}
+</pre>
+
+<p>Usage:</p>
+
+<pre class="sh_sh">
+# Selecting from a file with numbered lines:
+$ line 5 lines.txt
+This is line 5
+$ line 5 3 lines.txt
+This is line 4
+This is line 5
+This is line 6
+$ line 10 6 lines.txt
+This is line 8
+This is line 9
+This is line 10
+This is line 11
+This is line 12
+This is line 13
+</pre>
+
+<p><strong>And a bonus alias:</strong></p>
+
+<pre class="sh_sh">
+alias bashrc="$EDITOR ~/.bashrc &amp;&amp; source ~/.bashrc"
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Scalable Web Fetches using Serverless]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/scalable_web_fetches_using_serverless"/>
+    <id>tag:openfusion.net,2021:/web/scalable_web_fetches_using_serverless</id>
+    <published>2021-04-13T00:00:00Z</published>
+    <updated>2021-04-13T04:28:41Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Let's say you have a list of URLs you need to fetch for some reason -
+perhaps to check that they still exist, perhaps to parse their content
+for updates, whatever.</p>
+
+<p>If the list is small - say up to 1000 urls - this is pretty easy to do
+using just <code>curl(1)</code> or <code>wget(1)</code> e.g.</p>
+
+<pre class="sh_sh">
+INPUT=urls.txt
+wget --execute robots=off --adjust-extension --convert-links \
+  --force-directories --no-check-certificate --no-verbose \
+  --timeout=120 --tries=3 -P ./tmp --warc-file=${INPUT%.txt} \
+  -i "$INPUT"
+</pre>
+
+<p>This iterates over all the urls in <code>urls.txt</code> and fetches them one by
+one, capturing them in <a href="https://en.wikipedia.org/wiki/Web_ARChive">WARC format</a>.
+Easy.</p>
+
+<p>But if your url list is long - thousands or millions of urls - this is
+going to be too slow to be practical. This is a classic
+<a href="https://en.wikipedia.org/wiki/Embarrassingly_parallel">Embarrassingly Parallel</a>
+problem, so to make this scalable the obvious solution is to split your
+input file up and run multiple fetches in parallel, and then merge your
+output files (i.e. a kind of map-reduce job).</p>
+
+<p>But then your problem becomes that you need to run this on multiple
+machines, and setting up and managing and tearing down those machines
+becomes the core of the problem. But really, you don't want to worry
+about machines, you just want an operating system instance available
+that you can make use of.</p>
+
+<p>This is the promise of so-called
+<a href="https://en.wikipedia.org/wiki/Serverless_computing">serverless</a>
+architectures such as AWS "Lambda" and Google Cloud's "Cloud Functions",
+which provide a container-like environment for computing, without
+actually having to worry about managing the containers. The serverless
+environment spins up instances on demand, and then tears them down
+after a fixed period of time or when your job completes.</p>
+
+<p>So to try out this serverless paradigm on our web fetch problem, I've
+written <a href="https://github.com/gavincarr/cloudfunc-geturilist">cloudfunc-geturilist</a>,
+a Google Cloud Platform "Cloud Function" written in go, that is
+triggered by input files being written into an input Google Cloud
+Storage bucket, and writes its output files to another GCS output
+bucket.</p>
+
+<p>See the README instructions if you'd like to try out (which you can
+do using a GCP free tier account).</p>
+
+<p>In terms of scalability, this seems to work pretty well. The biggest
+file I've run so far has been 100k URLs, split into 334 input files
+each containing 300 URLs. With <code>MAX_INSTANCES=20</code>, <code>cloudfunc-geturilist</code>
+processes these 100k URLs in about 18 minutes; with <code>MAX_INSTANCES=100</code>
+that drops to 5 minutes. All at a cost of a few cents.</p>
+
+<p>That's a fair bit quicker than having to run up 100 container instances
+myself, or than using wget!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Perl to Go]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/general/perl_to_go"/>
+    <id>tag:openfusion.net,2020:/general/perl_to_go</id>
+    <published>2020-06-17T00:00:00Z</published>
+    <updated>2020-06-18T23:49:33Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I started using perl back in 1996, around version 5.003, while working at UBC
+in Vancover. We were working on a student management system at the time,
+written in C, interfacing to an Oracle database. We started experimenting with
+this Common Gateway Interface thing (CGI) that had recently appeared, and let
+you write interactive applications on the web (!). perl was the tool of
+choice for CGI, and we were able to talk to Oracle using a perl module that
+spoke Oracle Call Interface (OCI).</p>
+
+<p>That project turned out to be pretty successful, and I've been developing in
+perl ever since. Perl has a reputation for being obscure and abstruse, but I
+find it a lovely language - powerful and expressive. Yes it's probably too
+easy to write bad/unreadable perl, but it's also straightforward to write
+elegant, readable perl. I routinely pick up code I wrote 5 years ago and have
+no problems reading it again.</p>
+
+<p>That said, perl is showing its age in places, and over the last few years
+I've also been using other languages where different project requirements
+made that make sense. I've written significant code in C, Java, python,
+ruby, and javascript/nodejs, but for me none of them were sufficiently
+attractive to threaten perl as my language of choice.</p>
+
+<p>About a year ago I started playing with Go at $dayjob, partly interested
+in the performance gains of a compiled language, and partly to try out the
+concurrency features I'd heard about. Learning a new language is always
+challenging, but Go's small footprint, consistency, and well-written
+libraries really made picking it up pretty straightforward.</p>
+
+<p>And for me the killer feature is this: Go is the only language besides
+perl in which I regularly find myself writing a good chunk of code, getting
+it syntactically correct, and then testing it and finding that it Just
+Works, first time. The friction between thinking and coding seems low enough
+(at least the way my brain works) that I can formulate what I'm thinking
+with a pretty high chance of getting it right. I still get surprised when it
+happens, but it's great when it does!</p>
+
+<p>Other things help too - it's crazy fast, especially coming from mostly
+interpreted languages recently; the concurrency stuff really is nice, and
+let's you think about concurrent flows pretty intuitively; and lots of the
+the language decisions like formatting, tooling, and composition just seem
+to sit pretty well with me.</p>
+
+<p>So while I'm still very happy writing perl, especially for less
+performance-intensive applications, I'm now a happy little Go developer
+as well, and enjoying exploring some more advanced corners of a new
+language home.</p>
+
+<p>Yay Go!</p>
+
+<hr>
+
+<p>If you're interested in learning Go, the online docs are pretty great: start
+with the <a href="https://tour.golang.org/">Tour of Go</a> and
+<a href="https://golang.org/doc/code.html">How to write Go code</a>, and then read
+<a href="https://golang.org/doc/effective_go.html">Effective Go</a>.</p>
+
+<p>If you're after a book-length treatment, the standard text is
+<a href="https://www.gopl.io/">The Go Programming Language</a> by Donovan and Kernighan.
+It's excellent but pretty dense, more textbook than tutorial.</p>
+
+<p>I've also read <a href="https://www.manning.com/books/go-in-practice">Go in Practice</a>,
+which is more accessible and cookbook-style. I thought it was okay, and learnt
+a few things, but I wouldn't go out of your way for it.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Simple dual upstream gateways in CentOS, revisited]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dual_upstream_gateways_in_centos_revisited"/>
+    <id>tag:openfusion.net,2019:/linux/dual_upstream_gateways_in_centos_revisited</id>
+    <published>2019-05-05T00:00:00Z</published>
+    <updated>2019-05-05T06:31:49Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Recently had to setup a few servers that needed dual upstream gateways,
+and used an <a href="/linux/dual_upstream_gateways_in_centos">ancient blog post</a>
+I wrote 11 years ago (!) to get it all working. This time around I hit a
+gotcha that I hadn't noted in that post, and used a simpler method to
+define the rules, so this is an updated version of that post.</p>
+
+<p>Situation: you have two upstream gateways (<code>gw1</code> and <code>gw2</code>) on separate
+interfaces and subnets on your linux server. Your default route is via <code>gw1</code>
+(so all outward traffic, and most incoming traffic goes via that), but you
+want to be able to use <code>gw2</code> as an alternative ingress pathway, so that
+packets that have come in on <code>gw2</code> go back out that interface.</p>
+
+<p>(Everything below done as root, so <code>sudo -i</code> first if you need to.)</p>
+
+<p>1) First, define a few variables to make things easier to modify/understand:</p>
+
+<pre class="sh_sh">
+# The device/interface on the `gw2` subnet
+GW2_DEV=eth1
+# The ip address of our `gw2` router
+GW2_ROUTER_ADDR=172.16.2.254
+# Our local ip address on the `gw2` subnet i.e. $GW2_DEV's address
+GW2_LOCAL_ADDR=172.16.2.10
+</pre>
+
+<p>2) The gotcha I hit was that 'strict reverse-path filtering' in the kernel
+will drop all asymmetrically routed entirely, which will kill our response
+traffic. So the first thing to do is make sure that is either turned off
+or set to 'loose' instead of 'strict':</p>
+
+<pre class="sh_sh">
+# Check the rp_filter setting for $GW2_DEV
+# A value of '0' means rp_filtering is off, '1' means 'strict', and '2' means 'loose'
+$ cat /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+1
+# For our purposes values of either '0' or '2' will work. '2' is slightly
+# more conservative, so we'll go with that.
+echo 2 &gt; /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+$ cat /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+2
+</pre>
+
+<p>3) Define an extra routing table called <code>gw2</code> e.g.</p>
+
+<pre class="sh_sh">
+$ cat /etc/iproute2/rt_tables
+#
+# reserved values
+#
+255     local
+254     main
+253     default
+0       unspec
+#
+# local tables
+#
+102     gw2
+#
+</pre>
+
+<p>4) Add a default route via <code>gw2</code> (here 172.16.2.254) to the <code>gw2</code> routing table:</p>
+
+<pre class="sh_sh">
+$ echo "default table gw2 via $GW2_ROUTER_ADDR" &gt; /etc/sysconfig/network-scripts/route-${GW2_DEV}
+$ cat /etc/sysconfig/network-scripts/route-${GW2_DEV}
+default table gw2 via 172.16.2.254
+</pre>
+
+<p>5) Add an iproute 'rule' saying that packets that come in on our $GW2_LOCAL_ADDR
+should use routing table <code>gw2</code>:</p>
+
+<pre class="sh_sh">
+$ echo "from $GW2_LOCAL_ADDR table gw2" &gt; /etc/sysconfig/network-scripts/rule-${GW2_DEV}
+$ cat /etc/sysconfig/network-scripts/rule-${GW2_DEV}
+from 172.16.2.10 table gw2
+</pre>
+
+<p>6) Take $GW2_DEV down and back up again, and test:</p>
+
+<pre class="sh_sh">
+$ ifdown $GW2_DEV
+$ ifup $GW2_DEV
+
+# Test that incoming traffic works as expected e.g. on an external server
+$ ssh -v server-via-gw2
+</pre>
+
+<p>For more, see:</p>
+
+<ul>
+<li><a href="http://lartc.org/lartc.html">Linux Advanced Routing and Traffic Control HOWTO</a></li>
+<li><a href="http://www.policyrouting.org/PolicyRoutingBook/ONLINE/TOC.html">Policy Routing With Linux Book</a></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Symlink redirects in nginx]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/symlink_redirects_in_nginx"/>
+    <id>tag:openfusion.net,2019:/sysadmin/symlink_redirects_in_nginx</id>
+    <published>2019-02-13T00:00:00Z</published>
+    <updated>2019-02-13T09:32:33Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Solved an interesting problem this week using <a href="https://www.nginx.com/">nginx</a>.</p>
+
+<p>We have an internal nginx webserver for distributing datasets with
+dated filenames, like <code>foobar-20190213.tar.gz</code>. We also create a symlink
+called <code>foobar-latest.tar.gz</code>, that is updated to point to the latest
+dataset each time a new version is released. This allows users to just
+use a fixed url to grab the latest release, rather than having to scrape
+the page to figure out which version is the latest.</p>
+
+<p>Which generally works well. However, one wrinkle is that when you download
+via the symlink you end up with a file named with the symlink filename
+(<code>foobar-latest.tar.gz</code>), rather than a dated one. For some use cases this
+is fine, but for others you actually want to know what version of the dataset
+you are using.</p>
+
+<p>What would be ideal would be a way to tell nginx to handle symlinks differently
+from other files. Specifically, if the requested file is a symlink, look up the
+file the symlink points to and issue a redirect to request that file. So you'd
+request <code>foobar-latest.tar.gz</code>, but you'd then be redirected to
+<code>foobar-20190213.tar.gz</code> instead. This gets you the best of both worlds - a
+fixed url to request, but a dated filename delivered. (If you don't need dated
+filenames, of course, you just save to a fixed name of your choice.)</p>
+
+<p>Nginx doesn't support this functionality directly, but it turns out it's pretty
+easy to configure - at least as long as your symlinks are strictly local (i.e.
+your target and your symlink both live in the same directory), and as long as you
+have the nginx embedded perl module included in your nginx install (the one from
+RHEL/CentOS EPEL does, for instance.)</p>
+
+<p>Here's how:</p>
+
+<p>1. Add a couple of helper directives in the <code>http</code> context (that's outside/as
+a sibling to your <code>server</code> section):</p>
+
+<pre><code># Setup a variable with the dirname of the current uri
+# cf. <a href="https://serverfault.com/questions/381545/how-to-extract-only-the-file-name-from-the-request-uri">https://serverfault.com/questions/381545/how-to-extract-only-the-file-name-from-the-request-uri</a>
+map $uri $uri_dirname {
+  ~^(?&lt;capture&gt;.*)/ $capture;
+}
+
+# Use the embedded perl module to return (relative) symlink target filenames
+# cf. <a href="https://serverfault.com/questions/305228/nginx-serve-the-latest-download">https://serverfault.com/questions/305228/nginx-serve-the-latest-download</a>
+perl_set $symlink_target_rel '
+  sub {
+    my $r = shift;
+    my $filename = $r-&gt;filename;
+    return "" if ! -l $filename;
+    my $target = readlink($filename);
+    $target =~ s!^.*/!!;    # strip path (if any)
+    return $target;
+  }
+';
+</code></pre>
+
+<p>2. In a <code>location</code> section (or similar), just add a test on <code>$symlink_target_rel</code>
+and issue a redirect using the variables we defined previously:</p>
+
+<pre><code>location / {
+  autoindex on;
+
+  # Symlink redirects FTW!
+  if ($symlink_target_rel != "") {
+    # Note this assumes that your symlink and target are in the same directory
+    return 301 <a href="https://www.example.com">https://www.example.com</a>$uri_dirname/$symlink_target_rel;
+  }
+}
+</code></pre>
+
+<p>Now when you make a request to a symlinked resource you get redirected instead to
+the target, but everything else is handled using the standard nginx pathways.</p>
+
+<pre><code>$ curl -i -X HEAD <a href="https://www.example.com/foobar/foobar-latest.tar.gz">https://www.example.com/foobar/foobar-latest.tar.gz</a>
+HTTP/1.1 301 Moved Permanently
+Server: nginx/1.12.2
+Date: Wed, 13 Feb 2019 05:23:11 GMT
+Location: <a href="https://www.example.com/foobar/foobar-20190213.tar.gz">https://www.example.com/foobar/foobar-20190213.tar.gz</a>
+</code></pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[incron tips and traps]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/incron_tips_and_traps"/>
+    <id>tag:openfusion.net,2018:/linux/incron_tips_and_traps</id>
+    <published>2018-08-31T00:00:00Z</published>
+    <updated>2020-04-17T02:13:54Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>(<em>Updated April 2020</em>: added new no. 7 after being newly bitten...)</p>
+
+<p><a href="http://inotify.aiken.cz/?section=incron&amp;page=about&amp;lang=en">incron</a>
+is a useful little cron-like utility that lets you run arbitrary jobs
+(like <code>cron</code>), but instead of being triggered at certain times, your
+jobs are triggered by changes to files or directories.</p>
+
+<p>It uses the linux kernel <a href="https://en.wikipedia.org/wiki/Inotify">inotify</a>
+facility (hence the name), and so it isn't cross-platform, but on linux
+it can be really useful for monitoring file changes or uploads, reporting
+or forwarding based on status files, simple synchronisation schemes, etc.</p>
+
+<p>Again like <code>cron</code>, <code>incron</code> supports the notion of job 'tables' where
+commands are configured, and users can have manage their own tables
+using an <code>incrontab</code> command, while root can manage multiple system
+tables.</p>
+
+<p>So it's a really useful linux utility, but it's also fairly old (the
+last release, v0.5.10, is from 2012), doesn't appear to be under
+active development any more, and it has a few frustrating quirks that
+can make using it unnecessarily difficult.</p>
+
+<p>So this post is intended to highlight a few of the 'gotchas' I've
+experienced using <code>incron</code>:</p>
+
+<ol>
+<li><p>You can't monitor recursively i.e. if you create a watch on a
+directory incron will only be triggered on events in <em>that</em>
+directory itself, not in any subdirectories below it. This isn't
+really an incron issue since it's a limitation of the underlying 
+<code>inotify</code> mechanism, but it's definitely something you'll want
+to be aware of going in.</p></li>
+<li><p>The <code>incron</code> interface is enough like <code>cron</code> (<code>incrontab -l</code>,
+<code>incrontab -e</code>, <code>man 5 incrontab</code>, etc.) that you might think
+that all your nice crontab features are available. Unfortunately
+that's not the case - most significantly, you can't have comments
+in incron tables (<code>incron</code> will try and parse your comment lines and
+fail), and you can't set environment variables to be available for
+your commands. (This includes PATH, so you might need to explicitly
+set a PATH inside your incron scripts if you need non-standard
+locations. The default PATH is documented as
+<code>/usr/local/bin:/usr/bin:/bin:/usr/X11R6/bin</code>.)</p></li>
+<li><p>That means that <code>cron</code> <code>MAILTO</code> support is not available, and in
+general there's no easy way of getting access to the stdout or
+stderr of your jobs. You can't even use shell redirects in your
+command to capture the output (e.g. <code>echo $@/$# &gt;&gt; /tmp/incron.log</code>
+doesn't work). If you're debugging, the best you can do is add a
+layer of indirection by using a wrapper script that does the
+redirection you need (e.g. <code>echo $1 2&amp;&gt;1 &gt;&gt; /tmp/incron.log</code>)
+and calling the wrapper script in your incrontab with the incron
+arguments (e.g. <code>debug.sh $@/$#</code>). This all makes debugging
+misbehaving commands pretty painful. The main place to check if
+your commands are running is the cron log (<code>/var/log/cron</code>) on
+RHEL/CentOS, and syslog (<code>/var/log/syslog</code>) on Ubuntu/Debian.</p></li>
+<li><p>incron is also very picky about whitespace in your incrontab.
+If you put more than one space (or a tab) between the inotify
+masks and your command, you'll get an error in your cron log
+saying <code>cannot exec process: No such file or directory</code>, because
+incron will have included everything after the first space as part
+of your command e.g. <code>(gavin) CMD ( echo /home/gavin/tmp/foo)</code>
+(note the evil space before the <code>echo</code>).</p></li>
+<li><p>It's often difficult (and non-intuitive) to figure out what inotify
+events you want to trigger on in your incrontab masks. For instance,
+does 'IN_CREATE' get fired when you replace an existing file with a
+new version? What events are fired when you do a <code>mv</code> or a <code>cp</code>?
+If you're wanting to trigger on an incoming remote file copy, should
+you use 'IN_CREATE' or 'IN_CLOSE_WRITE'? In general, you don't want to guess,
+you actually want to <em>test</em> and see what events actually get fired on
+the operations you're interested in. The easiest way to do this is
+use <code>inotifywait</code> from the <code>inotify-tools</code> package, and run it using
+<code>inotifywait -m &lt;dir&gt;</code>, which will report to you all the inotify
+events that get triggered on that directory (hit <code>&lt;Ctrl-C&gt;</code> to exit).</p></li>
+<li><p>The "If you're wanting to trigger on an incoming remote file copy,
+should you use 'IN_CREATE' or 'IN_CLOSE_WRITE'?" above was a trick
+question - it turns out it depends <em>how</em> you're doing the copy! If
+you're just going a simple copy in-place (e.g. with <code>scp</code>), then
+(assuming you want the completed file) you're going to want to trigger
+on 'IN_CLOSE_WRITE', since that's signalling all writing is complete and
+the full file will be available. If you're using a vanilla <code>rsync</code>,
+though, that's not going to work, as rsync does a clever
+write-to-a-hidden-file trick, and then moves the hidden file to
+the destination name atomically. So in that case you're going to want
+to trigger on 'IN_MOVED_TO', which will give you the destination
+filename once the rsync is completed. So again, make sure you test
+thoroughly before you deploy.</p></li>
+<li><p>Though cron works fine with symlinks to crontab files (in e.g.
+<code>/etc/cron.d</code>, incron doesn't support this in <code>/etc/incron.d</code> -
+symlinks just seem to be quietly ignored. (Maybe this is for
+security, but it's not documented, afaict.)</p></li>
+</ol>
+
+<p>Have I missed any? Any other nasties bitten you using <code>incron</code>?</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[MongoDB Database Upgrades]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/mongo_upgrade"/>
+    <id>tag:openfusion.net,2018:/sysadmin/mongo_upgrade</id>
+    <published>2018-07-28T00:00:00Z</published>
+    <updated>2018-07-28T01:23:41Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been doing a few upgrades of old standalone (not replica set)
+mongodb databases lately, taking them from 2.6, 3.0, or 3.2 up to 3.6.
+Here's my upgrade process on RHEL/CentOS, which has been working pretty
+smoothly (cf. the mongodb notes here: <a href="https://docs.mongodb.com/manual/tutorial/change-standalone-wiredtiger/">https://docs.mongodb.com/manual/tutorial/change-standalone-wiredtiger/</a>).</p>
+
+<p>First, the WiredTiger storage engine (the default since mongodb 3.2)
+"strongly" recommends using the <code>xfs</code> filesystem on linux, rather than
+<code>ext4</code> (see <a href="https://docs.mongodb.com/manual/administration/production-notes/#prod-notes-linux-file-system">https://docs.mongodb.com/manual/administration/production-notes/#prod-notes-linux-file-system</a>
+for details). So the first thing to do is reorganise your disk to make
+sure you have an xfs filesystem available to hold your upgraded database.
+If you have the disk space, this may be reasonably straightforward; if
+you don't, it's a serious PITA.</p>
+
+<p>Once your filesystems are sorted, here's the upgrade procedure.</p>
+
+<p>1. Take a full <code>mongodump</code> of all your databases</p>
+
+<pre class="sh_sh">
+cd /data    # Any path with plenty of disk available
+for $DB in db1 db2 db3; do
+mongodump -d $DB -o mongodump-$DB-$(date +%Y%m%d)
+done
+</pre>
+
+<p>2. Shut the current <code>mongod</code> down</p>
+
+<pre class="sh_sh">
+systemctl stop mongod
+# Save the current mongodb.conf for reference
+mv /etc/mongodb.conf /etc/mongod.conf.rpmsave
+</pre>
+
+<p>3. Hide the current /var/lib/mongo directory to avoid getting confused later.
+Create your new mongo directory on the xfs filesystem you've prepared e.g. <code>/opt</code>.</p>
+
+<pre class="sh_sh">
+cd /var/lib
+mv mongo mongo-old
+# Create new mongo directory on your (new?) xfs filesytem
+mkdir /opt/mongo
+chown mongod:mongod /opt/mongo
+</pre>
+
+<p>4. Upgrade to mongo v3.6</p>
+
+<pre class="sh_sh">
+vi /etc/yum.repos.d/mongodb.repo
+
+# Add the following section, and disable any other mongodb repos you might have
+[mongodb-org-3.6]
+name=MongoDB 3.6 Repository
+baseurl=<a href="https://repo.mongodb.org/yum/redhat/">https://repo.mongodb.org/yum/redhat/</a>$releasever/mongodb-org/3.6/x86_64/
+gpgcheck=1
+enabled=1
+gpgkey=<a href="https://www.mongodb.org/static/pgp/server-3.6.asc">https://www.mongodb.org/static/pgp/server-3.6.asc</a>
+
+# Then do a yum update on the mongodb packages
+yum update mongodb-org-{server,tools,shell}
+</pre>
+
+<p>5. Check/modify the new <code>mongod.conf</code>. See <a href="https://docs.mongodb.com/v3.6/reference/configuration-options/">https://docs.mongodb.com/v3.6/reference/configuration-options/</a>
+for all the details on the 3.6 config file options. In particular, <code>dbPath</code> should point
+to the new xfs-based mongo directory you created in (3) above.</p>
+
+<pre class="sh_sh">
+vi /etc/mongod.conf
+
+# Your 'storage' settings should look something like this:
+storage:
+  dbPath: /opt/mongo
+  journal:
+    enabled: true
+  engine: "wiredTiger"
+  wiredTiger:
+    collectionConfig:
+      blockCompressor: snappy
+    indexConfig:
+      prefixCompression: true
+</pre>
+
+<p>6. Restart <code>mongod</code></p>
+
+<pre class="sh_sh">
+systemctl daemon-reload
+systemctl enable mongod
+systemctl start mongod
+systemctl status mongod
+</pre>
+
+<p>7. If all looks good, reload the <code>mongodump</code> data from (1):</p>
+
+<pre class="sh_sh">
+cd /data
+for $DB in db1 db2 db3; do
+mongorestore --drop mongodump-$DB-$(date +%Y%m%d)
+done
+</pre>
+
+<p>All done!</p>
+
+<p>These are the basics anyway. This doesn't cover configuring access control on your
+new database, or wrangling SELinux permissions on your database directory, but if
+you're doing those currently you should be able to figure those out.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Setting up a file transfer host]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/transfer_host"/>
+    <id>tag:openfusion.net,2018:/sysadmin/transfer_host</id>
+    <published>2018-02-09T00:00:00Z</published>
+    <updated>2018-02-09T05:02:43Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Had to setup a new file transfer host recently, with the following requirements:</p>
+
+<ul>
+<li>individual login accounts required (for customers, no anonymous access)</li>
+<li>support for (secure) downloads, ideally via a browser (no special software required)</li>
+<li>support for (secure) uploads, ideally via sftp (most of our customers are familiar with ftp)</li>
+</ul>
+
+<p>Our target was RHEL/CentOS 7, but this should transfer to other linuxes pretty
+readily.</p>
+
+<p>Here's the schema we ended up settling on, which seems to give us a good mix of
+security and flexibility.</p>
+
+<ul>
+<li>use apache with HTTPS and PAM with local accounts, one per customer, and <code>nologin</code>
+shell accounts</li>
+<li>users have their own groups (group=<code>$USER</code>), and also belong to the <code>sftp</code> group</li>
+<li>we use the <code>users</code> group for internal company accounts, but NOT for customers</li>
+<li>customer data directories live in /data</li>
+<li>we use a 3-layer hierarchy for security: <code>/data/chroot_$USER/$USER</code>
+are created with a <code>nologin</code> shell</li>
+<li>the <code>/data/chroot_$USER</code> directory must be owned by <code>root:$USER</code>, with
+permissions <code>750</code>, and is used for an sftp chroot directory (not writeable
+by the user)</li>
+<li>the next-level <code>/data/chroot_$USER/$USER</code> directory should be owned by <code>$USER:users</code>,
+with permissions <code>2770</code> (where <code>users</code> is our internal company user group, so both
+the customer and our internal users can write here)</li>
+<li>we also add an ACL to <code>/data/chroot_$USER</code> to allow the company-internal <code>users</code>
+group read/search access (but not write)</li>
+</ul>
+
+<p>We just use openssh <code>internal-sftp</code> to provide sftp access, with the following config:</p>
+
+<pre class="sh_sh">
+Subsystem sftp internal-sftp
+Match Group sftp
+  ChrootDirectory /data/chroot_%u
+  X11Forwarding no
+  AllowTcpForwarding no
+  ForceCommand internal-sftp -d /%u
+</pre>
+
+<p>So we chroot sftp connections to <code>/data/chroot_$USER</code> and then (via the <code>ForceCommand</code>)
+chdir to <code>/data/chroot_$USER/$USER</code>, so they start off in the writeable part of their
+tree. (If they bother to <code>pwd</code>, they see that they're in <code>/$USER</code>, and they can chdir
+up a level, but there's nothing else there except their <code>$USER</code> directory, and they
+can't write to the chroot.)</p>
+
+<p>Here's a slightly simplified version of the <code>newuser</code> script we use:</p>
+
+<pre class="sh_sh">
+die() {
+  echo $*
+  exit 1
+}
+
+test -n "$1" || die "usage: $(basename $0) &lt;username&gt;"
+
+USERNAME=$1
+
+# Create the user and home directories
+mkdir -p /data/chroot_$USERNAME/$USERNAME
+useradd --user-group -G sftp -d /data/chroot_$USERNAME/$USERNAME -s /sbin/nologin $USERNAME
+
+# Set home directory permissions
+chown root:$USERNAME /data/chroot_$USERNAME
+chmod 750 /data/chroot_$USERNAME
+setfacl -m group:users:rx /data/chroot_$USERNAME
+chown $USERNAME:users /data/chroot_$USERNAME/$USERNAME
+chmod 2770 /data/chroot_$USERNAME/$USERNAME
+
+# Set user password manually
+passwd $USERNAME
+</pre>
+
+<p>And we add an apache config file like the following to <code>/etc/httpd/user.d</code>:</p>
+
+<pre class="sh_sh">
+Alias /CUSTOMER /data/chroot_CUSTOMER/CUSTOMER
+&lt;Directory /data/chroot_CUSTOMER/CUSTOMER&gt;
+Options +Indexes
+Include "conf/auth.conf"
+Require user CUSTOMER
+&lt;/Directory&gt;
+</pre>
+
+<p>(with <code>CUSTOMER</code> changed to the local username), and where <code>conf/auth.conf</code> has
+the authentication configuration against our local PAM users and allows internal
+company users access.</p>
+
+<p>So far so good, but how do we restrict customers to their own <code>/CUSTOMER</code> tree?</p>
+
+<p>That's pretty easy too - we just disallow customers from accessing our apache document
+root, and redirect them to a magic '/user' endpoint using an <code>ErrorDocument 403</code>
+directive:</p>
+
+<pre class="sh_sh">
+&lt;Directory /var/www/html&gt;
+Options +Indexes +FollowSymLinks
+Include "conf/auth.conf"
+# Any user not in auth.conf, redirect to /user
+ErrorDocument 403 "/user"
+&lt;/Directory&gt;
+</pre>
+
+<p>with <code>/user</code> defined as follows:</p>
+
+<pre class="sh_sh">
+# Magic /user endpoint, redirecting to /$USERNAME
+&lt;Location /user&gt;
+Include "conf/auth.conf"
+Require valid-user
+RewriteEngine On
+RewriteCond %{LA-U:REMOTE_USER} ^[a-z].*
+RewriteRule ^\/(.*)$ /%{LA-U:REMOTE_USER}/ [R]
+&lt;/Location&gt;
+</pre>
+
+<p>The combination of these two says that any valid user <em>NOT</em> in auth.conf should
+be redirected to their own <code>/CUSTOMER</code> endpoint, so each customer user lands
+there, and can't get anywhere else.</p>
+
+<p>Works well, no additional software is required over vanilla apache and openssh,
+and it still feels relatively simple, while meeting our security requirements.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Linux Software RAID Mirror In-Place Upgrade]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/mirror_upgrade"/>
+    <id>tag:openfusion.net,2017:/linux/mirror_upgrade</id>
+    <published>2017-11-27T00:00:00Z</published>
+    <updated>2017-11-27T04:32:59Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Ran out of space on an old CentOS 6.8 server in the weekend, and so had
+to upgrade the main data mirror from a pair of Hitachi 2TB HDDs to a pair
+of 4TB WD Reds I had lying around.</p>
+
+<p>The volume was using <code>mdadm</code>, aka Linux Software RAID, and is a simple mirror
+(RAID1), with <code>LVM</code> volumes on top of the mirror. The safest upgrade path is
+to build a new mirror on the new disks and sync the data across, but there
+weren't any free SATA ports on the motherboard, so instead I opted to do an
+in-place upgrade. I haven't done this for a good few years, and hit a couple
+of wrinkles on the way, so here are the notes from the journey.</p>
+
+<p>Below, the physical disk partitions are <code>/dev/sdb1</code> and <code>/dev/sdd1</code>, the
+mirror is <code>/dev/md1</code>, and the LVM volume group is <code>extra</code>.</p>
+
+<p><strong>1.</strong> Backup your data (or check you have known good rock-solid backups in
+place), because this is a complex process with plenty that could go wrong.
+You want an exit strategy.</p>
+
+<p><strong>2.</strong> Break the mirror, failing and removing one of the old disks</p>
+
+<pre class="sh_sh">
+mdadm --manage /dev/md1 --fail /dev/sdb1
+mdadm --manage /dev/md1 --remove /dev/sdb1
+</pre>
+
+<p><strong>3.</strong> Shutdown the server, remove the disk you've just failed, and insert your
+replacement. Boot up again.</p>
+
+<p><strong>4.</strong> Since these are brand new disks, we need to partition them. And since
+these are 4TB disks, we need to use <code>parted</code> rather than the older <code>fdisk</code>.</p>
+
+<pre class="sh_sh">
+parted /dev/sdb
+print
+mklabel gl
+# Create a partition, skipping the 1st MB at beginning and end
+mkpart primary 1 -1
+unit s
+print
+# Not sure if this flag is required, but whatever
+set 1 raid on
+quit
+</pre>
+
+<p><strong>5.</strong> Then add the new partition back into the mirror. Although this is much
+bigger, it will just sync up at the old size, which is what we want for now.</p>
+
+<pre class="sh_sh">
+mdadm --manage /dev/md1 --add /dev/sdb1
+# This will take a few hours to resync, so let's keep an eye on progress
+watch -n5 cat /proc/mdstat
+</pre>
+
+<p><strong>6.</strong> Once all resynched, rinse and repeat with the other disk - fail and remove
+<code>/dev/sdd1</code>, shutdown and swap the new disk in, boot up again, partition the new
+disk, and add the new partition into the mirror.</p>
+
+<p><strong>7.</strong> Once all resynched again, you'll be back where you started - a nice stable
+mirror of your original size, but with shiny new hardware underneath. Now we
+can grow the mirror to take advantage of all this new space we've got.</p>
+
+<pre class="sh_sh">
+mdadm --grow /dev/md1 --size=max
+mdadm: component size of /dev/md0 has been set to 2147479552K
+</pre>
+
+<p>Ooops! That size doesn't look right, that's 2TB, but these are 4TB disks?!
+Turns out there's a 2TB limit on <code>mdadm</code> metadata version <code>0.90</code>, which this
+mirror is using, as documented on <a href="https://raid.wiki.kernel.org/index.php/RAID_superblock_formats#The_version-0.90_Superblock_Format">https://raid.wiki.kernel.org/index.php/RAID_superblock_formats#The_version-0.90_Superblock_Format</a>.</p>
+
+<pre class="sh_sh">
+mdadm --detail /dev/md1
+/dev/md1:
+        Version : 0.90
+  Creation Time : Thu Aug 26 21:03:47 2010
+    Raid Level : raid1
+    Array Size : 2147483648 (2048.00 GiB 2199.02 GB)
+  Used Dev Size : -1
+  Raid Devices : 2
+  Total Devices : 2
+Preferred Minor : 1
+    Persistence : Superblock is persistent
+
+    Update Time : Mon Nov 27 11:49:44 2017
+          State : clean 
+Active Devices : 2
+Working Devices : 2
+Failed Devices : 0
+  Spare Devices : 0
+
+          UUID : f76c75fb:7506bc25:dab805d9:e8e5d879
+        Events : 0.1438
+
+    Number   Major   Minor   RaidDevice State
+      0       8       17        0      active sync   /dev/sdb1
+      1       8       49        1      active sync   /dev/sdd1
+</pre>
+
+<p>Unfortunately, <code>mdadm</code> doesn't support upgrading the metadata version. But
+there is a workaround documented on that wiki page, so let's try that:</p>
+
+<pre class="sh_sh">
+mdadm --detail /dev/md1
+# (as above)
+# Stop/remove the mirror
+mdadm --stop /dev/md1
+mdadm: Cannot get exclusive access to /dev/md1:Perhaps a running process, mounted filesystem or active volume group?
+# Okay, deactivate our volume group first
+vgchange --activate n extra
+# Retry stop
+mdadm --stop /dev/md1
+mdadm: stopped /dev/md1
+# Recreate the mirror with 1.0 metadata (you can't go to 1.1 or 1.2, because they're located differently)
+# Note that you should specify all your parameters in case the defaults have changed
+mdadm --create /dev/md1 -l1 -n2 --metadata=1.0 --assume-clean --size=2147483648 /dev/sdb1 /dev/sdd1
+</pre>
+
+<p>That outputs:</p>
+
+<pre class="sh_sh">
+mdadm: /dev/sdb1 appears to be part of a raid array:
+      level=raid1 devices=2 ctime=Thu Aug 26 21:03:47 2010
+mdadm: /dev/sdd1 appears to be part of a raid array:
+      level=raid1 devices=2 ctime=Thu Aug 26 21:03:47 2010
+mdadm: largest drive (/dev/sdb1) exceeds size (2147483648K) by more than 1%
+Continue creating array? y
+mdadm: array /dev/md1 started.
+</pre>
+
+<p>Success! Now let's reactivate that volume group again:</p>
+
+<pre class="sh_sh">
+vgchange --activate y extra
+3 logical volume(s) in volume group "extra" now active
+</pre>
+
+<p>Another wrinkle is that recreating the mirror will have changed the array UUID,
+so we need to update the old UUID in <code>/etc/mdadm.conf</code>:</p>
+
+<pre class="sh_sh">
+# Double-check metadata version, and record volume UUID
+mdadm --detail /dev/md1
+# Update the /dev/md1 entry UUID in /etc/mdadm.conf
+$EDITOR /etc/mdadm.conf
+</pre>
+
+<p>So now, let's try that <code>mdadm --grow</code> command again:</p>
+
+<pre class="sh_sh">
+mdadm --grow /dev/md1 --size=max
+mdadm: component size of /dev/md1 has been set to 3907016564K
+# Much better! This will take a while to synch up again now:
+watch -n5 cat /proc/mdstat
+</pre>
+
+<p><strong>8.</strong> (You can wait for this to finish resynching first, but it's optional.)
+Now we need to let LVM know that the physical volume underneath it has changed size:</p>
+
+<pre class="sh_sh">
+# Check our starting point
+pvdisplay /dev/mda1
+--- Physical volume ---
+PV Name               /dev/md1
+VG Name               extra
+PV Size               1.82 TiB / not usable 14.50 MiB
+Allocatable           yes 
+PE Size               64.00 MiB
+Total PE              29808
+Free PE               1072
+Allocated PE          28736
+PV UUID               mzLeMW-USCr-WmkC-552k-FqNk-96N0-bPh8ip
+# Resize the LVM physical volume
+pvresize /dev/md1
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for system
+Cannot process volume group system
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for extra
+Cannot process volume group extra
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm1
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_pool
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm2
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for system
+Cannot process volume group system
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for extra
+Cannot process volume group extra
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm1
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_pool
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm2
+Cannot process standalone physical volumes
+Failed to find physical volume "/dev/md1".
+0 physical volume(s) resized / 0 physical volume(s) not resized
+</pre>
+
+<p>Oops - that doesn't look good. But it turns out it's just a weird
+locking type default. If we tell <code>pvresize</code> it can use local filesystem
+write locks we should be good (cf. <code>/etc/lvm/lvm.conf</code>):</p>
+
+<pre class="sh_sh">
+# Let's try that again...
+pvresize --config 'global {locking_type=1}' /dev/md1
+Physical volume "/dev/md1" changed
+1 physical volume(s) resized / 0 physical volume(s) not resized
+# Double-check the PV Size
+pvdisplay /dev/mda1
+--- Physical volume ---
+PV Name               /dev/md1
+VG Name               extra
+PV Size               3.64 TiB / not usable 21.68 MiB
+Allocatable           yes 
+PE Size               64.00 MiB
+Total PE              59616
+Free PE               30880
+Allocated PE          28736
+PV UUID               mzLeMW-USCr-WmkC-552k-FqNk-96N0-bPh8ip
+</pre>
+
+<p>Success!</p>
+
+<p>Finally, you can now resize your logical volumes using <code>lvresize</code> as you
+usually would.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[The iconv slurp misfeature]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/iconv_slurp_misfeature"/>
+    <id>tag:openfusion.net,2016:/linux/iconv_slurp_misfeature</id>
+    <published>2016-07-08T00:00:00Z</published>
+    <updated>2018-02-09T03:50:26Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Since I got bitten by this recently, let me blog a quick warning here:
+glibc <code>iconv</code> - a utility for character set conversions, like iso8859-1 or
+windows-1252 to utf-8 - has a nasty misfeature/bug: if you give it data on
+stdin it will slurp the entire file into memory before it does a single
+character conversion.</p>
+
+<p>Which is fine if you're running small input files. If you're trying to
+convert a 10G file on a VPS with 2G of RAM, however ... not so good!</p>
+
+<p>This looks to be a
+<a href="https://sourceware.org/bugzilla/show_bug.cgi?id=6050">known issue</a>, with
+patches submitted to fix it in August 2015, but I'm not sure if they've
+been merged, or into which version of glibc. Certainly RHEL/CentOS 7 (with
+glibc 2.17) and Ubuntu 14.04 (with glibc 2.19) are both affected.</p>
+
+<p>Once you know about the issue, it's easy enough to workaround - there's an
+<a href="https://github.com/mla/iconv-chunks">iconv-chunks</a> wrapper on github that
+breaks the input into chunks before feeding it to iconv, or you can do much
+the same thing using the lovely <a href="http://www.gnu.org/software/parallel/">GNU parallel</a>
+e.g.</p>
+
+<pre class="sh_sh">
+gunzip -c monster.csv.gz | parallel --pipe -k iconv -f windows-1252 -t utf8
+</pre>
+
+<p>Nasty OOM avoided!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[ThinkPad X250 on CentOS 7]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/x250_centos"/>
+    <id>tag:openfusion.net,2015:/linux/x250_centos</id>
+    <published>2015-10-06T00:00:00Z</published>
+    <updated>2015-10-07T01:10:48Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Wow, almost a year since the last post. Definitely time to reboot the blog.</p>
+
+<p>Got to replace my aging ThinkPad X201 with a lovely shiny new
+<a href="http://shop.lenovo.com/us/en/laptops/thinkpad/x-series/x250/">ThinkPad X250</a>
+over the weekend. Specs are:</p>
+
+<ul>
+<li>CPU: Intel(R) Core(TM) i5-5300U CPU @ 2.30GHz</li>
+<li>RAM: 16GB PC3-12800 DDR3L SDRAM 1600MHz SODIMM</li>
+<li>Disk: 256GB SSD (swapped out for existing Samsung SSD)</li>
+<li>Display: 12.5" 1920x1080 IPS display, 400nit, non-touch</li>
+<li>Graphics: Intel Graphics 5500</li>
+<li>Wireless: Intel 7265 AC/B/G/N Dual Band Wireless and Bluetooth 4.0</li>
+<li>Batteries: 1 3-cell internal, 1 6-cell hot-swappable</li>
+</ul>
+
+<p>A very nice piece of kit!</p>
+
+<p>Just wanted to document what works and what doesn't (so far) on my standard OS,
+CentOS 7, with RH kernel 3.10.0-229.11.1. I had to install the following
+additional packages:</p>
+
+<ul>
+<li>iwl7265-firmware (for wireless support)</li>
+<li>acpid (for the media buttons)</li>
+</ul>
+
+<p>Working so far:</p>
+
+<ul>
+<li>media buttons (Fn + F1/mute, F2/softer, F3/louder - see below for configuration)</li>
+<li>wifi button (Fn + F8 - worked out of the box)</li>
+<li>keyboard backlight (Fn + space, out of the box)</li>
+<li>sleep/resume (out of the box)</li>
+<li>touchpad hard buttons (see below)</li>
+<li>touchpad soft buttons (out of the box)</li>
+</ul>
+
+<p>Not working / unconfigured so far:</p>
+
+<ul>
+<li>brightness buttons (Fn + F5/F6)</li>
+<li>fingerprint reader (supposedly works with <code>fprintd</code>)</li>
+</ul>
+
+<p>Not working / no ACPI codes:</p>
+
+<ul>
+<li>mute microphone button (Fn + F4)</li>
+<li>application buttons (Fn + F9-F12)</li>
+</ul>
+
+<p>Uncertain/not tested yet:</p>
+
+<ul>
+<li>switch video mode (Fn + F7)</li>
+</ul>
+
+<p>To get the touchpad working I needed to use the "evdev" driver rather than the
+"Synaptics" one - I added the following as <code>/etc/X11/xorg.conf.d/90-evdev.conf</code>:</p>
+
+<pre class="sh_xorg">
+Section "InputClass"
+  Identifier "Touchpad/TrackPoint"
+  MatchProduct "PS/2 Synaptics TouchPad"
+  MatchDriver "evdev"
+  Option "EmulateWheel" "1"
+  Option "EmulateWheelButton" "2"
+  Option "Emulate3Buttons" "0"
+  Option "XAxisMapping" "6 7"
+  Option "YAxisMapping" "4 5"
+EndSection
+</pre>
+
+<p>This gives me 3 working hard buttons above the touchpad, including middle-mouse-
+button for paste.</p>
+
+<p>To get fonts scaling properly I needed to add a monitor section as
+<code>/etc/X11/xorg.conf.d/50-monitor.conf</code>, specifically for the <code>DisplaySize</code>:</p>
+
+<pre class="sh_xorg">
+Section "Monitor"
+  Identifier    "Monitor0"
+  VendorName    "Lenovo ThinkPad"
+  ModelName     "X250"
+  DisplaySize   276 155
+  Option        "DPMS"
+EndSection
+</pre>
+
+<p>and also set the dpi properly in my <code>~/.Xdefaults</code>:</p>
+
+<pre class="sh_sh">
+*.dpi: 177
+</pre>
+
+<p>This fixes font size nicely in Firefox/Chrome and terminals for me.</p>
+
+<p>I also found my mouse movement was too slow, which I fixed with:</p>
+
+<pre class="sh_sh">
+xinput set-prop 11 "Device Accel Constant Deceleration" 0.7
+</pre>
+
+<p>(which I put in my old-school <code>~/.xsession</code> file).</p>
+
+<p>Finally, getting the media keys involved installing acpid and setting up
+the appropriate magic in 3 files in <code>/etc/acpid/events</code>:</p>
+
+<pre class="sh_sh">
+# /etc/acpi/events/volumedown
+event=button/volumedown
+action=/etc/acpi/actions/volume.sh down
+
+# /etc/acpi/events/volumeup
+event=button/volumeup
+action=/etc/acpi/actions/volume.sh up
+
+# /etc/acpi/events/volumemute
+event=button/mute
+action=/etc/acpi/actions/volume.sh mute
+</pre>
+
+<p>Those files capture the ACPI events and handle them via a custom script in
+<code>/etc/acpi/actions/volume.sh</code>, which uses <code>amixer</code> from <code>alsa-utils</code>. Volume
+control worked just fine, but muting was a real pain to get working correctly
+due to what seems like a bug in amixer - <code>amixer -c1 sset Master playback toggle</code>
+doesn't toggle correctly - it mutes fine, but then doesn't unmute all
+the channels it mutes!</p>
+
+<p>I worked around it by figuring out the specific channels that <code>sset Master</code>
+was muting, and then handling them individually, but it's definitely not as clean:</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+#
+# /etc/acpi/actions/volume.sh (must be executable)
+#
+
+PATH=/usr/bin
+
+die() {
+  echo $*
+  exit 1
+}
+usage() {
+  die "usage: $(basename $0) up|down|mute"
+}
+
+test -n "$1" || usage
+
+ACTION=$1
+shift
+
+case $ACTION in
+  up)
+    amixer -q -c1 -M sset Master 5%+ unmute
+    ;;
+  down)
+    amixer -q -c1 -M sset Master 5%- unmute
+    ;;
+  mute)
+    # Ideally the next command should work, but it doesn't unmute correctly
+#   amixer -q -c1 sset Master playback toggle
+
+    # Manual version for ThinkPad X250 channels
+    # If adapting for another machine, 'amixer -C$DEV contents' is your friend (NOT 'scontents'!)
+    SOUND_IS_OFF=$(amixer -c1 cget iface=MIXER,name='Master Playback Switch' | grep 'values=off')
+    if [ -n "$SOUND_IS_OFF" ]; then
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    on
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' on
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   on
+    else
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    off
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' off
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   off
+    fi
+    ;;
+  *)
+    usage
+    ;;
+esac
+</pre>
+
+<p>So in short, really pleased with the X250 so far - the screen is lovely, battery
+life seems great, I'm enjoying the keyboard, and most things have Just
+Worked or have been pretty easily configurable with CentOS. Happy camper!</p>
+
+<p>References:</p>
+
+<ul>
+<li><a href="https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250">https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250</a></li>
+<li><a href="http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/">http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/</a></li>
+<li><a href="http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250">http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250</a></li>
+<li><a href="https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/">https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/</a></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[My Personal URL Shortener]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/my_personal_url_shortener"/>
+    <id>tag:openfusion.net,2014:/web/my_personal_url_shortener</id>
+    <published>2014-10-12T00:00:00Z</published>
+    <updated>2014-10-12T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I wrote a really simple personal URL shortener a couple of years ago, and
+have been using it happily ever since. It's called <a href="http://ofn.me/shrtn">shrtn</a>
+("shorten"), and is just a simple perl script that captures (or generates) a
+mapping between a URL and a code, records in a simple text db, and then generates
+a static html file that uses HTML meta-redirects to point your browser towards
+the URL.</p>
+
+<p>It was originally based on posts from
+<a href="http://scripting.com/stories/2009/04/27/adjixHasABreakthroughIdeaI.html">Dave Winer</a>
+and <a href="http://www.windley.com/archives/2012/07/my_own_url_shortener.shtml">Phil Windley</a>,
+but was interesting enough that I felt the itch to implement my own.</p>
+
+<p>I just run it on my laptop (<code>shrtn &lt;url&gt; [&lt;code&gt;]</code>), and it has settings to
+commit the mapping to git and push it out to a remote repo (for backup),
+and to push the generated html files up to a webserver somewhere (for
+serving the html).</p>
+
+<p>Most people seem to like the analytics side of personal URL shorteners
+(seeing who clicks your links), but I don't really track that side of it
+at all (it would be easy enought to add Google Analytics to to your html
+files to do that, or just doing some analysis on the access logs). I
+mostly wanted it initially to post nice short links when microblogging,
+where post length is an issue.</p>
+
+<p>Surprisingly though, the most interesting use case in practice is the
+ability to give custom mnemonic code codes to URLs I use reasonably often, or
+cite to other people a bit. If I find myself sharing a URL with more
+than a couple of people, it's easier just to create a shortened version and
+use that instead - it's simpler, easier to type, and easier to remember for
+next time.</p>
+
+<p>So my shortener has sort of become a cross between a Level 1 URL cache
+and a poor man's bookmarking service. For instance:</p>
+
+<ul>
+<li>my blog: <a href="http://ofn.me/blog"><a href="http://ofn.me/blog">http://ofn.me/blog</a></a></li>
+<li>my microblog: <a href="http://ofn.me/mb"><a href="http://ofn.me/mb">http://ofn.me/mb</a></a></li>
+<li>some of my personas on the web: <a href="http://ofn.me/github"><a href="http://ofn.me/github">http://ofn.me/github</a></a>, <a href="http://ofn.me/twitter"><a href="http://ofn.me/twitter">http://ofn.me/twitter</a></a>, <a href="http://ofn.me/keybase"><a href="http://ofn.me/keybase">http://ofn.me/keybase</a></a></li>
+<li>various projects: <a href="http://ofn.me/shrtn"><a href="http://ofn.me/shrtn">http://ofn.me/shrtn</a></a>, <a href="http://ofn.me/extract"><a href="http://ofn.me/extract">http://ofn.me/extract</a></a>, <a href="http://ofn.me/spoor"><a href="http://ofn.me/spoor">http://ofn.me/spoor</a></a></li>
+<li>talks or blog posts I've done: <a href="http://ofn.me/pwp"><a href="http://ofn.me/pwp">http://ofn.me/pwp</a></a>, <a href="http://ofn.me/ebill"><a href="http://ofn.me/ebill">http://ofn.me/ebill</a></a>, <a href="http://ofn.me/pppm"><a href="http://ofn.me/pppm">http://ofn.me/pppm</a></a></li>
+<li>projects I'm interested in: <a href="http://ofn.me/pls"><a href="http://ofn.me/pls">http://ofn.me/pls</a></a>, <a href="http://ofn.me/unglue"><a href="http://ofn.me/unglue">http://ofn.me/unglue</a></a>, <a href="http://ofn.me/lmdb"><a href="http://ofn.me/lmdb">http://ofn.me/lmdb</a></a></li>
+<li>bookmarks for personal use: <a href="http://ofn.me/ci"><a href="http://ofn.me/ci">http://ofn.me/ci</a></a>, <a href="http://ofn.me/time"><a href="http://ofn.me/time">http://ofn.me/time</a></a></li>
+</ul>
+
+<p>If you don't have a personal url shortener you should give it a try - it's
+a surprisingly interesting addition to one's <em>personal cloud</em>. And all you
+need to try it out is a domain and some static webspace somewhere to host
+your html files.</p>
+
+<p>Too easy.</p>
+
+<p>[ <strong>Technical Note</strong>: html-based meta-redirects work just fine with browsers,
+including mobile and text-only ones. They <em>don't</em> work with most spiders and
+bots, however, which may a bug or a feature, depending on your usage. For a
+personal url shortener meta-redirects probably work just fine, and you gain
+all the performance and stability advantages of static html over dynamic
+content. For a <em>corporate</em> url shortener where you want bots to be able to
+follow your links, as well as people, you probably want to use http-level
+redirects instead. In which case you either go with a hosted option, or look
+at something like <a href="http://yourls.org/">YOURLS</a> for a slightly more heavyweight
+self-hosted option. ]</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Fujitsu ScanSnap 1300i on RHEL/CentOS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/scansnap_1300i"/>
+    <id>tag:openfusion.net,2014:/linux/scansnap_1300i</id>
+    <published>2014-09-21T00:00:00Z</published>
+    <updated>2014-09-21T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Just picked up a shiny new Fujitsu ScanSnap 1300i ADF scanner to get
+more serious about less paper.</p>
+
+<p><img src="/public/images/scansnap_1300i.jpg" alt="Fujitsu ScanSnap 1300i" id="fujitsuscansnap1300i"></p>
+
+<p>I chose the 1300i on the basis of the nice small form factor, and that SANE
+<a href="http://www.sane-project.org/cgi-bin/driver.pl?manu=fujitsu&amp;model=scansnap&amp;bus=any&amp;v=&amp;p">reports</a>
+it having 'good' support with current SANE backends. I'd also been able
+to find success stories of other linux users getting the similar S1300
+working okay:</p>
+
+<ul>
+<li><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux"><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux">http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux</a></a></li>
+<li><a href="http://polyoperable.cmready.com/?p=206"><a href="http://polyoperable.cmready.com/?p=206">http://polyoperable.cmready.com/?p=206</a></a></li>
+<li><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu"><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu">https://klein2.de/39-fujitsuscansnaps1300ubuntu</a></a></li>
+</ul>
+
+<p>Here's my experience getting the S1300i up and running on CentOS 6.</p>
+
+<p>I had the following packages already installed on my CentOS 6
+workstation, so I didn't need to install any new software:</p>
+
+<ul>
+<li>sane-backends</li>
+<li>sane-backends-libs</li>
+<li>sane-frontends</li>
+<li>xsane</li>
+<li>gscan2pdf (from rpmforge)</li>
+<li>gocr (from rpmforge)</li>
+<li>tesseract (from <a href="http://ofn.me/ofrepo">my repo</a>)</li>
+</ul>
+
+<p>I plugged the S1300i in (via the dual USB cables instead of the power
+supply - nice!), turned it on (by opening the top cover) and then ran
+<code>sudo sane-find-scanner</code>. All good:</p>
+
+<pre class="sh_sh">
+found USB scanner (vendor=0x04c5 [FUJITSU], product=0x128d [ScanSnap S1300i]) at libusb:001:013
+# Your USB scanner was (probably) detected. It may or may not be supported by
+# SANE. Try scanimage -L and read the backend's manpage.
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - no scanner found.</p>
+
+<p>I downloaded the S1300 firmware Luuk had provided in his post and
+installed it into <code>/usr/share/sane/epjitsu</code>, and then updated
+<code>/etc/sane.d/epjitsu.conf</code> to reference it:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300_0C26.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - still no scanner found. Hmmm.</p>
+
+<p>Rebooted into windows, downloaded the Fujitsu ScanSnap Manager package
+and installed it. Grubbed around in C:/Windows and found the following 4
+firmware packages:</p>
+
+<ul>
+<li><a href="/public/files/300_0C00.nal">300_0C00.nal</a></li>
+<li><a href="/public/files/1100_0A00.nal">1100_0A00.nal</a></li>
+<li><a href="/public/files/1300_0C26.nal">1300_0C26.nal</a></li>
+<li><a href="/public/files/1300i_0D12.nal">1300i_0D12.nal</a></li>
+</ul>
+
+<p>Copied the firmware onto another box, and rebooted back into linux.
+Copied the 4 new firmware files into <code>/usr/share/sane/epjitsu</code> and
+updated <code>/etc/sane.d/epjitsu.conf</code> to try the 1300i firmware:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300i_0D12.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Close and re-open the S1300i (i.e. restart, just to be sure), and
+retried <code>sudo scanimage -L</code>. And lo, this time the scanner whirrs
+briefly and ... victory!</p>
+
+<pre class="sh_sh">
+$ sudo scanimage -L
+device 'epjitsu:libusb:001:014' is a FUJITSU ScanSnap S1300i scanner
+</pre>
+
+<p>I start <code>gscan2pdf</code> to try some scanning goodness. Eeerk: "No devices
+found". Hmmm. How about <code>sudo gscan2pdf</code>? Ahah, success - "FUJITSU
+ScanSnap S1300i" shows up in the Device dropdown.</p>
+
+<p>I exit, and google how to deal with the permissions problem. Looks like
+the usb device gets created by udev as root:root 0664, and I need 'rw'
+permissions for scanning:</p>
+
+<pre class="sh_sh">
+$ ls -l /dev/bus/usb/001/014
+crw-rw-r--. 1 root root 189, 13 Sep 20 20:50 /dev/bus/usb/001/014
+</pre>
+
+<p>The fix is to add a <code>scanner</code> group and local udev rule to use that
+group when creating the device path:</p>
+
+<pre class="sh_sh">
+# Add a scanner group (analagous to the existing lp, cdrom, tape, dialout groups)
+$ sudo groupadd -r scanner
+# Add myself to the scanner group
+$ sudo useradd -aG scanner gavin
+# Add a udev local rule for the S1300i
+$ sudo vim /etc/udev/rules.d/99-local.rules
+# Added:
+# Fujitsu ScanSnap S1300i
+ATTRS{idVendor}=="04c5", ATTRS{idProduct}=="128d", MODE="0664", GROUP="scanner", ENV{libsane_matched}="yes"
+</pre>
+
+<p>Then logout and log back in to pickup the change in groups, and close
+and re-open the S1300i. If all is well, I'm now in the scanner group and
+can control the scanner sans sudo:</p>
+
+<pre class="sh_sh">
+# Check I'm in the scanner group now
+$ id
+uid=900(gavin) gid=100(users) groups=100(users),10(wheel),487(scanner)
+# Check I can scanimage without sudo
+$ scanimage -L
+device 'epjitsu:libusb:001:016' is a FUJITSU ScanSnap S1300i scanner
+# Confirm the permissions on the udev path (adjusted to match the new libusb path)
+$ ls -l /dev/bus/usb/001/016
+crw-rw-r--. 1 root scanner 189, 15 Sep 20 21:30 /dev/bus/usb/001/016
+# Success!
+</pre>
+
+<p>Try <code>gscan2pdf</code> again, and this time it works fine without sudo!</p>
+
+<p>And so far gscan2pdf 1.2.5 seems to work pretty nicely. It handles both
+simplex and duplex scans, and both the cleanup phase (using <code>unpaper</code>)
+and the OCR phase (with either <code>gocr</code> or <code>tesseract</code>) work without
+problems. <code>tesseract</code> seems to perform markedly better than <code>gocr</code> so
+far, as seems pretty typical.</p>
+
+<p>So thus far I'm a pretty happy purchaser. On to a paperless
+searchable future!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Parallelising With Perl]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/parallelising_with_perl"/>
+    <id>tag:openfusion.net,2014:/perl/parallelising_with_perl</id>
+    <published>2014-09-20T00:00:00Z</published>
+    <updated>2014-09-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Did a talk at the Sydney Perl Mongers group on Tuesday night,
+called "Parallelising with Perl", covering AnyEvent, MCE, and
+GNU Parallel.</p>
+
+<p><a href="http://www.openfusion.net/talks/pwp/">Slides</a></p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[e-billing Still Sucks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/ebilling_still_sucks"/>
+    <id>tag:openfusion.net,2014:/web/ebilling_still_sucks</id>
+    <published>2014-09-10T00:00:00Z</published>
+    <updated>2014-09-10T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>You'd think that 20 years into the Web we'd have billing all sorted out.
+(I've got in view here primarily bill/invoice <em>delivery</em>, rather than
+<em>payments</em>, and consumer-focussed billing, rather than B2B invoicing).</p>
+
+<p>We don't. Our bills are probably as likely to still come on paper as in
+digital versions, and the current "e-billing" options all come with
+significant limitations (at least here in Australia - I'd love to hear
+about awesome implementations elsewhere!)</p>
+
+<p>Here, for example, are a representative set of my current vendors, and
+their billing delivery options (I'm not picking on anyone here, just
+grounding the discussion in some specific examples).</p>
+
+<table>
+<col>
+<col>
+<thead>
+<tr>
+	<th>Vendor</th>
+	<th>Billing Delivery Options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td><a href="http://www.citibank.com.au/aus/credit_cards/cards_faqs.htm">Citibank</a></td>
+	<td>email, paper, web</td>
+</tr>
+<tr>
+	<td><a href="https://iihelp.iinet.net.au/Billing_%2526_Accounts_Quick_Help">iinet</a></td>
+	<td>email, paper?, web</td>
+</tr>
+<tr>
+	<td><a href="http://www.kmc.nsw.gov.au/Your_Council/Organisation/Rates_levies_fees_charges/Pay_rates">Kuringai Council</a></td>
+	<td>BPayView, paper</td>
+</tr>
+<tr>
+	<td><a href="https://www.originenergy.com.au/4280/Go-paperless">Origin Energy</a></td>
+	<td>email, paper</td>
+</tr>
+<tr>
+	<td><a href="http://www.sydneywater.com.au/SW/accounts-billing/managing-your-account/online-bills/index.htm">Sydney Water</a></td>
+	<td>Australia Post Digital Mailbox, BPayView, paper</td>
+</tr>
+</tbody>
+</table>
+
+<p>So that all looks pretty reasonable, you might say. All your vendors have
+some kind of e-billing option. What's the problem?</p>
+
+<h3 id="thecurrente-billingoptions">The current e-billing options</h3>
+
+<p>Here's how I'd rate the various options available:</p>
+
+<ul>
+<li><p><em>email</em>: email is IMO the best current option for bill delivery - it's
+decentralised, lightweight, push-rather-than-pull, and relatively easy
+to integrate/automate. Unfortunately, not everyone offers it, and sometimes
+(e.g. Citibank) they insist on putting passwords on the documents they send
+out via email on the grounds of 'security'. (On the other hand, emails
+<em>are</em> notoriously easy to fake, so faking a bill email is a straightforward
+attack vector if you can figure out customer-vendor relationships.)</p>
+
+<p>(Note too that most of the non-email e-billing options still use email
+for sending alerts about a new bill, they just don't also send the bill
+through as an attachment.)</p></li>
+<li><p><em>web</em> (i.e. a company portal of some kind which you log into and can
+then download your bill): this is efficient for the vendor, but pretty
+inefficient for the customer - it requires going to the particular
+website, logging in, and navigating to the correct location before you
+can view or download your bill. So it's an inefficient, pull-based
+solution, requiring yet another username/password, and with few
+integration/automation options (and security issues if you try).</p></li>
+<li><p><a href="http://www.bpay.com.au/Personal/Receiving-bills-with-BPAY-View.aspx">BillPayView</a>
+/ <a href="https://digitalmailbox.com.au/">Australia Post Digital Mailbox</a>:
+for non-Australians, these are free (for consumers) solutions for
+storing and paying bills offered by a consortium of banks
+(BillPayView) and Australia Post (Digital Mailbox) respectively.
+These provide a pretty decent user experience in that your bills are
+centralised, and they can often parse the bill payment options and
+make the payment process easy and less error-prone. On the other
+hand, centralisation is a two-edged sword, as it makes it harder to
+change providers (can you get your data <em>out</em> of these providers?);
+it narrows your choices in terms of bill payment (or at least makes
+certain kinds of payment options easier than others); and it's
+basically still a web-based solution, requiring login and navigation,
+and very difficult to automate or integrate elsewhere. I'm also
+suspicious of 'free' services from corporates - clearly there is value
+in driving you through their preferred payment solutions and/or in the
+transaction data itself, or they wouldn't be offering it to you.</p>
+
+<p>Also, why are there limited providers at all? There should be a
+standard in place so that vendors don't have to integrate separately
+with each provider, and so that customers have maximum choice in whom
+they wish to deal with. Wins all-round.</p></li>
+</ul>
+
+<p>And then there's the issue of formats. I'm not aware of any Australian
+vendors that bill customers in any format except PDF - are there any?</p>
+
+<p>PDFs are reasonable for human consumption, but billing should really be
+done (instead of, or as well as) in a format meant for computer consumption,
+so they can be parsed and processed reliably. This presumably means billing
+in a standardised XML or JSON format of some kind (XBRL?).</p>
+
+<h3 id="howbillingshouldwork">How billing <em>should</em> work</h3>
+
+<p>Here's a strawman workflow for how I think billing should work:</p>
+
+<ul>
+<li><p>the customer's profile with the vendor includes a billing delivery
+URL, which is a vendor-specific location supplied by the customer to
+which their bills are to be HTTP POST-ed. It should be an HTTPS URL to
+secure the content during transmission, and the URL should be treated
+by the vendor as sensitive, since its possession would allow someone
+to post fake invoices to the customer</p></li>
+<li><p>if the vendor supports more than one bill/invoice format, the customer
+should be able to select the format they'd like</p></li>
+<li><p>the vendor posts invoices to the customer's URL and gets back a URL
+referencing the customer's record of that invoice. (The vendor might,
+for instance, be able to query that record for status information, or
+they might supply a webhook of their own to have status updates on the
+invoice pushed back to them.)</p></li>
+<li><p>the customer's billing system should check that the posted invoice has
+the correct customer details (at least, for instance, the vendor/customer
+account number), and ideally should also check the bill payment methods
+against an authoritative set maintained by the vendor (this provides
+protection against someone injecting a fake invoice into the system with
+bogus bill payment details)</p></li>
+<li><p>the customer's billing system is then responsible for facilitating the
+bill payment manually or automatically at or before the due date, using
+the customer's preferred payment method. This might involve billing
+calendar feeds, global or per-vendor preferred payment methods, automatic
+checks on invoice size against vendor history, etc.</p></li>
+<li><p>all billing data (ideally fully parsed, categorised, and tagged) is then
+available for further automation / integration e.g. personal financial
+analytics, custom graphing, etc.</p></li>
+</ul>
+
+<p>This kind of solution would give the customer full control over their
+billing data, the ability to choose a billing provider that's separate from
+(and more agile than) their vendors and banks, as well as significant
+flexibility to integrate and automate further. It should also be pretty
+straightforward on the vendor side - it just requires a standard HTTP POST
+and provides immediate feedback to the vendor on success or failure.</p>
+
+<p>Why doesn't this exist already - it doesn't seem hard?</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[CSV wrangling with App::CCSV]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/app_ccsv"/>
+    <id>tag:openfusion.net,2014:/perl/app_ccsv</id>
+    <published>2014-09-02T00:00:00Z</published>
+    <updated>2014-09-02T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Well past time to get back on the blogging horse.</p>
+
+<p>I'm now working on a <a href="http://www.profound.net/">big data web mining startup</a>,
+and spending an inordinate amount of time buried in large data files, often
+some variant of CSV.</p>
+
+<p>My favourite new tool over the last few months is is Karlheinz Zoechling's
+<a href="http://search.cpan.org/~gargamel/App-CCSV-0.02/lib/App/CCSV.pm">App::CCSV</a>
+perl module, which lets you do some really powerful CSV processing using
+perl one-liners, instead of having to write a trivial/throwaway script.</p>
+
+<p>If you're familiar with perl's standard autosplit functionality (<code>perl -a</code>)
+then App::CCSV will look pretty similar - it autosplits its input into an
+array on your CSV delimiters for further processing. It handles
+embedded delimiters and CSV quoting conventions correctly, though, which
+perl's standard autosplitting doesn't.</p>
+
+<p>App::CCSV uses <code>@f</code> to hold the autosplit fields, and provides utility
+functions <code>csay</code> and <code>cprint</code> for doing <code>say</code> and <code>print</code> on the CSV-joins
+of your array. So for example:</p>
+
+<pre class="sh_sh">
+# Print just the first 3 fields of your file
+perl -MApp::CCSV -ne 'csay @f[0..2]' &lt; file.csv
+
+# Print only lines where the second field is 'Y' or 'T'
+perl -MApp::CCSV -ne 'csay @f if $f[1] =~ /^[YT]$/' &lt; file.csv
+
+# Print the CSV header and all lines where field 3 is negative
+perl -MApp::CCSV -ne 'csay @f if $. == 1 || ($f[2]||0) &lt; 0' &lt; file.csv
+
+# Insert a new country code field after the first field
+perl -MApp::CCSV -ne '$cc = get_country_code($f[0]); csay $f[0],$cc,@f[1..$#f]' &lt; file.csv
+</pre>
+
+<p>App::CCSV can use a config file to handle different kinds of CSV input.
+Here's what I'm using, which lives in my home directory in <code>~/.CCSVConf</code>:</p>
+
+<pre class="sh_xml">
+&lt;CCSV&gt;
+sep_char ,
+quote_char """
+&lt;names&gt;
+  &lt;comma&gt;
+    sep_char ","
+    quote_char """
+  &lt;/comma&gt;
+  &lt;tabs&gt;
+    sep_char "  "
+    quote_char """
+  &lt;/tabs&gt;
+  &lt;pipe&gt;
+    sep_char "|"
+    quote_char """
+  &lt;/pipe&gt;
+  &lt;commanq&gt;
+    sep_char ","
+    quote_char ""
+  &lt;/comma&gt;
+  &lt;tabsnq&gt;
+    sep_char "  "
+    quote_char ""
+  &lt;/tabs&gt;
+  &lt;pipenq&gt;
+    sep_char "|"
+    quote_char ""
+  &lt;/pipe&gt;
+&lt;/names&gt;
+&lt;/CCSV&gt;
+</pre>
+
+<p>That just defines two sets of names for different kinds of input: <code>comma</code>,
+<code>tabs</code>, and <code>pipe</code> for <code>[,\t|]</code> delimiters with standard CSV quote conventions;
+and three <code>nq</code> ("no-quote") variants - <code>commanq</code>, <code>tabsnq</code>, and <code>pipenq</code> - to
+handle inputs that aren't using standard CSV quoting. It also makes the <code>comma</code>
+behaviour the default.</p>
+
+<p>You use one of the names by specifying it when loading the module, after an <code>=</code>:</p>
+
+<pre class="sh_sh">
+perl -MApp::CCSV=comma ...
+perl -MApp::CCSV=tabs ...
+perl -MApp::CCSV=pipe ...
+</pre>
+
+<p>You can also convert between formats by specifying two names, in
+&lt;input&gt;,&lt;output&gt; format e.g.</p>
+
+<pre class="sh_sh">
+perl -MApp::CCSV=comma,pipe ...
+perl -MApp::CCSV=tabs,comma ...
+perl -MApp::CCSV=pipe,tabs ...
+</pre>
+
+<p>And just to round things off, I have a few aliases defined in my <code>bashrc</code> file
+to make these even easier to use:</p>
+
+<pre class="sh_sh">
+alias perlcsv='perl -CSAD -MApp::CCSV'
+alias perlpsv='perl -CSAD -MApp::CCSV=pipe'
+alias perltsv='perl -CSAD -MApp::CCSV=tabs'
+alias perlcsvnq='perl -CSAD -MApp::CCSV=commanq'
+alias perlpsvnq='perl -CSAD -MApp::CCSV=pipenq'
+alias perltsvnq='perl -CSAD -MApp::CCSV=tabsnq'
+</pre>
+
+<p>That simplifies my standard invocation to something like:</p>
+
+<pre class="sh_sh">
+perlcsv -ne 'csay @f[0..2]' &lt; file.csv
+</pre>
+
+<p>Happy data wrangling!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Checking for a Dell DRAC card on linux]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dell_drac"/>
+    <id>tag:openfusion.net,2013:/linux/dell_drac</id>
+    <published>2013-05-20T00:00:00Z</published>
+    <updated>2013-05-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[Note to self: this seems to be the most reliable way of checking whether<br>
+a Dell machine has a DRAC card installed:<br>
+
+<pre class="sh_sh">
+sudo ipmitool sdr elist mcloc
+</pre>
+
+<p>If there is, you'll see some kind of DRAC card:</p>
+
+<pre class="sh_sh">
+iDRAC6           | 00h | ok  |  7.1 | Dynamic MC @ 20h
+</pre>
+
+<p>If there isn't, you'll see only a base management controller:</p>
+
+<pre class="sh_sh">
+BMC              | 00h | ok  |  7.1 | Dynamic MC @ 20h
+</pre>
+
+<p>You need ipmi setup for this (if you haven't already):</p>
+
+<pre class="sh_sh">
+# on RHEL/CentOS etc.
+yum install OpenIPMI
+service ipmi start
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Subtracting Text Files]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/tips/substracting_text_files"/>
+    <id>tag:openfusion.net,2013:/tips/substracting_text_files</id>
+    <published>2013-03-22T00:00:00Z</published>
+    <updated>2013-03-22T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>This has bitten me a couple of times now, and each time I've had to
+re-google the utility and figure out the appropriate incantation. So
+note to self: to subtract text files use <code>comm(1)</code>.</p>
+
+<p>Input files have to be sorted, but <code>comm</code> accepts a <code>-</code> argument for
+stdin, so you can sort on the fly if you like.</p>
+
+<p>I also find the <code>-1 -2 -3</code> options pretty counter-intuitive, as they
+indicate what you want to <em>suppress</em>, when I seem to want to indicate
+what I want to <em>select</em>. But whatever.</p>
+
+<p>Here's the cheatsheet:</p>
+
+<pre class="sh_sh">
+FILE1=one.txt
+FILE2=two.txt
+
+# FILE1 - FILE2 (lines unique to FILE1)
+comm -23 $FILE1 $FILE2
+
+# FILE2 - FILE1 (lines unique to FILE2)
+comm -13 $FILE1 $FILE2
+
+# intersection (common lines)
+comm -12 $FILE1 $FILE2
+
+# xor (non-common lines, either FILE)
+comm -3 $FILE1 $FILE2
+# or without the column delimiters:
+comm -3 --output-delimiter=' ' $FILE1 $FILE2 | sed 's/^ *//'
+
+# union (all lines)
+comm $FILE1 $FILE2
+# or without the column delimiters:
+comm --output-delimiter=' ' $FILE1 $FILE2 | sed 's/^ *//'
+</pre>
+]]></content>
+  </entry>
+</feed>

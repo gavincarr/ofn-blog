@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="scalable_web_fetches_using_serverless" href="/web/scalable_web_fetches_using_serverless" title="Permalink: Scalable Web Fetches using Serverless">Scalable Web Fetches using Serverless</a></h2>
+<p class="story_meta"><span class="story_date">Tue 13 Apr 2021</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/serverless" title="Posts tagged 'serverless'">serverless</a>, <a rel="tag" href="/tags/gcp" title="Posts tagged 'gcp'">gcp</a></p>
+<p>Let's say you have a list of URLs you need to fetch for some reason -
+perhaps to check that they still exist, perhaps to parse their content
+for updates, whatever.</p>
+
+<p>If the list is small - say up to 1000 urls - this is pretty easy to do
+using just <code>curl(1)</code> or <code>wget(1)</code> e.g.</p>
+
+<pre class="sh_sh">
+INPUT=urls.txt
+wget --execute robots=off --adjust-extension --convert-links \
+  --force-directories --no-check-certificate --no-verbose \
+  --timeout=120 --tries=3 -P ./tmp --warc-file=${INPUT%.txt} \
+  -i "$INPUT"
+</pre>
+
+<p>This iterates over all the urls in <code>urls.txt</code> and fetches them one by
+one, capturing them in <a href="https://en.wikipedia.org/wiki/Web_ARChive">WARC format</a>.
+Easy.</p>
+
+<p>But if your url list is long - thousands or millions of urls - this is
+going to be too slow to be practical. This is a classic
+<a href="https://en.wikipedia.org/wiki/Embarrassingly_parallel">Embarrassingly Parallel</a>
+problem, so to make this scalable the obvious solution is to split your
+input file up and run multiple fetches in parallel, and then merge your
+output files (i.e. a kind of map-reduce job).</p>
+
+<p>But then your problem becomes that you need to run this on multiple
+machines, and setting up and managing and tearing down those machines
+becomes the core of the problem. But really, you don't want to worry
+about machines, you just want an operating system instance available
+that you can make use of.</p>
+
+<p>This is the promise of so-called
+<a href="https://en.wikipedia.org/wiki/Serverless_computing">serverless</a>
+architectures such as AWS "Lambda" and Google Cloud's "Cloud Functions",
+which provide a container-like environment for computing, without
+actually having to worry about managing the containers. The serverless
+environment spins up instances on demand, and then tears them down
+after a fixed period of time or when your job completes.</p>
+
+<p>So to try out this serverless paradigm on our web fetch problem, I've
+written <a href="https://github.com/gavincarr/cloudfunc-geturilist">cloudfunc-geturilist</a>,
+a Google Cloud Platform "Cloud Function" written in go, that is
+triggered by input files being written into an input Google Cloud
+Storage bucket, and writes its output files to another GCS output
+bucket.</p>
+
+<p>See the README instructions if you'd like to try out (which you can
+do using a GCP free tier account).</p>
+
+<p>In terms of scalability, this seems to work pretty well. The biggest
+file I've run so far has been 100k URLs, split into 334 input files
+each containing 300 URLs. With <code>MAX_INSTANCES=20</code>, <code>cloudfunc-geturilist</code>
+processes these 100k URLs in about 18 minutes; with <code>MAX_INSTANCES=100</code>
+that drops to 5 minutes. All at a cost of a few cents.</p>
+
+<p>That's a fair bit quicker than having to run up 100 container instances
+myself, or than using wget!</p>
+<div class="comments"><a href="/web/scalable_web_fetches_using_serverless#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="fuzzy-dual-nvidia-8xxx-cards" href="/linux/fuzzy-dual-nvidia-8xxx-cards" title="Permalink: Fuzzy Displays and Dual NVIDIA 8xxx Cards">Fuzzy Displays and Dual NVIDIA 8xxx Cards</a></h2>
+<p class="story_meta"><span class="story_date">Tue 21 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a></p>
+<p>We've been chasing a problem recently with trying to use dual
+nvidia 8000-series cards with four displays. 7000-series cards
+work just fine (we're mostly using 7900GSs), but with 8000-series
+cards (mostly 8600GTs) we're seeing an intermittent problem with
+one of the displays (and only one) going badly 'fuzzy'. It's not
+a hardware problem because it moves displays and cables and
+cards.</p>
+
+<p>Turns out it's an nvidia driver issue, and present on the latest
+100.14.11 linux drivers. Lonni from nvidia got back to us saying:</p>
+
+<blockquote>
+  <p>This is a known bug ... it is specific to G8x GPUs ... The
+    issue is still being investigated, and there is not currently
+    a resolution timeframe.</p>
+</blockquote>
+
+<p>So this is a heads-up for anyone trying to run dual 8000-series
+cards on linux and seeing this. And props to nvidia for getting
+back to us really quickly and acknowledging the problem. Hopefully
+there's a fix soonish so we can put these lovely cards to use.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

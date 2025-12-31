@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/atom/index.atom"/>
+  <updated>2013-10-21T22:38:01Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/atom/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Introducing PlanetAUX]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/planetaux"/>
+    <id>tag:openfusion.net,2011:/web/planetaux</id>
+    <published>2011-01-31T00:00:00Z</published>
+    <updated>2011-03-25T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I wrote a <a href="/web/asx20_announcements">post</a> a couple of years ago surveying
+the 20 biggest Australian listed companies in terms of how they syndicate
+the ASX announcements they make when they have news for the market.</p>
+
+<p>All of the companies made their announcements available on their (or an
+associated) website, but that obviously requires that an interested investor
+or follower of the company regularly check the announcements page of each
+company they're interested in - not ideal, timely, or scalable.</p>
+
+<p>"Push" or broadcast approaches are much more useful for this sort of thing,
+and back then 14 or the 20 did make their announcements available via email
+- which is useful enough - and 7 of the 20 also published RSS or Atom feeds,
+which are better still, because they're more lightweight, centralised, and
+standardised/re-mixable.</p>
+
+<p>On the other hand, 7/20 is a pretty ordinary score, especially considering
+these are the biggest Australian listed companies. Smaller companies with
+fewer resources are presumably going to fare even worse.</p>
+
+<p>Two years on the number of ASX20 companies with announcements feeds has now
+leapt to ... 9. :-/</p>
+
+<p>And so towards the end of last year I decided to scratch this particular
+itch, and built an announcement aggregator site called
+<a href="http://www.planetaux.com/">PlanetAUX</a>. It aggregates the announcements
+feeds of the ASX20 companies with them, and generates announcements feeds
+for those that don't have them.</p>
+
+<p>Of the companies in the ASX20, there was only one whose HTML was so terrible
+that I couldn't manage to parse it. I figured 19/20 isn't bad for starters.</p>
+
+<p>Plans are to add more companies as time and interest demands, presumably
+the remainder of the ASX50 initially, and then we'll see how things go.</p>
+
+<p>Happy feeding.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[ASX20 Announcements Review]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/asx20_announcements"/>
+    <id>tag:openfusion.net,2009:/web/asx20_announcements</id>
+    <published>2009-03-29T00:00:00Z</published>
+    <updated>2009-03-29T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[Question: you're a small investor with a handful of small share<br>
+investments in Australian companies listed on the ASX. How do you<br>
+keep track of the announcements those companies make to the ASX?<br>
+
+<p>There are a couple of manual methods you can use. You can bookmark
+the announcements page on the various company websites you're
+interested in and go and check them periodically, but that's
+obviously pretty slow and labour intensive.</p>
+
+<p>Or you can go to a centralised point, the
+<a href="http://www.asx.com.au/asx/statistics/announcementSearch.do">ASX Announcements Page</a>,
+and search for all announcements from there. Unfortunately, the ASX
+only lets you search for one company at a time, so that's also
+pretty slow, and still requires you do all the checking manually -
+there's no automation available without subscribing to the ASX's
+expensive data feed services.</p>
+
+<p>There are also other third-party subscription services you can pay for
+that will do this for you, but it's annoying to have to pay for what
+is rightly public information.</p>
+
+<p>The better answer is for the company themselves to provide their
+announcements through some sort of push mechanism. The traditional
+method is via email, where you subscribe to company announcements,
+and they show up in your inbox shortly after they're released.</p>
+
+<p>But the best and most modern solution is for companies to provide a
+syndication feed on their website in a format like RSS or Atom, which
+can be monitored and read using feed readers like
+<a href="http://reader.google.com">Google Reader</a>,
+<a href="http://www.mozillamessaging.com/en-US/thunderbird/">Mozilla Thunderbird</a>,
+or <a href="http://www.jetbrains.com/omea/reader/">Omea Reader</a>. Feeds are superior
+to email announcments in that they're centralised and lightweight (big
+companies don't have to send out thousands of emails, for instance), and
+they're a standardised format, and so can be remixed and repurposed in
+lots of interesting ways.</p>
+
+<p>So out of interest I did a quick survey of the current ASX20 (the top 20
+list of companies on the ASX according to Standards and Poors) to see how
+many of them support syndicating their announcements either by email or by
+RSS/Atom. Here are the results:</p>
+
+<table class="explicit td_centre">
+<caption class="center">Table: Company Announcement Availability, ASX20</caption>
+<tr>
+<th width="200" class="left">Company</th>
+<th width="100">via web</th>
+<th width="100">via email</th>
+<th width="100">via RSS/Atom</th>
+</tr>
+<tr>
+<td class="left"><a href="http://shareholdercentre.amp.com.au/">AMP</a></td>
+<td><a href="http://shareholdercentre.amp.com.au/phoenix.zhtml?c=142072&p=irol-news&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://shareholdercentre.amp.com.au/phoenix.zhtml?c=142072&p=irol-alerts"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://shareholdercentre.amp.com.au/corporate.rss?c=142072&Rule=Cat=news|subcat=ALL"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.anz.com.au/aus/shares/default.asp">ANZ</a></td>
+<td><a href="http://www.anz.com.au/about-us/our-company/media-centre/asx-announcements"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.bhpbilliton.com/bb/investorsMedia.jsp">BHP</a></td>
+<td><a href="http://www.bhpbilliton.com/bb/investorsMedia/news.jsp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.bhpbilliton.com/bb/investorsMedia/news.jsp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.brambles.com/BXB/content/investors_welcome.html">Brambles (BXB)</a></td>
+<td><a href="http://www.brambles.com/BXB/content/investors_asx.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.brambles.com/BXB/content/investors_emailalerts.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.commbank.com.au/about-us/shareholders/default.aspx">Commonwealth Bank (CBA)</a></td>
+<td><a href="http://www.commbank.com.au/about-us/shareholders/asx-announcements-media/asx-announcements/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://shareholders.commbank.com.au/subscribe/0,1711,2,00.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.csl.com.au/s1/cs/auhq/1187378853231/page/1187378853200/prlist.htm">CSL</a></td>
+<td><a href="http://www.csl.com.au/s1/cs/auhq/1187378853231/page/1187378853200/prlist.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.csl.com.au/s1/cs/auhq/1199978953033/page/1199978936034/Register.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://fosters.com.au/investors.htm">Fosters (FGL)</a></td>
+<td><a href="http://fosters.com.au/mediacentre/announcements.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="left">
+<td class="left"><a href="http://www.macquarie.com.au/au/about_macquarie/investor_information.htm">Macquarie Group (MQG)</a></td>
+<td><a href="http://www.macquarie.com.au/au/about_macquarie/media_centre.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.macquarie.com.au/au/about_macquarie/investor_information/registration.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.nabgroup.com/">NAB</a></td>
+<td><a href="http://www.nabgroup.com/0,,91975,00.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.newcrest.com.au/">Newcrest Mining (NCM)</a></td>
+<td><a href="http://www.newcrest.com.au/market.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.originenergy.com.au/8/Investor-centre">Origin Energy (ORG)</a></td>
+<td><a href="http://www.originenergy.com.au/news/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="https://www.originenergy.com.au/news/register"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.originenergy.com.au/news/feed/asxmedia-releases.xml"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://group.qbe.com/Insurance.html">QBE Insurance (QBE)</a></td>
+<td><a href="http://group.qbe.com/Investor-Information/Company-Announcements/Insurance.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.riotinto.com/index_shareholders.asp">Rio Tinto (RIO)</a></td>
+<td><a href="http://www.riotinto.com/media/5157.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.riotinto.com/media/415_sign_up_for_media_releases_by_email.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.riotinto.com/media/riotinto_mediareleases.xml"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.suncorpgroup.com.au/">Suncorp Metway (SUN)</a></td>
+<td><a href="http://www.suncorpgroup.com.au/phoenix.zhtml?c=144033&p=irol-keynews&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.suncorpgroup.com.au/phoenix.zhtml?c=144033&p=irol-alerts"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.suncorpgroup.com.au/corporate.rss?c=144033&Rule=Cat=news|subcat=ALL"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.telstra.com.au/abouttelstra/investor/">Telstra (TLS)</a></td>
+<td><a href="http://www.telstra.com.au/abouttelstra/investor/asx_announcements.cfm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.telstra.com.au/abouttelstra/media/subscribe/index.cfm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://feeds.feedburner.com/telstra-asx-announcements"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://ir.wesfarmers.com.au/phoenix.zhtml?c=144042&p=irol-irhome">Wesfarmers (WES)</a></td>
+<td><a href="http://ir.wesfarmers.com.au/phoenix.zhtml?c=144042&p=irol-news&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://ir.wesfarmers.com.au/phoenix.zhtml?c=144042&p=emailPage"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://ir.wesfarmers.com.au/corporate.rss?c=144042&Rule=Cat=news|subcat=ALL"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://westfield.com/corporate/">Westfield (WDC)</a></td>
+<td><a href="http://westfield.com/corporate//news-announcements/asx-announcements/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://westfield.com/corporate/investor-services/e-communications/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.westpac.com.au/internet/publish.nsf/Content/WI+Investor+Centre">Westpac (WBC)</a></td>
+<td><a href="http://www.westpac.com.au/internet/publish.nsf/Content/WIMCMR+Media+releases"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.woodside.com.au/">Woodside Petroleum (WPL)</a></td>
+<td><a href="http://www.woodside.com.au/investors+and+media/announcements/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.woodside.com.au/email_registration/default2009.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.woolworthslimited.com.au/">Woolworths (WOW)</a></td>
+<td><a href="http://www.woolworthslimited.com.au/phoenix.zhtml?c=144044&p=irol-news&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.woolworthslimited.com.au/phoenix.zhtml?c=144044&p=irol-alerts"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.woolworthslimited.com.au/phoenix.rss?c=144044&p=rssall"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+</table>
+
+<p>Some summary ratings:</p>
+
+<ul>
+<li><strong>Grade: A</strong> - announcements available via web, email, and RSS: <strong>AMP, ORG, RIO, SUN, TLS, WES, WOW</strong> (7)</li>
+<li><strong>Grade: B</strong> - announcements available via web and email: <strong>BHP, BXB, CBA, CSL, MQG, WDC, WPL</strong> (7)</li>
+<li><strong>Grade: C</strong> - announcements available via web: <strong>ANZ, FGL, NAB, NCM, QBE, WBC</strong> (6)</li>
+</ul>
+
+<p>Overall, I'm relatively impressed that 7 of the ASX20 do support RSS. On the
+down side, the fact that another 6 don't even provide an email announcements
+service is pretty ordinary, especially considering the number of retail
+shareholders who hold some of these stocks (e.g. three of the big four banks,
+bonus points to CBA, the standout).</p>
+
+<p>Special bonus points go to:</p>
+
+<ul>
+<li><p>Suncorp Metway and Wesfarmers, who also offer RSS feeds for upcoming calendar
+events;</p></li>
+<li><p>Rio Tinto, who have their own announcements <a href="http://twitter.com/riotinto">twitter account</a>.</p></li>
+</ul>
+
+<p>Corrections and updates are welcome in the comments.</p>
+]]></content>
+  </entry>
+</feed>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="packaging-blosxom" href="/blosxom/packaging-blosxom" title="Permalink: Packaging Blosxom">Packaging Blosxom</a></h2>
+<p class="story_meta"><span class="story_date">Thu 16 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a></p>
+<p>I'm currently working on packaging <a href="http://blosxom.sourceforge.net/">blosxom</a> as
+an RPM for deployment on a few different RedHat/CentOS servers I administer.
+With most small-medium software packages this is pretty straightforward - write
+a simple spec file, double-check the INSTALL instructions, and replicate those
+in the spec file. It's rather more challenging with blosxom.</p>
+
+<p>blosxom's roots are in supporting extremely minimalist environments. It's
+<a href="http://blosxom.sourceforge.net/documentation/users/install/dynamic/isp.html">reasonably straightforward</a>
+to setup blosxom on a 1990s shared web hosting account
+with only the most basic CGI support, and only FTP access to the server for your
+files.</p>
+
+<p>Blosxom itself is a single perl CGI script, which you configure by setting a few
+variables at the top of the script. Blosxom plugins, which are used to implement
+lots of the functionality in blosxom, are likewise little perl modules configured
+(if necessary) at the beginning of each plugin. In a shared web hosting
+environment you'd configure blosxom itself and your plugins the way you'd like,
+and then upload them to your server home directory via FTP.</p>
+
+<p>Fast forward to 2007, where virtual linux servers with full root access are
+available for US$15/month, with prices continually dropping. In this kind of
+environment the whole mixing-configuration-and-code thing becomes much more of a
+liability than a feature.</p>
+
+<p>There's a <a href="http://packages.debian.org/stable/web/blosxom">debian package</a>
+available, so the debian guys have made a start of wrestling with some of
+these issues - they patch blosxom to allow it to use an external config, for
+example. I've done something similar, and am realising I'm going to want to
+support the same kind of thing with plugins.</p>
+
+<p>So here's my current wishlist for a blosxom RPM:</p>
+
+<ul>
+<li><p>the ability to install one of more blosxom packages and get blosxom itself,
+a good set of blosxom plugins, and a good set of blosxom flavours and
+themes all ready to go</p></li>
+<li><p>a proper separation between config and code, so that I can upgrade any of
+my blosxom packages without having to worry about losing config settings</p></li>
+<li><p>an easy way of configuring exactly what plugins and themes are used for my
+blog</p></li>
+<li><p>most standard modern blog features available more-or-less out-of-the-box
+(e.g. comments and spam protection, support for sending
+"trackback":wikipedia:Trackback pings, support for receiving trackbacks and
+"pingbacks":wikipedia:Pingback, <a href="http://www.openid.org/">OpenID</a> support,
+support for <a href="http://www.microformats.org/">microformats</a>, etc.)</p></li>
+<li><p>multi-user and multi-blog support, so that an installed blosxom can be
+used for multiple blogs</p></li>
+<li><p>mod_perl support, for scalability</p></li>
+</ul>
+
+<p>That's my current wishlist anyway. I'm still trying to figure out whether
+others in the blosxom development community are interested in any of this
+stuff too, or whether they all just still use FTP. ;-)</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

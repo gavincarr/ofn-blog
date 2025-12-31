@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="site_specific_user_stylesheets" href="/web/site_specific_user_stylesheets" title="Permalink: Site-Specific User Stylesheets">Site-Specific User Stylesheets</a></h2>
+<p class="story_meta"><span class="story_date">Wed 16 Jan 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/css" title="Posts tagged 'css'">css</a>, <a rel="tag" href="/tags/user css" title="Posts tagged 'user css'">user css</a>, <a rel="tag" href="/tags/user styles" title="Posts tagged 'user styles'">user styles</a></p>
+<p>I've been messing with user stylesheets the last couple of days, almost
+getting what I want, but not quite.</p>
+
+<p>I'm a happy little firefox user, but the stock firefox functionality in
+this area really isn't that useful. My gripes:</p>
+
+<ol>
+<li><p>first, firefox/mozilla seems to only support a single global user
+stylesheet, which gets huge and unwieldy awfully fast. Opera does
+this much better than firefox, I hear.</p></li>
+<li><p>because of this, to apply styles to a particular site you have to use
+a magic <code>@-moz-document domain</code> style modifier, and this doesn't
+seem to play nicely with <code>@media</code> modifiers, so afaict there doesn't seem
+to be a way of specifying print styles for a particular site, say.
+If I'm wrong about this, I'd be happy to hear about it.</p></li>
+<li><p>user stylesheets are local files, which means they don't follow me around
+across the different machines I use, and I don't get any
+network effects from the work of others, as is available using a
+'cloud' solution like <a href="https://addons.mozilla.org/en-US/firefox/addon/748">greasemonkey</a></p></li>
+<li><p>(more minor) I know it's to spec, but having to specify <code>!important</code>
+everywhere to force user styles to stick gets old fast</p></li>
+</ol>
+
+<p>As usual with firefox, there's an extension/add-on that does the job
+better though. The <a href="https://addons.mozilla.org/en-US/firefox/addon/2108">Stylish</a>
+extension - "Stylish is to CSS what Greasemonkey is to JavaScript" - does
+a pretty nice job of addressing (1) and some of (3) above (the network
+effects part), allowing you to import and manage multiple per-site
+stylesheets pretty nicely.</p>
+
+<p>My other quibbles remain, though. In particular, there doesn't seem to be
+a nice way of setting up media-specific per-site styles, which is a must-have,
+I think. I'd also really love a solution that would follow me across browsers,
+especially given the number of sites you might want to tweak is typically much
+larger than the number of extensions you typically have installed.</p>
+
+<p>Hmmmm.</p>
+<div class="comments"><a href="/web/site_specific_user_stylesheets#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

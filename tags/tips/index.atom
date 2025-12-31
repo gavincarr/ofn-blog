@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/tips/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/tips/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Quick Linux Box Hardware Overview]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/quick_linux_box_overview"/>
+    <id>tag:openfusion.net,2009:/linux/quick_linux_box_overview</id>
+    <published>2009-03-31T00:00:00Z</published>
+    <updated>2009-03-31T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[Note to self: here's how to get a quick overview of the hardware on a<br>
+linux box:<br>
+
+<pre class="sh_sh">
+perl -F"\s*:\s*" -ane "chomp \$F[1];
+  print qq/\$F[1] / if \$F[0] =~ m/^(model name|cpu MHz)/;
+  print qq/\n/ if \$F[0] eq qq/\n/" /proc/cpuinfo
+grep MemTotal /proc/meminfo
+grep SwapTotal /proc/meminfo
+fdisk -l /dev/[sh]d? 2&gt;/dev/null | grep Disk
+</pre>
+
+<p>Particularly useful if you're auditing a bunch of machines (via an ssh
+loop or clusterssh or something) and want a quick 5000-foot view of
+what's there.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Finding Core Perl Modules]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/core_modules"/>
+    <id>tag:openfusion.net,2008:/perl/core_modules</id>
+    <published>2008-03-27T00:00:00Z</published>
+    <updated>2008-03-27T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I wasted 15 minutes the other day trying to remember how to do this,
+so here it is for the future: to find out if and when a perl module
+got added to the core, you want Richard Clamp's excellent
+<a href="http://search.cpan.org/dist/Module-CoreList/">Module::CoreList</a>.</p>
+
+<p>Recent versions have a 'corelist' frontend command, so I typically
+use that e.g.</p>
+
+<pre class="sh_sh">
+$ corelist File::Basename
+File::Basename  was first released with perl 5
+
+$ corelist warnings
+warnings  was first released with perl 5.006
+
+$ corelist /^File::Spec/
+File::Spec  was first released with perl 5.00405
+File::Spec::Cygwin  was first released with perl 5.006002
+File::Spec::Epoc  was first released with perl 5.006001
+File::Spec::Functions  was first released with perl 5.00504
+File::Spec::Mac  was first released with perl 5.00405
+File::Spec::OS2  was first released with perl 5.00405
+File::Spec::Unix  was first released with perl 5.00405
+File::Spec::VMS  was first released with perl 5.00405
+File::Spec::Win32  was first released with perl 5.00405
+
+$ corelist URI::Escape
+URI::Escape  was not in CORE (or so I think)
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Finding/Delete Broken Symlinks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/tips/broken_links"/>
+    <id>tag:openfusion.net,2008:/tips/broken_links</id>
+    <published>2008-03-03T00:00:00Z</published>
+    <updated>2008-03-03T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Find goodness (with a recent-ish find for the '-delete'):</p>
+
+<pre><code>find -L . -type l
+find -L . -type l -delete
+</code></pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Multiple Blosxom Instances]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/multiple-blosxoms"/>
+    <id>tag:openfusion.net,2007:/blosxom/multiple-blosxoms</id>
+    <published>2007-10-22T00:00:00Z</published>
+    <updated>2007-10-22T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>The <a href="http://blosxom.sourceforge.net/">blosxom SourceForge</a> developers
+have been foolish enough to give me a commit bit, so I've been doing
+some work lately on better separating code and configuration, primarily
+with a view to making blosxom easier to package.</p>
+
+<p>One of the consequences of these changes is that it's now reasonably
+easy to run multiple blosxom instances on the same host from a single
+blosxom.cgi executable.</p>
+
+<p>A typical cgi apache blosxom.conf might look something like this:</p>
+
+<pre><code>SetEnv BLOSXOM_CONFIG_DIR /etc/blosxom
+Alias /blog /usr/share/blosxom/cgi
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(.*)$ /blog/blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+</code></pre>
+
+<p>The only slightly tricky thing here is the use of mod_rewrite to allow
+the <code>blosxom.cgi</code> part to be omitted, so we can use URLs like:</p>
+
+<pre><code><a href="http://www.example.com/blog/foo/bar">http://www.example.com/blog/foo/bar</a>
+</code></pre>
+
+<p>instead of:</p>
+
+<pre><code><a href="http://www.example.com/blog/blosxom.cgi/foo/bar">http://www.example.com/blog/blosxom.cgi/foo/bar</a>
+</code></pre>
+
+<p>That's nice, but completely optional.</p>
+
+<p>The <code>SetEnv BLOSXOM_CONFIG_DIR</code> setting is the important bit for running
+multiple instances - it allows you to specify a location blosxom should
+look for all its configuration settings. If we can set this multiple
+times to different paths we get multiple blosxom instances quite
+straightforwardly.</p>
+
+<p>With separate virtual hosts this is easy - just put the <code>SetEnv
+BLOSXOM_CONFIG_DIR</code> inside your virtual host declaration and it gets
+scoped properly and everything just works e.g.</p>
+
+<pre><code>&lt;VirtualHost *:80&gt;
+ServerName bookmarks.example.com
+DocumentRoot /usr/share/blosxom/cgi
+AddHandler cgi-script .cgi
+SetEnv BLOSXOM_CONFIG_DIR '/home/gavin/bloglets/bookmarks/config'
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(.*)$ /blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+&lt;/VirtualHost&gt;
+</code></pre>
+
+<p>It's not quite that easy if you want two instances on same virtual host
+e.g. /blog for your blog proper, and /bookmarks for your link blog. You
+don't want the <code>SetEnv</code> to be global anymore, and you can't put it inside
+the <code>&lt;Directory&gt;</code> section either since you can't repeat that with a single
+directory.</p>
+
+<p>One solution - the hack - would be to just make another copy your
+blosxom.cgi somewhere else, and use that to give you two separate
+directory sections.</p>
+
+<p>The better solution, though, is to use an additional <code>&lt;Location&gt;</code>
+section for each of your instances. The only extra wrinkle with this is
+if you're using those optional rewrite rules, in which case you have to
+duplicate and further qualify them as well, since the rewrite rule itself
+is namespaced i.e.</p>
+
+<pre><code>Alias /blog /usr/share/blosxom/cgi
+Alias /bookmarks /usr/share/blosxom/cgi
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_URI} ^/blog
+  RewriteRule ^(.*)$ /blog/blosxom.cgi/$1 [L,QSA]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_URI} ^/bookmarks
+  RewriteRule ^(.*)$ /bookmarks/blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+&lt;Location /blog&gt;
+  SetEnv BLOSXOM_CONFIG_DIR /home/gavin/blog/config
+&lt;/Location&gt;
+&lt;Location /bookmarks&gt;
+  SetEnv BLOSXOM_CONFIG_DIR /home/gavin/bloglets/bookmarks/config
+&lt;/Location&gt;
+</code></pre>
+
+<p>Because one blosxom just ain't enough ...</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Using Network Driver Images on RedHat/CentOS Installs]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/network-driver-images"/>
+    <id>tag:openfusion.net,2007:/linux/network-driver-images</id>
+    <published>2007-08-30T00:00:00Z</published>
+    <updated>2007-08-30T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I was building a shiny new CentOS 5.0 server today with a very nice
+<a href="http://www.3ware.com/products/serial_ata2-9650.asp">3ware 9650SE raid card</a>.</p>
+
+<p>Problem #1: the RedHat anaconda installer kernel doesn't support these cards
+yet, so no hard drives were detected.</p>
+
+<p>If you are dealing with a clueful
+Linux vendor like 3ware, though, you can just go to their comprehensive
+<a href="http://www.3ware.com/KB/article.aspx?id=14546">download driver page</a>,
+grab the right driver you need for your kernel, drop the files onto a
+floppy disk, and boot with a 'dd' (for 'driverdisk') kernel parameter
+i.e. type 'linux dd' at your boot prompt.</p>
+
+<p>Problem #2: no floppy disks! So the choices were: actually exit the office
+and go and buy a floppy disk, or (since this was a kickstart anyway) figure
+out how to build and use a network driver image. Hmmm ...</p>
+
+<p>Turns out the dd kernel parameter supports networked images out of the box.
+You just specify dd=http://..., dd=ftp://..., or dd=nfs://..., giving it
+the path to your driver image. So the only missing piece was putting the
+3ware drivers onto a suitable disk image. I ended up doing the following:</p>
+
+<pre><code># Decide what name you'll give to your image e.g.
+DRIVER=3ware-c5-x86_64
+mkdir /tmp/$DRIVER
+cd /tmp/$DRIVER
+# download your driver from wherever and save as $DRIVER.zip (or whatever)
+# e.g. wget -O $DRIVER.zip <a href="http://www.3ware.com/KB/article.aspx?id=15080">http://www.3ware.com/KB/article.aspx?id=15080</a>
+#   though this doesn't work with 3ware, as you need to agree to their
+#   licence agreement
+# unpack your archive (assume zip here)
+mkdir files
+unzip -d files $DRIVER.zip
+# download a suitable base image from somewhere
+wget -O $DRIVER.img \
+  <a href="http://ftp.usf.edu/pub/freedos/files/distributions/1.0/fdboot.img">http://ftp.usf.edu/pub/freedos/files/distributions/1.0/fdboot.img</a>
+# mount your dos image
+mkdir mnt
+sudo mount $DRIVER.img mnt -o loop,rw
+sudo cp files/* mnt
+ls mnt
+sudo umount mnt
+</code></pre>
+
+<p>Then you can just copy your $DRIVER.img somewhere web- or ftp- or
+nfs-accessible, and give it the appropriate url with your dd kernel
+parameter e.g.</p>
+
+<pre><code>dd=<a href="http://web/pub/3ware/3ware-c5-x86_64.img">http://web/pub/3ware/3ware-c5-x86_64.img</a>
+</code></pre>
+
+<p>Alternatives: here's an
+<a href="http://lists.centos.org/pipermail/centos/2005-October/054638.html">interesting post</a>
+about how to this with USB keys as well, but I didn't end up going that way.</p>
+]]></content>
+  </entry>
+</feed>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/centos6/index.atom"/>
+  <updated>2013-10-21T20:12:37Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/centos6/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[RHEL6 GDM Sessions Workaround]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/rhel6-gdm-session-workaround"/>
+    <id>tag:openfusion.net,2011:/linux/rhel6-gdm-session-workaround</id>
+    <published>2011-01-14T00:00:00Z</published>
+    <updated>2012-07-03T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p><strong>Update:</strong> <em>ilaiho</em> has provided a better solution in the comments,
+which is to install the <code>xorg-x11-xinit-session</code> package, which adds
+a "User script" session option. This will invoke your (executable)
+<code>~/.xsession</code> or <code>~/.Xclients</code> configs, if selected, and works well,
+so I'd recommend you go that route instead of using this patch now.</p>
+
+<p><br></p>
+
+<p>The GDM Greeter in RHEL6 seems to have lost the ability to select
+'session types' (or window managers), which apparently means you're
+stuck using Gnome, even if you have other better options installed.
+One workaround is to install KDM instead, and set <code>DISPLAYMANAGER=KDE</code>
+in your <code>/etc/sysconfig/desktop</code> config, as KDM does still support
+selectable session types.</p>
+
+<p>Since I've become a big fan of
+<a href="http://en.wikipedia.org/wiki/Tiling_window_managers">tiling window managers</a>
+in general, and <a href="http://en.wikipedia.org/wiki/Ion_%28window_manager%29">ion</a>
+in particular, this was pretty annoying, so I wasted a few hours
+today working through the /etc/X11 scripts and figuring out how
+they hung together on RHEL6.</p>
+
+<p>So for any other gnome-haters out there who don't want to have to
+go to KDM, here's a patch to <code>/etc/X11/xinit/Xsession</code> that ignores
+the default 'gnome-session' set by GDM, which allows proper window
+manager selection either by user <code>.xsession</code> or <code>.Xclients</code> files,
+or by the <code>/etc/sysconfig/desktop</code> DISPLAY setting.</p>
+
+<pre class="sh_diff">
+diff --git a/xinit/Xsession b/xinit/Xsession
+index e12e0ee..ab94d28 100755
+--- a/xinit/Xsession
++++ b/xinit/Xsession
+@@ -30,6 +30,14 @@ SWITCHDESKPATH=/usr/share/switchdesk
+ # Xsession and xinitrc scripts which has been factored out to avoid duplication
+ . /etc/X11/xinit/xinitrc-common
+
++# RHEL6 GDM doesn't seem to support selectable sessions, and always requests a
++# gnome-session. So we unset this default here, to allow things like user
++# .xsession or .Xclients files to be checked, and /etc/sysconfig/desktop
++# settings (via /etc/X11/xinit/Xclients) honoured.
++if [ -n "$GDMSESSION" -a $# -eq 1 -a "$1" = gnome-session ]; then
++  shift
++fi
++
+ # This Xsession.d implementation, is intended to obsolte and replace the
+ # various mechanisms present in the 'case' statement which follows, and to
+ # eventually be able to easily remove all hard coded window manager specific
+
+</pre>
+
+<p>Apply as root:</p>
+
+<pre class="sh_sh">
+cd /etc/X11
+patch -p1 &lt; /tmp/xsession.patch
+</pre>
+]]></content>
+  </entry>
+</feed>

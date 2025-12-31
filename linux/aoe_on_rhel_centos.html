@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="aoe_on_rhel_centos" href="/linux/aoe_on_rhel_centos" title="Permalink: AoE on RHEL/CentOS">AoE on RHEL/CentOS</a></h2>
+<p class="story_meta"><span class="story_date">Fri 13 Jan 2012</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/aoe" title="Posts tagged 'aoe'">aoe</a>, <a rel="tag" href="/tags/coraid" title="Posts tagged 'coraid'">coraid</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a></p>
+<p><strong>Updated 2012-07-24:</strong> packages updated to aoe-80 and aoetools-34,
+respectively.</p>
+
+<p><br></p>
+
+<p>I'm a big fan of <a href="http://www.coraid.com/">Coraid</a> and their relatively
+low-cost <a href="http://www.coraid.com/products/san_storage">storage units</a>.
+I've been using them for 5+ years now, and they've always been pretty
+well engineered, reliable, and performant.</p>
+
+<p>They talk <a href="http://en.wikipedia.org/wiki/ATA_over_Ethernet">ATA-over-Ethernet (AoE)</a>,
+which is a very simple non-routable protocol for transmitting ATA
+commands directly via Ethernet frames, without the overhead of higher
+level layers like IP and TCP. So they're a lighter protocol than
+something like iSCSI, and so theoretically higher performance.</p>
+
+<p>One issue with them on linux is that the in-kernel 'aoe' driver is
+typically pretty old. Coraid's
+<a href="http://support.coraid.com/support/linux/">latest aoe driver</a> is version
+78, for instance, while the RHEL6 kernel (2.6.32) comes with aoe v47,
+and the RHEL5 kernel (2.6.18) comes with aoe v22. So updating to the
+latest version is highly recommended, but also a bit of a pain, because
+if you do it manually it has to be recompiled for each new kernel
+update.</p>
+
+<p>The modern way to handle this is to use a
+<a href="http://elrepo.org/tiki/FAQ">kernel-ABI tracking kmod</a>, which gives you
+a driver that will work across multiple kernel updates for a given EL
+generation, without having to recompile each time.</p>
+
+<p>So I've created a kmod-aoe package that seems to work nicely here. It's
+downloadable below, or you can install it from my
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">yum repository</a>.
+The kmod depends on the 'aoetools' package, which supplies the command
+line utilities for managing your AoE devices.</p>
+
+<p>kmod-aoe (v80):</p>
+
+<ul>
+<li>SRPM: <a href="http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm"><a href="http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm">http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm</a></a></li>
+<li>CentOS5-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm</a></a></li>
+<li>CentOS6-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm</a></a></li>
+</ul>
+
+<p>aoetools (v34):</p>
+
+<ul>
+<li>SRPM: <a href="http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm"><a href="http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm">http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm</a></a></li>
+<li>CentOS5-i386 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm">http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm</a></a></li>
+<li>CentOS5-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm</a></a></li>
+<li>CentOS6-i386 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm">http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm</a></a></li>
+<li>CentOS6-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm</a></a></li>
+</ul>
+
+<p>There's an init script in the aoetools package that loads the kernel module,
+activates any configured LVM volume groups, and mounts any filesystems.
+All configuration is done via <code>/etc/sysconfig/aoe</code>.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

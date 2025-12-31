@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="fun_with_brackup" href="/net/fun_with_brackup" title="Permalink: Fun with brackup">Fun with brackup</a></h2>
+<p class="story_meta"><span class="story_date">Mon 07 Jul 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/backups" title="Posts tagged 'backups'">backups</a>, <a rel="tag" href="/tags/brackup" title="Posts tagged 'brackup'">brackup</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>I've been playing around with <a href="http://bradfitz.com/">Brad Fitzpatrick's</a>
+<a href="http://code.google.com/p/brackup/">brackup</a> for the last couple of weeks.
+It's a backup tool that "slices, dices, encrypts, and sprays across the
+net" - notably to <a href="http://en.wikipedia.org/wiki/Amazon_S3">Amazon S3</a>,
+but also to filesystems (local or networked), FTP servers, or SSH/SFTP
+servers.</p>
+
+<p>I'm using it to backup my home directories and all my image and music
+files both to a linux server I have available in a data centre (via
+SFTP) and to Amazon S3.</p>
+
+<p>brackup's a bit rough around the edges and could do with some better
+documentation and some optimisation, but it's pretty useful as it stands.
+Here are a few notes and tips from my playing so far, to save others a
+bit of time.</p>
+
+<p>Version: as I write the latest version on CPAN is 1.06, but that's
+pretty old - you really want to use the
+<a href="http://brackup.googlecode.com/svn/trunk">current subversion trunk</a>
+instead. Installation is the standard perl module incantation e.g.</p>
+
+<pre><code># Checkout from svn or whatever
+cd brackup
+perl Makefile.PL
+make
+make test
+sudo make install
+</code></pre>
+
+<p>Basic usage is as follows:</p>
+
+<pre><code># First-time through (on linux, in my case):
+cd
+mkdir brackup
+cd brackup
+brackup
+Error: Your config file needs tweaking. I put a commented-out template at:
+  /home/gavin/.brackup.conf
+
+# Edit the vanilla .brackup.conf that was created for you.
+# You want to setup at least one SOURCE and one TARGET section initially,
+# and probably try something smallish i.e. not your 50GB music collection!
+# The Filesystem target is probably the best one to try out first.
+# See '`perldoc Brackup::Root`' and '`perldoc Brackup::Target`' for examples
+$EDITOR ~/.brackup.conf
+
+# Now run your first backup changing SOURCE and TARGET below to the names
+# you used in your .brackup.conf file
+brackup -v --from=SOURCE --to=TARGET
+
+# You can also do a dry run to see what brackup's going to do (undocumented)
+brackup -v --from=SOURCE --to=TARGET --dry-run
+</code></pre>
+
+<p>If all goes well you should get some fairly verbose output about all the files
+in your SOURCE tree that are being backed up for you, and finally a brackup
+output file (typically named <code>SOURCE-DATE.brackup</code>) should be written to your
+current directory. You'll need this brackup file to do your restores, but it's
+also stored on the target along with your backup, so you can also retrieve it
+from there (using <code>brackup-target</code>, below) if your local copy gets lost, or if
+you need to restore to somewhere else.</p>
+
+<p>Restores reference that <code>SOURCE-DATE.brackup</code> file you just created:</p>
+
+<pre><code># Create somewhere to restore to
+mkdir -p /tmp/brackup-restore/full
+
+# Restore the full tree you just backed up
+brackup-restore -v --from=SOURCE-DATE.brackup --to=/tmp/brackup-restore/full --full
+
+# Or restore just a subset of the tree
+brackup-restore -v --from=SOURCE-DATE.brackup --to=/tmp/brackup-restore --just=DIR
+brackup-restore -v --from=SOURCE-DATE.brackup --to=/tmp/brackup-restore --just=FILE
+</code></pre>
+
+<p>You can also use the <code>brackup-target</code> utility to query a target for the
+backups it has available, and do various kinds of cleanup:</p>
+
+<pre><code># List the backups available on the given target
+brackup-target TARGET list_backups
+
+# Get the brackup output file for a specific backup (to restore)
+brackup-target TARGET get_backup BACKUPFILE
+
+# Delete a brackup file on the target
+brackup-target TARGET delete_backup BACKUPFILE
+
+# Prune the target to the most recent N backup files
+brackup-target --keep-backups 15 TARGET prune
+
+# Remove backup chunks no longer referenced by any backup file
+brackup-target TARGET gc
+</code></pre>
+
+<p>That should be enough to get you up and running with <code>brackup</code> - I'll
+cover some additional tips and tricks in a subsequent post.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

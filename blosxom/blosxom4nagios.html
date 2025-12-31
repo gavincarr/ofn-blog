@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="blosxom4nagios" href="/blosxom/blosxom4nagios" title="Permalink: Blosxom4Nagios">Blosxom4Nagios</a></h2>
+<p class="story_meta"><span class="story_date">Wed 19 Mar 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/nagios" title="Posts tagged 'nagios'">nagios</a></p>
+<p>A little whole ago at one of my client sites we decided that we wanted to
+monitor the bulk of our <a href="http://www.nagios.org/">Nagios</a> notifications via RSS
+rather than via email or jabber. The centralised river-of-news architecture
+of RSS is just a much better fit for high-volume notification flow than the
+individual silos and persistent messaging nature of email.</p>
+
+<p>There are a few nice RSS solutions out there for Nagios, including the
+following:</p>
+
+<ul>
+<li>S Sugar's <a href="http://www.nagiosexchange.org/Notifications.35.0.html?&amp;tx_netnagext_pi1%5Bp_view%5D=314">RSS Notifications</a></li>
+<li>Steve Shipway's <a href="http://www.nagiosexchange.org/Frontends.37.0.html?&amp;tx_netnagext_pi1%5Bp_view%5D=564">Nagios RSS</a></li>
+<li>Altinity's <a href="http://altinity.blogs.com/dotorg/2006/07/lessons_in_rss.html">RSS4NAGIOS</a></li>
+</ul>
+
+<p>We quite liked Altinity's RSS4NAGIOS because it was notifications (rather than
+alerts) based, and because it was pretty easy to just drop in and use. The
+only thing we didn't really like was that it was still relatively static - it
+provides nice per-user feeds, but you can't carve those feeds up or drill down
+to subsets of the data very easily. We wanted to be able to slice-and-dice
+things a bit more dynamically - be able to look at feeds for per-host,
+per-hostgroup, per-status, or date-filtered notifications, for example.</p>
+
+<p>I'm also a <a href="http://blosxom.sourceforge.net/">blosxom</a> developer, so I quickly
+realised that I could do everything I wanted pretty trivially using blosxom.
+All I needed was a script to capture and tag notifications as blosxom posts,
+and then I could have dynamic filtering, multi-dimensional tag-based feeds,
+etc., all pretty much for free.</p>
+
+<p>So a couple of afternoons later, Blosxom4Nagios was up and running. It's
+basically a single-purpose blosxom install that you drop into a directory
+somewhere (/var/log/nagios/blosxom, by default), hook into apache for
+display, hook into nagios to accept notifications, and away you go.</p>
+
+<p>Notifications are tagged by type (host/service), state (OK, WARNING, CRITICAL
+etc.), hostname, hostgroup, service name, service group, contact, and date,
+so you can filter notifications based on any of these, and produce feeds (both
+RSS2 and atom) on any of them as well e.g.</p>
+
+<ul>
+<li><a href="http://www.example.com/nagios/blosxom/tags/nagiosadmin">http://www.example.com/nagios/blosxom/tags/nagiosadmin</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/tags/hostgroup1/rss">http://www.example.com/nagios/blosxom/tags/hostgroup1/rss</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/tags/myhost/atom">http://www.example.com/nagios/blosxom/tags/myhost/atom</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/tags/servicegroup2">http://www.example.com/nagios/blosxom/tags/servicegroup2</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/tags/randomservice">http://www.example.com/nagios/blosxom/tags/randomservice</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/tags/CRITICAL/atom">http://www.example.com/nagios/blosxom/tags/CRITICAL/atom</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/2008/03/tags/nagiosadmin">http://www.example.com/nagios/blosxom/2008/03/tags/nagiosadmin</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/2008/03/19/tags/myhost/rss">http://www.example.com/nagios/blosxom/2008/03/19/tags/myhost/rss</a></li>
+</ul>
+
+<p>etc.</p>
+
+<p>Screenshots:</p>
+
+<p><a href="http://www.openfusion.com.au/images/blosxom4nagios1.png"><img src="http://www.openfusion.com.au/images/thumb/blosxom4nagios1.png"></a> <b>Default View</b></p>
+
+<p><a href="http://www.openfusion.com.au/images/blosxom4nagios2.png"><img src="http://www.openfusion.com.au/images/thumb/blosxom4nagios2.png"></a> <b>Filtering by date</b></p>
+
+<p><a href="http://www.openfusion.com.au/images/blosxom4nagios3.png"><img src="http://www.openfusion.com.au/images/thumb/blosxom4nagios3.png"></a> <b>Filtering by host</b></p>
+
+<p>Blosxom4Nagios is available here:</p>
+
+<ul>
+<li><a href="http://www.openfusion.com.au/labs/dist/blosxom4nagios-0.2.3.tar.gz"><a href="http://www.openfusion.com.au/labs/dist/blosxom4nagios-0.2.3.tar.gz">http://www.openfusion.com.au/labs/dist/blosxom4nagios-0.2.3.tar.gz</a></a></li>
+</ul>
+
+<p>and is licensed under the same MIT Licence as blosxom itself.</p>
+
+<p>Comments and feedback welcome.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

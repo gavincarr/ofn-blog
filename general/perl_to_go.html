@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="perl_to_go" href="/general/perl_to_go" title="Permalink: Perl to Go">Perl to Go</a></h2>
+<p class="story_meta"><span class="story_date">Wed 17 Jun 2020</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a>, <a rel="tag" href="/tags/golang" title="Posts tagged 'golang'">golang</a></p>
+<p>I started using perl back in 1996, around version 5.003, while working at UBC
+in Vancover. We were working on a student management system at the time,
+written in C, interfacing to an Oracle database. We started experimenting with
+this Common Gateway Interface thing (CGI) that had recently appeared, and let
+you write interactive applications on the web (!). perl was the tool of
+choice for CGI, and we were able to talk to Oracle using a perl module that
+spoke Oracle Call Interface (OCI).</p>
+
+<p>That project turned out to be pretty successful, and I've been developing in
+perl ever since. Perl has a reputation for being obscure and abstruse, but I
+find it a lovely language - powerful and expressive. Yes it's probably too
+easy to write bad/unreadable perl, but it's also straightforward to write
+elegant, readable perl. I routinely pick up code I wrote 5 years ago and have
+no problems reading it again.</p>
+
+<p>That said, perl is showing its age in places, and over the last few years
+I've also been using other languages where different project requirements
+made that make sense. I've written significant code in C, Java, python,
+ruby, and javascript/nodejs, but for me none of them were sufficiently
+attractive to threaten perl as my language of choice.</p>
+
+<p>About a year ago I started playing with Go at $dayjob, partly interested
+in the performance gains of a compiled language, and partly to try out the
+concurrency features I'd heard about. Learning a new language is always
+challenging, but Go's small footprint, consistency, and well-written
+libraries really made picking it up pretty straightforward.</p>
+
+<p>And for me the killer feature is this: Go is the only language besides
+perl in which I regularly find myself writing a good chunk of code, getting
+it syntactically correct, and then testing it and finding that it Just
+Works, first time. The friction between thinking and coding seems low enough
+(at least the way my brain works) that I can formulate what I'm thinking
+with a pretty high chance of getting it right. I still get surprised when it
+happens, but it's great when it does!</p>
+
+<p>Other things help too - it's crazy fast, especially coming from mostly
+interpreted languages recently; the concurrency stuff really is nice, and
+let's you think about concurrent flows pretty intuitively; and lots of the
+the language decisions like formatting, tooling, and composition just seem
+to sit pretty well with me.</p>
+
+<p>So while I'm still very happy writing perl, especially for less
+performance-intensive applications, I'm now a happy little Go developer
+as well, and enjoying exploring some more advanced corners of a new
+language home.</p>
+
+<p>Yay Go!</p>
+
+<hr>
+
+<p>If you're interested in learning Go, the online docs are pretty great: start
+with the <a href="https://tour.golang.org/">Tour of Go</a> and
+<a href="https://golang.org/doc/code.html">How to write Go code</a>, and then read
+<a href="https://golang.org/doc/effective_go.html">Effective Go</a>.</p>
+
+<p>If you're after a book-length treatment, the standard text is
+<a href="https://www.gopl.io/">The Go Programming Language</a> by Donovan and Kernighan.
+It's excellent but pretty dense, more textbook than tutorial.</p>
+
+<p>I've also read <a href="https://www.manning.com/books/go-in-practice">Go in Practice</a>,
+which is more accessible and cookbook-style. I thought it was okay, and learnt
+a few things, but I wouldn't go out of your way for it.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

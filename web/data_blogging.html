@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="data_blogging" href="/web/data_blogging" title="Permalink: Data Blogging for Fun and Profit">Data Blogging for Fun and Profit</a></h2>
+<p class="story_meta"><span class="story_date">Thu 06 Sep 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/web2.0" title="Posts tagged 'web2.0'">web2.0</a>, <a rel="tag" href="/tags/lifebits" title="Posts tagged 'lifebits'">lifebits</a>, <a rel="tag" href="/tags/microformats" title="Posts tagged 'microformats'">microformats</a>, <a rel="tag" href="/tags/data blogging" title="Posts tagged 'data blogging'">data blogging</a>, <a rel="tag" href="/tags/inverted web" title="Posts tagged 'inverted web'">inverted web</a></p>
+<p>I've been spending some time thinking about
+<a href="http://blog.jonudell.net/2007/05/22/hosted-lifebits/">a couple</a> of
+<a href="http://blog.jonudell.net/2007/08/22/hosted-lifebits-scenarios/">intriguing posts</a>
+by Jon Udell, in which he discusses a hypothetical "lifebits" service
+which would host his currently scattered "digital assets" and syndicate
+them out to various services.</p>
+
+<p>Jon's partly interested in the storage and persistence guarantees such a
+service could offer, but I find myself most intrigued by the way in which
+he inverts the current web model, applying the publish-and-subscribe
+pull-model of the blogging world to traditional upload/push environments
+like Flickr or MySpace, email, and even health records.</p>
+
+<p>The basic idea is that instead of creating your data in some online app,
+or uploading your data to some Web 2.0 service, you instead create it in
+your own space - blog it, if you like - and then syndicate it to the
+service you want to share it with. You retain control and authority over
+your content, you get to syndicate it to multiple services instead of
+having it tied to just one, and you still get the nice aggregation and
+wikipedia:"folksonomy" effects from the social networks you're part of.</p>
+
+<p>I think it's a fascinating idea.</p>
+
+<p>One way to think of this is as a kind of "data blogging", where we blog
+not ideas for consumption by human readers, but structured data of
+various kinds for consumption by upstream applications and services.
+Data blogs act as drivers of applications and transactions, rather than
+of conversations.</p>
+
+<p>The syndication piece is presumably pretty well covered via RSS and Atom.
+We really just need to define some standard data formats between the
+producers - that's us, remember! - and the consumers - which are the
+applications and services - and we've got most of the necessary components
+ready to go.</p>
+
+<p>Some of the specialised XML vocabularies out there are presumably useful
+on the data formats side. But perhaps the most interesting possibility is
+the new swag of <a href="http://microformats.org/">microformats</a> currently being
+put to use in adding structured data to web pages. If we can blog
+<a href="http://www.microformats.org/wiki/hcard">people and organisations</a>,
+<a href="http://www.microformats.org/wiki/hcalendar">events</a>,
+<a href="http://microformats.org/wiki/xfolk">bookmarks</a>,
+<a href="http://microformats.org/wiki/geo">map points</a>,
+<a href="http://microformats.org/wiki/rel-tag">tags</a>, and
+<a href="http://microformats.org/wiki/XFN">social networks</a>, we've got halfway
+decent coverage of a lot of the Web 2.0 landscape.</p>
+
+<p>Anyone else interested in inverting the web?</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

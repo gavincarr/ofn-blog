@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="delicious_css_bookmarklet" href="/web/delicious_css_bookmarklet" title="Permalink: Delicious CSS Bookmarklet">Delicious CSS Bookmarklet</a></h2>
+<p class="story_meta"><span class="story_date">Tue 09 Jun 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/delicious_css" title="Posts tagged 'delicious_css'">delicious_css</a>, <a rel="tag" href="/tags/delicious" title="Posts tagged 'delicious'">delicious</a>, <a rel="tag" href="/tags/css" title="Posts tagged 'css'">css</a>, <a rel="tag" href="/tags/user styles" title="Posts tagged 'user styles'">user styles</a></p>
+<p>Further to my <a href="/web/delicious_css">Delicious CSS</a> post, here's a javascript
+bookmarklet to make adding delicious css tags that much easier:</p>
+
+<p><a href="javascript:(function(){f='<a href="http://delicious.com/save?url=">http://delicious.com/save?url=</a>'+encodeURIComponent(window.location.host)+'&amp;title='+encodeURIComponent(window.location.host)+'&amp;tags=delicious_css%2520delicious_css%253d'+encodeURIComponent(window.location.host)+'&amp;v=5&amp;';a=function(){if(!window.open(f+'noui=1&amp;jump=doclose','deliciousuiv5','location=yes,links=no,scrollbars=no,toolbar=no,width=550,height=550'))location.href=f+'jump=yes'};if(/Firefox/.test(navigator.userAgent)){setTimeout(a,0)}else{a()}})()">Delicious CSS</a></p>
+
+<p>Just drag it to your bookmarks toolbar somewhere, and click to use.</p>
+
+<p>Unfortunately, the latest version of the delicious tag form doesn't accept
+tag arguments in the URL, which is what we need to preset the <code>delicious_css</code>
+tags we need. To workaround this, you need to also install the
+<a href="http://userscripts.org/scripts/show/37076">Auto-Fill Delicious Tag Field</a>
+greasemonkey script.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

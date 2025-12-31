@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/osd/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/osd/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Currency On-Screen Display]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/currency_osd"/>
+    <id>tag:openfusion.net,2009:/perl/currency_osd</id>
+    <published>2009-06-10T00:00:00Z</published>
+    <updated>2009-06-10T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Here's a quick hack demonstrating a nice juxtaposition between the
+power of a CPAN module - in this case Christopher Laco's
+<a href="http://search.cpan.org/~claco/Finance-Currency-Convert-WebserviceX-0.07001/lib/Finance/Currency/Convert/WebserviceX.pm">Finance::Currency::Convert::WebserviceX</a>
+- and the elegance and utility of the little known <code>osd_cat</code>, putting
+together a desktop currency rates widget in a handful of lines:</p>
+
+<pre class="sh_perl">
+#!/usr/bin/perl
+
+use strict;
+use IO::File;
+use Finance::Currency::Convert::WebserviceX;
+
+# Configuration
+my @currencies = map { uc } @ARGV || qw(USD GBP);
+my $base_currency = 'AUD';
+my $refresh = 300;   # seconds
+my $font = '9x15bold';
+# X colours: <a href="http://sedition.com/perl/rgb.html">http://sedition.com/perl/rgb.html</a>
+my $colour = 'goldenrod3';
+my $align = 'right';
+my $pos = 'top';
+my $offset = 25;
+
+my $lines = scalar @currencies;
+my $osd_refresh = $refresh + 1;
+my $osd = IO::File-&gt;new(
+  "|osd_cat -l $lines -d $osd_refresh -c '$colour' -f $font -p $pos -A $align -o $offset"
+) or die "can't open to osd_cat $!";
+$osd-&gt;autoflush(1);
+local $SIG{PIPE} = sub { die "pipe failed: $!" };
+
+my $cc = Finance::Currency::Convert::WebserviceX-&gt;new;
+
+while (1) {
+  my $output = '';
+  $output .= "$_ " . $cc-&gt;convert(1, $base_currency, $_) . "\n" for @currencies;
+  $osd-&gt;print($output);
+  sleep $refresh;
+}
+</pre>
+
+<p>Most of this is just housekeeping around splitting out various <code>osd_cat</code>
+options for tweaking, and allowing the set of currencies to display
+to be passed in as arguments. I haven't bothered setting up any option
+handling in order to keep the example short, but that would be
+straightforward.</p>
+
+<p>To use, you just run from the command line in the background:</p>
+
+<pre class="sh_sh">
+./currency_osd &amp;
+</pre>
+
+<p>and it shows up in the top right corner of your screen, like so:</p>
+
+<p><a href="/images/currency_osd.png"><img src="/images/currency_osd_small.png" alt="alt
+text" width="640" height="400"></a></p>
+
+<p>Tweak to taste, of course.</p>
+]]></content>
+  </entry>
+</feed>

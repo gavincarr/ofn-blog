@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="the_joy_of_scripting" href="/linux/the_joy_of_scripting" title="Permalink: The Joy of Scripting">The Joy of Scripting</a></h2>
+<p class="story_meta"><span class="story_date">Sat 28 Mar 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/scripting" title="Posts tagged 'scripting'">scripting</a>, <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a></p>
+<p>Was going home on the train with Hannah (8) this afternoon, and she says,
+"Dad, what's the longest word you can make without using any letters with
+tails or stalks?". "Do you really want to know?", I asked, and whipping
+out the trusty laptop, we had an answer within a couple of train stops:</p>
+
+<pre class="sh_sh">
+egrep -v '[A-Zbdfghjklpqty]' /usr/share/dict/words | \
+perl -nle 'chomp; push @words, $_;
+  END { @words = sort { length($b) cmp length($a) } @words;
+        print join "\n", @words[0 .. 9] }'
+
+noncarnivorousness
+nonceremoniousness
+overcensoriousness
+carnivorousnesses
+noncensoriousness
+nonsuccessiveness
+overconsciousness
+semiconsciousness
+unacrimoniousness
+uncarnivorousness
+</pre>
+
+<p>Now I just need to teach her how to do that.</p>
+<div class="comments"><a href="/linux/the_joy_of_scripting#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

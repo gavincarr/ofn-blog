@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="comparing_directories" href="/perl/comparing_directories" title="Permalink: Comparing Directories">Comparing Directories</a></h2>
+<p class="story_meta"><span class="story_date">Mon 17 Mar 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a></p>
+Saw this post fly past in the twitter stream today:<br>
+"http://linuxshellaccount.blogspot.com/2008/03/perl-directory-permissions-difference.html".<br>
+It's a script by Mike Golvach to do something like a `diff -r`, but also<br>
+showing differences in permissions and ownership, rather than just content.<br>
+
+<p>I've written a CPAN module to do stuff like this -
+<a href="http://search.cpan.org/search?query=DirCompare">File::DirCompare</a> - so
+thought I'd check how straightforward this would be using File::DirCompare:</p>
+
+<pre class="sh_perl">
+#!/usr/bin/perl
+
+use strict;
+use File::Basename;
+use File::DirCompare;
+use File::Compare qw(compare);
+use File::stat;
+
+die "Usage: " . basename($0) . " dir1 dir2\n" unless @ARGV == 2;
+
+my ($dir1, $dir2) = @ARGV;
+
+File::DirCompare-&gt;compare($dir1, $dir2, sub {
+  my ($a, $b) = @_;
+  if (! $b) {
+    printf "Only in %s: %s\n", dirname($a), basename($a);
+  } elsif (! $a) {
+    printf "Only in %s: %s\n", dirname($b), basename($b);
+  } else {
+    my $stata = stat $a;
+    my $statb = stat $b;
+
+    # Return unless different
+    return unless compare($a, $b) != 0 ||
+      $stata-&gt;mode != $statb-&gt;mode ||
+      $stata-&gt;uid  != $statb-&gt;uid  ||
+      $stata-&gt;gid  != $statb-&gt;gid;
+
+    # Report
+    printf "%04o %s %s %s\t\t%04o %s %s %s\n",
+      $stata-&gt;mode &amp; 07777, basename($a),
+        (getpwuid($stata-&gt;uid))[0], (getgrgid($stata-&gt;gid))[0],
+      $statb-&gt;mode &amp; 07777, basename($b),
+        (getpwuid($statb-&gt;uid))[0], (getgrgid($statb-&gt;gid))[0];
+  }
+}, { ignore_cmp =&gt; 1 });
+</pre>
+
+<p>So this reports all entries that are different in content or permissions or
+ownership e.g. given a tree like this (slightly modified from Mike's
+example):</p>
+
+<pre class="sh_sh">
+$ ls -lR scripts1 scripts2
+scripts1:
+total 28
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script1
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script1.bak
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script2
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script2.bak
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script3
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script3.bak
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:49 script4
+scripts2:
+total 28
+-rw-r--r-- 1 gavin users 0 Mar 17 16:41 script1
+-rw-r--r-- 1 gavin users 0 Mar 17 16:41 script1.bak
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script2
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script2.bak
+-rwxr-xr-x 1 gavin gavin 0 Mar 17 16:41 script3*
+-rwxr-xr-x 1 gavin gavin 0 Mar 17 16:41 script3.bak*
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:49 script5
+</pre>
+
+<p>it will give output like the following:</p>
+
+<pre class="sh_sh">
+$ ./pdiff2 scripts1 scripts2
+0644 script1 gavin gavin                0644 script1 gavin users
+0644 script1.bak gavin gavin            0644 script1.bak gavin users
+0644 script3 gavin gavin                0755 script3 gavin gavin
+0644 script3.bak gavin gavin            0755 script3.bak gavin gavin
+Only in scripts1: script4
+Only in scripts2: script5
+</pre>
+
+<p>This obviously has dependencies that Mike's version doesn't have, but it
+comes out much shorter and clearer, I think. It also doesn't fork and parse
+an external <code>ls</code>, so it should be more portable and less fragile. I should
+probably be caching the <code>getpwuid</code> lookups too, but that would have made it
+5 lines longer. ;-)</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

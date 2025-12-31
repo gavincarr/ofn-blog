@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/user css/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/user css/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Site-Specific User Stylesheets]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/site_specific_user_stylesheets"/>
+    <id>tag:openfusion.net,2008:/web/site_specific_user_stylesheets</id>
+    <published>2008-01-16T00:00:00Z</published>
+    <updated>2008-01-16T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been messing with user stylesheets the last couple of days, almost
+getting what I want, but not quite.</p>
+
+<p>I'm a happy little firefox user, but the stock firefox functionality in
+this area really isn't that useful. My gripes:</p>
+
+<ol>
+<li><p>first, firefox/mozilla seems to only support a single global user
+stylesheet, which gets huge and unwieldy awfully fast. Opera does
+this much better than firefox, I hear.</p></li>
+<li><p>because of this, to apply styles to a particular site you have to use
+a magic <code>@-moz-document domain</code> style modifier, and this doesn't
+seem to play nicely with <code>@media</code> modifiers, so afaict there doesn't seem
+to be a way of specifying print styles for a particular site, say.
+If I'm wrong about this, I'd be happy to hear about it.</p></li>
+<li><p>user stylesheets are local files, which means they don't follow me around
+across the different machines I use, and I don't get any
+network effects from the work of others, as is available using a
+'cloud' solution like <a href="https://addons.mozilla.org/en-US/firefox/addon/748">greasemonkey</a></p></li>
+<li><p>(more minor) I know it's to spec, but having to specify <code>!important</code>
+everywhere to force user styles to stick gets old fast</p></li>
+</ol>
+
+<p>As usual with firefox, there's an extension/add-on that does the job
+better though. The <a href="https://addons.mozilla.org/en-US/firefox/addon/2108">Stylish</a>
+extension - "Stylish is to CSS what Greasemonkey is to JavaScript" - does
+a pretty nice job of addressing (1) and some of (3) above (the network
+effects part), allowing you to import and manage multiple per-site
+stylesheets pretty nicely.</p>
+
+<p>My other quibbles remain, though. In particular, there doesn't seem to be
+a nice way of setting up media-specific per-site styles, which is a must-have,
+I think. I'd also really love a solution that would follow me across browsers,
+especially given the number of sites you might want to tweak is typically much
+larger than the number of extensions you typically have installed.</p>
+
+<p>Hmmmm.</p>
+]]></content>
+  </entry>
+</feed>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="iconv_slurp_misfeature" href="/linux/iconv_slurp_misfeature" title="Permalink: The iconv slurp misfeature">The iconv slurp misfeature</a></h2>
+<p class="story_meta"><span class="story_date">Fri 08 Jul 2016</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>Since I got bitten by this recently, let me blog a quick warning here:
+glibc <code>iconv</code> - a utility for character set conversions, like iso8859-1 or
+windows-1252 to utf-8 - has a nasty misfeature/bug: if you give it data on
+stdin it will slurp the entire file into memory before it does a single
+character conversion.</p>
+
+<p>Which is fine if you're running small input files. If you're trying to
+convert a 10G file on a VPS with 2G of RAM, however ... not so good!</p>
+
+<p>This looks to be a
+<a href="https://sourceware.org/bugzilla/show_bug.cgi?id=6050">known issue</a>, with
+patches submitted to fix it in August 2015, but I'm not sure if they've
+been merged, or into which version of glibc. Certainly RHEL/CentOS 7 (with
+glibc 2.17) and Ubuntu 14.04 (with glibc 2.19) are both affected.</p>
+
+<p>Once you know about the issue, it's easy enough to workaround - there's an
+<a href="https://github.com/mla/iconv-chunks">iconv-chunks</a> wrapper on github that
+breaks the input into chunks before feeding it to iconv, or you can do much
+the same thing using the lovely <a href="http://www.gnu.org/software/parallel/">GNU parallel</a>
+e.g.</p>
+
+<pre class="sh_sh">
+gunzip -c monster.csv.gz | parallel --pipe -k iconv -f windows-1252 -t utf8
+</pre>
+
+<p>Nasty OOM avoided!</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

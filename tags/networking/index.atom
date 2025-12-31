@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/networking/index.atom"/>
+  <updated>2019-05-05T06:31:49Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/networking/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Simple dual upstream gateways in CentOS, revisited]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dual_upstream_gateways_in_centos_revisited"/>
+    <id>tag:openfusion.net,2019:/linux/dual_upstream_gateways_in_centos_revisited</id>
+    <published>2019-05-05T00:00:00Z</published>
+    <updated>2019-05-05T06:31:49Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Recently had to setup a few servers that needed dual upstream gateways,
+and used an <a href="/linux/dual_upstream_gateways_in_centos">ancient blog post</a>
+I wrote 11 years ago (!) to get it all working. This time around I hit a
+gotcha that I hadn't noted in that post, and used a simpler method to
+define the rules, so this is an updated version of that post.</p>
+
+<p>Situation: you have two upstream gateways (<code>gw1</code> and <code>gw2</code>) on separate
+interfaces and subnets on your linux server. Your default route is via <code>gw1</code>
+(so all outward traffic, and most incoming traffic goes via that), but you
+want to be able to use <code>gw2</code> as an alternative ingress pathway, so that
+packets that have come in on <code>gw2</code> go back out that interface.</p>
+
+<p>(Everything below done as root, so <code>sudo -i</code> first if you need to.)</p>
+
+<p>1) First, define a few variables to make things easier to modify/understand:</p>
+
+<pre class="sh_sh">
+# The device/interface on the `gw2` subnet
+GW2_DEV=eth1
+# The ip address of our `gw2` router
+GW2_ROUTER_ADDR=172.16.2.254
+# Our local ip address on the `gw2` subnet i.e. $GW2_DEV's address
+GW2_LOCAL_ADDR=172.16.2.10
+</pre>
+
+<p>2) The gotcha I hit was that 'strict reverse-path filtering' in the kernel
+will drop all asymmetrically routed entirely, which will kill our response
+traffic. So the first thing to do is make sure that is either turned off
+or set to 'loose' instead of 'strict':</p>
+
+<pre class="sh_sh">
+# Check the rp_filter setting for $GW2_DEV
+# A value of '0' means rp_filtering is off, '1' means 'strict', and '2' means 'loose'
+$ cat /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+1
+# For our purposes values of either '0' or '2' will work. '2' is slightly
+# more conservative, so we'll go with that.
+echo 2 &gt; /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+$ cat /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+2
+</pre>
+
+<p>3) Define an extra routing table called <code>gw2</code> e.g.</p>
+
+<pre class="sh_sh">
+$ cat /etc/iproute2/rt_tables
+#
+# reserved values
+#
+255     local
+254     main
+253     default
+0       unspec
+#
+# local tables
+#
+102     gw2
+#
+</pre>
+
+<p>4) Add a default route via <code>gw2</code> (here 172.16.2.254) to the <code>gw2</code> routing table:</p>
+
+<pre class="sh_sh">
+$ echo "default table gw2 via $GW2_ROUTER_ADDR" &gt; /etc/sysconfig/network-scripts/route-${GW2_DEV}
+$ cat /etc/sysconfig/network-scripts/route-${GW2_DEV}
+default table gw2 via 172.16.2.254
+</pre>
+
+<p>5) Add an iproute 'rule' saying that packets that come in on our $GW2_LOCAL_ADDR
+should use routing table <code>gw2</code>:</p>
+
+<pre class="sh_sh">
+$ echo "from $GW2_LOCAL_ADDR table gw2" &gt; /etc/sysconfig/network-scripts/rule-${GW2_DEV}
+$ cat /etc/sysconfig/network-scripts/rule-${GW2_DEV}
+from 172.16.2.10 table gw2
+</pre>
+
+<p>6) Take $GW2_DEV down and back up again, and test:</p>
+
+<pre class="sh_sh">
+$ ifdown $GW2_DEV
+$ ifup $GW2_DEV
+
+# Test that incoming traffic works as expected e.g. on an external server
+$ ssh -v server-via-gw2
+</pre>
+
+<p>For more, see:</p>
+
+<ul>
+<li><a href="http://lartc.org/lartc.html">Linux Advanced Routing and Traffic Control HOWTO</a></li>
+<li><a href="http://www.policyrouting.org/PolicyRoutingBook/ONLINE/TOC.html">Policy Routing With Linux Book</a></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Simple dual upstream gateways in CentOS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dual_upstream_gateways_in_centos"/>
+    <id>tag:openfusion.net,2008:/linux/dual_upstream_gateways_in_centos</id>
+    <published>2008-05-23T00:00:00Z</published>
+    <updated>2008-05-23T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p><br></p>
+
+<p><strong>Update 2019-05-05:</strong> see <a href="/linux/dual_upstream_gateways_in_centos_take_2">this revised post</a>
+for a simpler implementation method and a gotcha to watch out for. HT to Jim
+MacLeod for suggested improvements in his comments below.</p>
+
+<p><br>
+<br></p>
+
+<p>Had to setup some simple policy-based routing on CentOS again recently, and had
+forgotten the exact steps. So here's the simplest recipe for CentOS that seems
+to work. This assumes you have two upstream gateways (gw1 and gw2), and that
+your default route is gw1, so all you're trying to do is have packets that come
+in on gw2 go back out gw2.</p>
+
+<p>1) Define an extra routing table e.g.</p>
+
+<pre><code>$ cat /etc/iproute2/rt_tables
+#
+# reserved values
+#
+255     local
+254     main
+253     default
+0       unspec
+#
+# local tables
+#
+102     gw2
+#
+</code></pre>
+
+<p>2) Add a default route via gw2 (here 172.16.2.254) to table gw2 on the
+appropriate interface (here <code>eth1</code>) e.g.</p>
+
+<pre><code>$ cat /etc/sysconfig/network-scripts/route-eth1
+default table gw2 via 172.16.2.254
+</code></pre>
+
+<p>3) Add an <code>ifup-local</code> script to add a rule to use table gw2 for <code>eth1</code> packets e.g.</p>
+
+<pre><code>$ cat /etc/sysconfig/network-scripts/ifup-local
+#!/bin/bash
+#
+# Script to add/delete routing rules for gw2 devices
+#
+
+GW2_DEVICE=eth1
+GW2_LOCAL_ADDR=172.16.2.1
+
+if [ $(basename $0) = ifdown-local ]; then
+  OP=del
+else
+  OP=add
+fi
+
+if [ "$1" = "$GW2_DEVICE" ]; then
+  ip rule $OP from $GW2_LOCAL_ADDR table gw2
+fi
+</code></pre>
+
+<p>4) Use the <code>ifup-local</code> script also as <code>ifdown-local</code>, to remove that rule</p>
+
+<pre><code>$ cd /etc/sysconfig/network-scripts
+$ ln -s ifup-local ifdown-local
+</code></pre>
+
+<p>5) Restart networking, and you're done!</p>
+
+<pre><code># service network restart
+</code></pre>
+
+<p>For more, see:</p>
+
+<ul>
+<li><a href="http://lartc.org/lartc.html">Linux Advanced Routing and Traffic Control HOWTO</a></li>
+<li><a href="http://www.policyrouting.org/PolicyRoutingBook/ONLINE/TOC.html">Policy Routing With Linux Book</a></li>
+</ul>
+]]></content>
+  </entry>
+</feed>

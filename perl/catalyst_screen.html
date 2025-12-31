@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="catalyst_screen" href="/perl/catalyst_screen" title="Permalink: Catalyst + Screen">Catalyst + Screen</a></h2>
+<p class="story_meta"><span class="story_date">Fri 05 Sep 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a>, <a rel="tag" href="/tags/catalyst" title="Posts tagged 'catalyst'">catalyst</a>, <a rel="tag" href="/tags/screen" title="Posts tagged 'screen'">screen</a></p>
+<p>I'm an old-school developer, doing all my hacking using terms, the command
+line, and vim, not a heavyweight IDE. Hacking perl
+<a href="http://www.catalystframework.org/">Catalyst</a> projects (and I imagine other
+MVC-type frameworks) can be slightly more challenging in this kind of
+environment because of the widely-branching directory structure. A single
+conceptual change can easily touch controller classes, model classes, view
+templates, and static javascript or css files, for instance.</p>
+
+<p>I've found <a href="http://www.gnu.org/software/screen/">GNU screen</a> to work really
+well in this environment. I use per-project screen sessions set up
+specifically for Catalyst - for my 'usercss' project, for instance, I have
+a <code>~/.screenrc-usercss</code> config that looks like this:</p>
+
+<pre class="sh_sh">
+source $HOME/.screenrc
+setenv PROJDIR ~/work/usercss
+setenv PROJ UserCSS
+screen -t home
+stuff "cd ~^Mclear^M"
+screen -t top
+stuff "cd $PROJDIR^Mclear^M"
+screen -t lib
+stuff "cd $PROJDIR/lib/$PROJ^Mclear^M"
+screen -t controller
+stuff "cd $PROJDIR/lib/Controller^Mclear^M"
+screen -t schema
+stuff "cd $PROJDIR/lib/$PROJ/Schema/Result^Mclear^M"
+screen -t htdocs
+stuff "cd $PROJDIR/root/htdocs^Mclear^M"
+screen -t static
+stuff "cd $PROJDIR/root/static^Mclear^M"
+screen -t sql
+stuff "cd $PROJDIR^Mclear^M"
+select 0
+</pre>
+
+<p>(the <code>^M</code> sequences there are actual Ctrl-M newline characters).</p>
+
+<p>So a:</p>
+
+<pre class="sh_sh">
+screen -c ~/.screenrc-usercss
+</pre>
+
+<p>will give me a set of eight labelled screen windows: home, top, lib,
+controller, schema, htdocs, static, and sql. I usually run a couple of
+these in separate terms, like this:</p>
+
+<p><a href="/images/catalyst_screen_1.png"><img src="/images/catalyst_screen_small_1.png" alt="dual-screen screenshot" width="640" height="400" /></a></p>
+
+<p>To make this completely brainless, I also have the following bash function
+defined in my <code>~/.bashrc</code> file:</p>
+
+<pre class="sh_sh">
+sc ()
+{
+  SC_SESSION=$(screen -ls | egrep -e "\.$1.*Detached" | \
+    awk '{ print $1 }' | head -1);
+  if [ -n "$SC_SESSION" ]; then
+    xtitle $1;
+    screen -R $SC_SESSION;
+  elif [ -f ~/.screenrc-$1 ]; then
+    xtitle $1;
+    screen -S $1 -c ~/.screenrc-$1
+  else
+    echo "Unknown session type '$1'!"
+  fi
+}
+</pre>
+
+<p>which lets me just do <code>sc usercss</code>, which reattaches to the first detached
+'usercss' screen session, if one is available, or starts up a new one.</p>
+
+<p>Fast, flexible, lightweight. Choose any 3.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

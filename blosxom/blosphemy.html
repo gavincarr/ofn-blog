@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="blosphemy" href="/blosxom/blosphemy" title="Permalink: Blosphemy">Blosphemy</a></h2>
+<p class="story_meta"><span class="story_date">Sun 19 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a></p>
+<p>I've been trying out a few of my
+<a href="/blosxom/packaging-blosxom">blosxom wishlist</a>
+ideas over the last few days, and have now got an experimental version of
+<a href="http://blosxom.sourceforge.net/">blosxom</a> I'm calling
+<strong>blosphemy</strong> (<em>Gr. to speak against, to speak evil of</em>).</p>
+
+<p>It supports the following features over current blosxom:</p>
+
+<ul>
+<li><p>loads the main blosxom config from an external config file
+(e.g. blosxom.conf) rather than from inline in blosxom.cgi.
+This is similar to what is currently done in the debian blosxom
+package.</p></li>
+<li><p>supports loading the list of plugins to use from an external config
+file (e.g. plugins.conf) rather than deriving it by walking the
+plugin directory (but falls back to current behaviour for backwards
+compatibility).</p></li>
+<li><p>uses standard perl @INC to load blosxom plugins, instead of hardcoding
+the blosxom plugin directory. This allows blosxom to support CPAN
+blosxom plugins as well as stock $plugin_dir ones.</p></li>
+<li><p>uses a multi-value $plugin_path instead of a single value $plugin_dir
+to search for plugins. The intention with this is to allow, for
+instance, standard plugins to reside in /var/www/blosxom/plugins,
+but to allow the user to add their own or modify existing ones by
+copying them to (say) $HOME/blosxom/plugins.</p></li>
+</ul>
+
+<p>These changes isolate blosxom configuration from the cgi and plugin
+directories (configs can live in e.g. $HOME/blosxom/config for tarball/home
+directory installs, or /etc/blosxom for package installs), allowing nice
+clean upgrades. I've been upgrading using RPMs while developing, and the
+RPM upgrades are now working really smoothly.</p>
+
+<p>If anyone would like to try it out, releases are at:</p>
+
+<ul>
+<li><p>tarball: <a href="http://www.openfusion.com.au/labs/dist/blosphemy-2.0.4.tar.gz">blosphemy-2.0.4.tar.gz</a></p></li>
+<li><p>RPM: <a href="http://www.openfusion.com.au/labs/dist/blosphemy-2.0.4-1.of.noarch.rpm">blosphemy-2.0.4-1.of.noarch.rpm</a> (should work on any RPM-based distro)</p></li>
+</ul>
+
+<p>I've tried to keep the changes fairly minimalist and clean, so that
+some or all of them can be migrated upstream easily if desired. They
+should also be pretty much fully backward compatible with the current
+blosxom.</p>
+
+<p>Comments and feedback welcome.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

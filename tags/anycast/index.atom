@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/anycast/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/anycast/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Anycast DNS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/anycast_dns"/>
+    <id>tag:openfusion.net,2010:/linux/anycast_dns</id>
+    <published>2010-01-01T00:00:00Z</published>
+    <updated>2010-01-01T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>(Okay, brand new year - must be time to get back on the blogging wagon ...)</p>
+
+<p><a href="http://www.linuxjournal.com/">Linux Journal</a> recently had a really good article
+by Philip Martin on <a href="http://m.linuxjournal.com/article/10376">Anycast DNS</a>. It's
+well worth a read - I just want to point it out and record a cutdown version of
+how I've been setting it up recently.</p>
+
+<p>As the super-quick intro, anycast is the idea of providing a network service
+at multiple points in a network, and then routing requests to the 'nearest'
+service provider for any particular client. There's a one-to-many relationship
+between an ip address and the hosts that are providing services on that address.</p>
+
+<p>In the LJ article above, this means you provide a service on a /32 host address,
+and then use a(n) (interior) dynamic routing protocol to advertise that address
+to your internal routers. If you're a non-cisco linux shop, that means using
+quagga/ospf.</p>
+
+<p>The classic anycast service is dns, since it's stateless and benefits from the
+high availability and low latency benefits of a distributed anycast service.</p>
+
+<p>So here's my quick-and-dirty notes on setting up an anycast dns server on
+CentOS/RHEL using <code>dnsmasq</code> for dns, and quagga <code>zebra/ospfd</code> for the routing.</p>
+
+<ol>
+<li><p>First, setup your anycast ip address (e.g. 192.168.255.1/32) on a random
+virtual loopback interface e.g. lo:0. On CentOS/RHEL, this means you want
+to setup a <code>/etc/sysconfig/network-scripts/ifcfg-lo:0</code> file containing:</p>
+
+<pre class="sh_sh">
+DEVICE=lo:0
+IPADDR=192.168.255.1
+NETMASK=255.255.255.255
+ONBOOT=yes
+</pre></li>
+<li><p>Setup your dns server to listen to (at least) your anycast dns interface.
+With dnsmasq, I use an <code>/etc/dnsmasq.conf</code> config like:</p>
+
+<pre class="sh_sh">
+interface=lo:0
+domain=example.com
+local=/example.com/
+resolv.conf=/etc/resolv.conf.upstream
+expand-hosts
+domain-needed
+bogus-priv
+</pre></li>
+<li><p>Use quagga's <code>zebra/ospfd</code> to advertise this host address to your internal
+routers. I use a completely vanilla <code>zebra.conf</code>, and an <code>/etc/quagga/ospfd.conf</code>
+config like:</p>
+
+<pre class="sh_sh">
+hostname myhost
+password mypassword
+log syslog
+!
+router ospf
+  ! Local segments (adjust for your network config and ospf areas)
+  network 192.168.1.0/24 area 0
+  ! Anycast address redistribution
+  redistribute connected metric-type 1
+  distribute-list ANYCAST out connected
+!
+access-list ANYCAST permit 192.168.255.1/32
+</pre></li>
+</ol>
+
+<p>That's it. Now (as root) start everything up:</p>
+
+<pre class="sh_sh">
+ifup lo:0
+for s in dnsmasq zebra ospfd; do
+  service $s start
+  chkconfig $s on
+done
+tail -50f /var/log/messages
+</pre>
+
+<p>And then check on your router that the anycast dns address is getting advertised
+and picked up by your router. If you're using cisco, you're probably know how to
+do that; if you're using linux and quagga, the useful <code>vtysh</code> commands are:</p>
+
+<pre class="sh_sh">
+show ip ospf interface &lt;interface&gt;
+show ip ospf neighbor
+show ip ospf database
+show ip ospf route
+show ip route
+</pre>
+]]></content>
+  </entry>
+</feed>

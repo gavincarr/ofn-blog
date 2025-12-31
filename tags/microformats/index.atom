@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/microformats/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/microformats/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Super Simple Public Location Broadcasting]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/super_simple_public_location_broadcasting"/>
+    <id>tag:openfusion.net,2008:/web/super_simple_public_location_broadcasting</id>
+    <published>2008-04-21T00:00:00Z</published>
+    <updated>2008-04-21T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been thinking about Yahoo's new <a href="http://www.fireeagle.com/">fire eagle</a>
+location-broking service over the last few days. I think it is a really
+exciting service - potentially a game changer - and has the potential to
+move publishing and using location data from a niche product to something
+really mainstream. Really good stuff.</p>
+
+<p>But as <a href="/web/the_long_tail_of_location">I posted here</a>, I also think fire
+eagle (at least as it's currently formulated) is probably only usable by
+a relatively small section of the web - roughly the relatively
+sophisticated "web 2.0" sites who are comfortable with web services and api
+keys and protocols like OAuth.</p>
+
+<p>For the rest of the web - the long web 1.0 tail - the technical bar is
+simply too high for fire eagle as it stands to be useful and usable.</p>
+
+<p>In addition, fire eagle as it currently stands is unicast, acting as a
+mediator between you some particular app acting as a producer or a consumer
+of your location data. But, at least on the consumer side, I want some kind
+of broadcast service, not just a per-app unicast one. I want to be able to
+say "here's my current location for consumption by anyone", and allow that
+to be effectively broadcast to anyone I'm interacting with.</p>
+
+<p>Clearly my granularity/privacy settings might be different for my public
+location, and I might want to be able to blacklist certain sites or parties
+if they prove to be abusers of my data, but for lots of uses a broadcast
+public location is exactly what I want.</p>
+
+<p>How might this work in the web context? Say I'm interacting with an
+e-commerce site, and if they some broad idea of my location (say,
+postcode, state, country) they could default shipping addresses for me,
+and show me shipping costs earlier in the transaction (subject to change,
+of course, if I want to ship somewhere else). How can I communicate my
+public location data to this site?</p>
+
+<p>So here's a crazy super-simple proposal: use <strong>Microformat HTTP Request
+Headers</strong>.</p>
+
+<p>HTTP Request Headers are the only way the browser can pass information
+to a website (unless you consider cookies a separate mechanism, and they
+aren't really useful here because they're domain specific). The
+<a href="http://www.w3.org/Protocols/rfc2616/rfc2616.html">HTTP spec</a>
+even carries over the
+<a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec14.html#sec14.22">&quot;From&quot;</a>
+header from email, to allow browsers to communicate who the user is to
+the website, so there's some kind of precedent for using HTTP headers for
+user info.</p>
+
+<p><a href="http://microformats.org/">Microformats</a> are useful here because they're
+really simple, and they provide useful standardised vocabularies around
+addresses (<a href="http://microformats.org/wiki/adr">adr</a>) and geocoding
+(<a href="http://microformats.org/wiki/geo">geo</a>).</p>
+
+<p>So how about (for example) we define a couple of custom HTTP request
+headers for public location data, and use some kind of microformat-inspired
+serialisation (like e.g. key-value pairs) for the location data? For
+instance:</p>
+
+<pre><code>X-Adr-Current: locality=Sydney; region=NSW; postal-code=2000; country-name=Australia
+X-Geo-Current: latitude=33.717718; longitude=151.117158
+</code></pre>
+
+<p>For websites, the usage is then about as trivial as possible: check for
+the existence of the HTTP header, do some very simple parsing, and use
+the data to personalise the user experience in whatever ways are
+appropriate for the site.</p>
+
+<p>On the browser side we'd need some kind of simple fire eagle client that
+would pull location updates from fire eagle and then publish them via
+these HTTP headers. A firefox plugin would probably be a good proof of
+concept.</p>
+
+<p>I think this is simple, interesting and useful, though it obviously
+requires websites to make use of it before it's of much value in the real
+world.</p>
+
+<p>So is this crazy, or interesting?</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Blosxom hcard plugin]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/hcard"/>
+    <id>tag:openfusion.net,2007:/blosxom/hcard</id>
+    <published>2007-12-03T00:00:00Z</published>
+    <updated>2007-12-03T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Building on my initial set of <a href="/blosxom/microformat_plugins">blosxom microformat plugins</a>,
+the <code>hcard</code> plugin provides a global <a href="http://microformats.org/wiki/hcard">hcard</a>
+variable for inclusion in your blosxom templates.</p>
+
+<p>To use it, you simply define the set of hcard data to use in an 'hcard.yml'
+file in your blosxom data directory, and then include <code>$hcard::hcard</code>
+somewhere in your blosxom flavours/template. An example hcard.yml for me
+might be:</p>
+
+<pre><code>Name: Gavin Carr
+Organisation: Open Fusion
+Role: Chief Geek
+Email: gavin@openfusion.com.au
+URL: <a href="http://www.openfusion.net/">http://www.openfusion.net/</a>
+Suburb: Wahroonga
+State: NSW
+Postcode: 2076
+Country: Australia
+Latitude: -33.717718
+Longitude: 151.117158
+HCard-Class: nodisplay
+HCard-Style: div-span
+</code></pre>
+
+<p>I'm using <code>hcard</code> here, so if you have microformat support in your browser
+(e.g. via the <a href="https://addons.mozilla.org/en-US/firefox/addon/4106">Operator</a>
+plugin, if using firefox) you should be able to see my hcard on this page.</p>
+
+<p>As usual, available in the
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Blosxom Microformat Plugins]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/microformat_plugins"/>
+    <id>tag:openfusion.net,2007:/blosxom/microformat_plugins</id>
+    <published>2007-12-01T00:00:00Z</published>
+    <updated>2007-12-01T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been messing around recently with some ideas on adding some
+initial <a href="http://microformats.org/">microformats</a> support to blosxom.</p>
+
+<p>Microformats are fragments of html marked up with some standardised
+html class names, providing a minimalist method of adding simple
+structured data to html pages, primarily for machine parsing (try
+out the firefox <a href="https://addons.mozilla.org/en-US/firefox/addon/4106">Operator</a>
+plugin to see microformats in action). Some examples of currently
+defined microformats are contact details
+(<a href="http://microformats.org/wiki/hcard">hcard</a>), events
+(<a href="http://microformats.org/wiki/hcalendar">hcalendar</a>), links or bookmarks
+(<a href="http://microformats.org/wiki/xfolk">xfolk</a>), geolocation
+(<a href="http://microformats.org/wiki/geo">geo</a>), etc. See the main
+<a href="http://microformats.org/">microformats</a> website for more.</p>
+
+<p>With blosxom, one simple approach is to allow microformat attributes
+to be defined within story metadata, and either autoappend the
+microformat to the story itself, or simply define the microformat in
+a variable for explicit inclusion in the story. So for example, if
+you wanted to geocode a particular story, you could just add:</p>
+
+<pre><code>Latitude: -33.717770
+Longitude: 151.115886
+</code></pre>
+
+<p>or</p>
+
+<pre><code>meta-latitude: -33.717770
+meta-longitude: 151.115886
+</code></pre>
+
+<p>to your story headers (depending on which metadata plugin you're
+using).</p>
+
+<p>This is the initial approach I've taken, allowing you to attach
+microformats to stories with a minimum of fuss. So far, the
+following blosxom microformat plugins are available:</p>
+
+<ul>
+<li><code>uf_adr_meta</code> - <em>adr</em> support</li>
+<li><code>uf_geo_meta</code> - <em>geo</em> support</li>
+<li><code>uf_hcalendar_meta</code> - <em>hcalendar</em> support</li>
+<li><code>uf_hcard_meta</code> - <em>hcard</em> support</li>
+<li><code>uf_xfolk_meta</code> - <em>xfolk</em> support</li>
+</ul>
+
+<p>Note that these are <strong>beta</strong> quality, and may well contain bugs.
+Feedback especially welcome from microformat gurus. There's also
+a lot of other ways we might like to handle or integrate
+microformats - this is just a useful first step.</p>
+
+<p>All plugins are available in
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Data Blogging Scenarios 1 - Reviews]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/data_blogging_reviews"/>
+    <id>tag:openfusion.net,2007:/web/data_blogging_reviews</id>
+    <published>2007-09-12T00:00:00Z</published>
+    <updated>2007-09-12T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Following on from my earlier <a href="/web/data_blogging">data blogging post</a>, and along the
+lines of Jon Udell's
+<a href="http://blog.jonudell.net/2007/08/22/hosted-lifebits-scenarios/">lifebits scenarios</a>,
+here's the first in a series of posts exploring some ideas about how data blogging
+might be interesting in today's Web 2.0 world.</p>
+
+<p>Easy one first: <strong>Reviews</strong>.</p>
+
+<p>When I write a review on my blog of a book I've read or a movie I've seen,
+it should be trivial to syndicate this as a review to multiple relevant
+websites. My book reviews might go to Amazon (who else does good user
+book review aggregation out there?), movies reviews to IMDB, Yahoo Movies,
+Netflix, etc.</p>
+
+<p>I'm already writing prose, so I should just be able to mark it up as a
+microformats microformats:"hReview", add some tags to control syndication,
+and have that content available via one or more RSS or Atom feeds.</p>
+
+<p>I should then just be able to go to my Amazon account, give it the url
+for the feed I want it to monitor for reviews, and - voila! - instant
+user-driven content syndication.</p>
+
+<p>This is a win-win isn't it? Amazon gets to use my review on its website,
+but I get to retain a lot more control in the process:</p>
+
+<ul>
+<li><p>I can author content using my choice of tools instead of filling out a
+textarea on the Amazon website</p></li>
+<li><p>I can easily syndicate content to multiple sites, and/or syndicate
+content selectively as well</p></li>
+<li><p>I can make updates and corrections according to my policies, rather than
+Amazon's (Amazon would of course still be able to decide what to do with
+such updates)</p></li>
+<li><p>I should be able to revoke access to my content to specific websites
+if they do <a href="http://www.gnu.org/philosophy/amazon.html">stupid stuff</a></p></li>
+<li><p>I and my readers get the benefit of retaining and aggregating my content
+on my blog, and all your standard blogging magic (comments, trackbacks,
+tagclouds, etc.) still apply</p></li>
+</ul>
+
+<p>It would probably also be nice if Amazon included a link back to the
+review on my blog which would drive additional traffic my way, and allow
+interested Amazon users to follow any further conversations (comments and
+trackbacks etc.) that have happened there.</p>
+
+<p>So are there any sites out there already doing this?</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Data Blogging for Fun and Profit]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/data_blogging"/>
+    <id>tag:openfusion.net,2007:/web/data_blogging</id>
+    <published>2007-09-06T00:00:00Z</published>
+    <updated>2007-09-06T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been spending some time thinking about
+<a href="http://blog.jonudell.net/2007/05/22/hosted-lifebits/">a couple</a> of
+<a href="http://blog.jonudell.net/2007/08/22/hosted-lifebits-scenarios/">intriguing posts</a>
+by Jon Udell, in which he discusses a hypothetical "lifebits" service
+which would host his currently scattered "digital assets" and syndicate
+them out to various services.</p>
+
+<p>Jon's partly interested in the storage and persistence guarantees such a
+service could offer, but I find myself most intrigued by the way in which
+he inverts the current web model, applying the publish-and-subscribe
+pull-model of the blogging world to traditional upload/push environments
+like Flickr or MySpace, email, and even health records.</p>
+
+<p>The basic idea is that instead of creating your data in some online app,
+or uploading your data to some Web 2.0 service, you instead create it in
+your own space - blog it, if you like - and then syndicate it to the
+service you want to share it with. You retain control and authority over
+your content, you get to syndicate it to multiple services instead of
+having it tied to just one, and you still get the nice aggregation and
+wikipedia:"folksonomy" effects from the social networks you're part of.</p>
+
+<p>I think it's a fascinating idea.</p>
+
+<p>One way to think of this is as a kind of "data blogging", where we blog
+not ideas for consumption by human readers, but structured data of
+various kinds for consumption by upstream applications and services.
+Data blogs act as drivers of applications and transactions, rather than
+of conversations.</p>
+
+<p>The syndication piece is presumably pretty well covered via RSS and Atom.
+We really just need to define some standard data formats between the
+producers - that's us, remember! - and the consumers - which are the
+applications and services - and we've got most of the necessary components
+ready to go.</p>
+
+<p>Some of the specialised XML vocabularies out there are presumably useful
+on the data formats side. But perhaps the most interesting possibility is
+the new swag of <a href="http://microformats.org/">microformats</a> currently being
+put to use in adding structured data to web pages. If we can blog
+<a href="http://www.microformats.org/wiki/hcard">people and organisations</a>,
+<a href="http://www.microformats.org/wiki/hcalendar">events</a>,
+<a href="http://microformats.org/wiki/xfolk">bookmarks</a>,
+<a href="http://microformats.org/wiki/geo">map points</a>,
+<a href="http://microformats.org/wiki/rel-tag">tags</a>, and
+<a href="http://microformats.org/wiki/XFN">social networks</a>, we've got halfway
+decent coverage of a lot of the Web 2.0 landscape.</p>
+
+<p>Anyone else interested in inverting the web?</p>
+]]></content>
+  </entry>
+</feed>

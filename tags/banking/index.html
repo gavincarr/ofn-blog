@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="banking_for_geeks" href="/web/banking_for_geeks" title="Permalink: Banking for Geeks">Banking for Geeks</a></h2>
+<p class="story_meta"><span class="story_date">Thu 29 May 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/banking" title="Posts tagged 'banking'">banking</a>, <a rel="tag" href="/tags/finance" title="Posts tagged 'finance'">finance</a>, <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a></p>
+<p>Heard via <a href="http://www.twitter.com/chieftech">@chieftech</a> on twitter that the
+<a href="http://www.onlinebankingreview.com.au/BankTechnology.php">Banking Technology 2008</a>
+conference is on today. It's great to see the financial world engaging with
+developments online and thinking about new technologies and the Web 2.0 space, but
+the agenda strikes me as somewhat weird, perhaps driven mainly by the vendors they
+could get willing to spruik their wares?</p>
+
+<p>How, for instance, can you have a "Banking Technology" conference and not have
+at least one session on 'online banking'? Isn't this the place where your
+technology interfaces with your customers? Weird.</p>
+
+<p>My impression of the state of online banking in Australia is pretty
+underwhelming. As a geek who'd love to see some real technology innovation
+impact our online banking experiences, here are some wishlist items dedicated
+to the participants of Banking Technology 2008. I'd love to see the following:</p>
+
+<ul>
+<li><p>Multiple logins to an account e.g. a readonly account for downloading
+things, a bill-paying account that can make payments to existing vendors,
+but not configure new ones, etc. This kind of differentiation would allow
+automation (scripts/services) using 'safe' accounts, without having to
+put your master online banking details at risk.</p></li>
+<li><p>API access to certain functions e.g. balance checking, transaction
+downloads, bill payment to existing vendors, internal transfers, etc.
+Presumably dependent upon having multiple logins (previous), to help
+mitigate security issues.</p></li>
+<li><p>Tagging functionality - the ability to interactively tag transactions (e.g.
+'utilities', 'groceries', 'leisure', etc.), and to get those tags included
+in transaction reporting and/or downloading. Further, allow autotagging of
+transactions via descriptions/type/other party details etc.</p></li>
+<li><p>Alert conditions - the ability to setup various kinds of alerts on
+various conditions, like low or negative balances, large withdrawals,
+payroll deposit, etc. I'm not so much thinking of plugging into particular
+alert channels here (email, SMS, IM, etc), just the ability to set 'flags'
+on conditions.</p></li>
+<li><p>RSS support - the ability to configure various kinds of RSS feeds of
+'interesting' data. Authenticated, of course. Examples: per-account
+transaction feeds, an alert condition feed (low balance, transaction
+bouncing/reversal, etc.), bill payment feed, etc. Supplying RSS feeds
+also means that such things can be plugged into other channels like email,
+IM, twitter, SMS, etc.</p></li>
+<li><p>Web-friendly interfaces - as Eric Schmidt of Google says, "Don't fight the
+internet". In the online banking context, this means DON'T use technologies
+that work against the goodness of the web (e.g. frames, graphic-heavy design,
+Flash, RIA silos, etc.), and DO focus on simplicity, functionality, mobile
+clients, and web standards (HTML, CSS, REST, etc.).</p></li>
+<li><p>Web 2.0 goodness - on the nice-to-have front (and with the proviso that it
+degrades nicely for non-javascript clients) it would be nice to see some
+ajax goodness allowing more friendly and usable interfaces and faster
+response times.</p></li>
+</ul>
+
+<p>Other things I've missed? Are there banks out there already offering any of
+these?</p>
+<div class="comments"><a href="/web/banking_for_geeks#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

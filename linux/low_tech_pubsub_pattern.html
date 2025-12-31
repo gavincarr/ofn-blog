@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="low_tech_pubsub_pattern" href="/linux/low_tech_pubsub_pattern" title="Permalink: A Low Tech Pub-Sub Pattern">A Low Tech Pub-Sub Pattern</a></h2>
+<p class="story_meta"><span class="story_date">Tue 13 Mar 2012</span></p>
+<p>I've been enjoying playing around with <a href="http://www.zeromq.org/">ZeroMQ</a>
+lately, and exploring some of the ways it changes the way you approach
+system architecture.</p>
+
+<p>One of the revelations for me has been how powerful the pub-sub (Publish-
+Subscribe) pattern is. An architecture that makes it straightforward for
+multiple consumers to process a given piece of data promotes lots of
+small simple consumers, each performing a single task, instead of a
+complex monolithic processor.</p>
+
+<p>This is both simpler and more complex, since you end up with more
+pieces, but each piece is radically simpler. It's also more flexible and
+more scalable, since you can move components around individually, and it
+allows greater language and library flexibility, since you can write
+individual components in completely different languages.</p>
+
+<p>What's also interesting is that the benefits of this pattern don't
+necessarily require an advanced toolkit like ZeroMQ, particularly for
+low-volume applications. Here's a sketch of a low-tech pub-sub pattern
+that uses files as the pub-sub inflection point, and
+<a href="http://inotify.aiken.cz/">incron</a>, the 'inotify cron' daemon, as our
+dispatcher.</p>
+
+<p>Recipe:</p>
+
+<ol>
+<li><p>Install <code>incron</code>, the inotify cron daemon, to monitor our data directory
+for changes. On RHEL/CentOS this is available from the rpmforge or EPEL
+repositories: <code>yum install incron</code>.</p></li>
+<li><p>Capture data to files in our data directory in some useful format
+e.g. json, yaml, text, whatever.</p></li>
+<li><p>Setup an <code>incrontab</code> entry for each consumer monitoring CREATE operations
+on our data directory e.g.</p>
+
+<pre><code>/data/directory IN_CREATE /path/to/consumer1 $@/$#
+/data/directory IN_CREATE /path/to/consumer2 $@/$#
+/data/directory IN_CREATE /path/to/consumer3 $@/$#
+</code></pre>
+
+<p>The <code>$@/$#</code> magic passes the full file path to your consumer - see <code>man 5
+incrontab</code> for details and further options.</p></li>
+</ol>
+
+<p>Done. Working pub-sub with minimal moving parts.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/csv/index.atom"/>
+  <updated>2014-09-03T03:07:49Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/csv/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[CSV wrangling with App::CCSV]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/app_ccsv"/>
+    <id>tag:openfusion.net,2014:/perl/app_ccsv</id>
+    <published>2014-09-02T00:00:00Z</published>
+    <updated>2014-09-02T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Well past time to get back on the blogging horse.</p>
+
+<p>I'm now working on a <a href="http://www.profound.net/">big data web mining startup</a>,
+and spending an inordinate amount of time buried in large data files, often
+some variant of CSV.</p>
+
+<p>My favourite new tool over the last few months is is Karlheinz Zoechling's
+<a href="http://search.cpan.org/~gargamel/App-CCSV-0.02/lib/App/CCSV.pm">App::CCSV</a>
+perl module, which lets you do some really powerful CSV processing using
+perl one-liners, instead of having to write a trivial/throwaway script.</p>
+
+<p>If you're familiar with perl's standard autosplit functionality (<code>perl -a</code>)
+then App::CCSV will look pretty similar - it autosplits its input into an
+array on your CSV delimiters for further processing. It handles
+embedded delimiters and CSV quoting conventions correctly, though, which
+perl's standard autosplitting doesn't.</p>
+
+<p>App::CCSV uses <code>@f</code> to hold the autosplit fields, and provides utility
+functions <code>csay</code> and <code>cprint</code> for doing <code>say</code> and <code>print</code> on the CSV-joins
+of your array. So for example:</p>
+
+<pre class="sh_sh">
+# Print just the first 3 fields of your file
+perl -MApp::CCSV -ne 'csay @f[0..2]' &lt; file.csv
+
+# Print only lines where the second field is 'Y' or 'T'
+perl -MApp::CCSV -ne 'csay @f if $f[1] =~ /^[YT]$/' &lt; file.csv
+
+# Print the CSV header and all lines where field 3 is negative
+perl -MApp::CCSV -ne 'csay @f if $. == 1 || ($f[2]||0) &lt; 0' &lt; file.csv
+
+# Insert a new country code field after the first field
+perl -MApp::CCSV -ne '$cc = get_country_code($f[0]); csay $f[0],$cc,@f[1..$#f]' &lt; file.csv
+</pre>
+
+<p>App::CCSV can use a config file to handle different kinds of CSV input.
+Here's what I'm using, which lives in my home directory in <code>~/.CCSVConf</code>:</p>
+
+<pre class="sh_xml">
+&lt;CCSV&gt;
+sep_char ,
+quote_char """
+&lt;names&gt;
+  &lt;comma&gt;
+    sep_char ","
+    quote_char """
+  &lt;/comma&gt;
+  &lt;tabs&gt;
+    sep_char "  "
+    quote_char """
+  &lt;/tabs&gt;
+  &lt;pipe&gt;
+    sep_char "|"
+    quote_char """
+  &lt;/pipe&gt;
+  &lt;commanq&gt;
+    sep_char ","
+    quote_char ""
+  &lt;/comma&gt;
+  &lt;tabsnq&gt;
+    sep_char "  "
+    quote_char ""
+  &lt;/tabs&gt;
+  &lt;pipenq&gt;
+    sep_char "|"
+    quote_char ""
+  &lt;/pipe&gt;
+&lt;/names&gt;
+&lt;/CCSV&gt;
+</pre>
+
+<p>That just defines two sets of names for different kinds of input: <code>comma</code>,
+<code>tabs</code>, and <code>pipe</code> for <code>[,\t|]</code> delimiters with standard CSV quote conventions;
+and three <code>nq</code> ("no-quote") variants - <code>commanq</code>, <code>tabsnq</code>, and <code>pipenq</code> - to
+handle inputs that aren't using standard CSV quoting. It also makes the <code>comma</code>
+behaviour the default.</p>
+
+<p>You use one of the names by specifying it when loading the module, after an <code>=</code>:</p>
+
+<pre class="sh_sh">
+perl -MApp::CCSV=comma ...
+perl -MApp::CCSV=tabs ...
+perl -MApp::CCSV=pipe ...
+</pre>
+
+<p>You can also convert between formats by specifying two names, in
+&lt;input&gt;,&lt;output&gt; format e.g.</p>
+
+<pre class="sh_sh">
+perl -MApp::CCSV=comma,pipe ...
+perl -MApp::CCSV=tabs,comma ...
+perl -MApp::CCSV=pipe,tabs ...
+</pre>
+
+<p>And just to round things off, I have a few aliases defined in my <code>bashrc</code> file
+to make these even easier to use:</p>
+
+<pre class="sh_sh">
+alias perlcsv='perl -CSAD -MApp::CCSV'
+alias perlpsv='perl -CSAD -MApp::CCSV=pipe'
+alias perltsv='perl -CSAD -MApp::CCSV=tabs'
+alias perlcsvnq='perl -CSAD -MApp::CCSV=commanq'
+alias perlpsvnq='perl -CSAD -MApp::CCSV=pipenq'
+alias perltsvnq='perl -CSAD -MApp::CCSV=tabsnq'
+</pre>
+
+<p>That simplifies my standard invocation to something like:</p>
+
+<pre class="sh_sh">
+perlcsv -ne 'csay @f[0..2]' &lt; file.csv
+</pre>
+
+<p>Happy data wrangling!</p>
+]]></content>
+  </entry>
+</feed>

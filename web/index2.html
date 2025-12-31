@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+<a href="/web/" class="newer">Newer posts &raquo;</a>
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="future_of_advertising" href="/web/future_of_advertising" title="Permalink: The Future of Advertising">The Future of Advertising</a></h2>
+<p class="story_meta"><span class="story_date">Thu 08 Nov 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/advertising" title="Posts tagged 'advertising'">advertising</a></p>
+<p>Great quote from <a href="http://www.scripting.com/">Dave Winer</a> on
+<a href="http://www.scripting.com/stories/2007/11/06/whyGoogleLaunchedOpensocia.html">Why Google launched OpenSocial</a>:</p>
+
+<blockquote>
+  <p>Advertising is on its way to being obsolete. Facebook is just another
+    step along the path. Advertising will get more and more targeted until
+    it disappears, because perfectly targeted advertising is just
+    information.</p>
+</blockquote>
+
+<p>I don't see Facebook seriously threatening Google, as Dave does, but that
+quote is a classic, and long-term (surely!) spot on the money.</p>
+
+<p>I'm much more in agreement with Tim O'Reilly's
+<a href="http://feeds.feedburner.com/~r/oreilly/radar/atom/~3/181186758/opensocial_social_mashups.html">critique of OpenSocial</a>.
+Somehow OpenSocial seems all backwards from the company whose maps openness
+help make mashups a whole new class of application.</p>
+
+<p>It smells a lot like OpenSocial was hastily conceived just to get
+<strong>something</strong> out the door in advance of the Facebook announcements today,
+by Googlers who don't quite grok the power of the <em>open juice</em>.</p>
+<div class="comments"><a href="/web/future_of_advertising#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="how_to_not_sell_stuff" href="/web/how_to_not_sell_stuff" title="Permalink: Rant&#58; How To Not Sell Stuff">Rant&amp;#58; How To Not Sell Stuff</a></h2>
+<p class="story_meta"><span class="story_date">Thu 04 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/rant" title="Posts tagged 'rant'">rant</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a></p>
+<p>Today I've been reminded that while the web revolution continues
+apace - witness Web 2.0, ajax, mashups, RESTful web services, etc. -
+much of the web hasn't yet made it to Web 1.0, let alone Web 2.0.</p>
+
+<p>Take ecommerce.</p>
+
+<p>One of this afternoon's tasks was this: order some graphics cards
+for a batch of workstations. We had a pretty good idea of the kind
+of cards we wanted - PCIe Nvidia 8600GT-based cards. The unusual
+twist today was this: ideally we wanted ones that would only take
+up a single PCIe slot, so we could use them okay even if the
+neighbouring slot was filled i.e.</p>
+
+<pre><code>select * from graphics_cards
+where chipset_vendor = 'nvidia'
+and chipset = '8600GT'
+order by width desc;
+</code></pre>
+
+<p>or something. Note that we don't even really care much about price.
+We just need some retailer to expose the data on their cards in a
+useful sortable fashion, and they would get our order.</p>
+
+<p>In practice, this is Mission Impossible.</p>
+
+<p>Mostly, merchants will just allow me to drill down to their
+graphics cards page and browse the gazillion cards they have
+available. If I'm lucky, I'll be able to get a view that only
+includes Nvidia PCIe cards. If I'm very lucky, I might even be
+able to drill down to only 8000-series cards, or even 8600GTs.</p>
+
+<p>Some merchants also allow ordering on certain columns, which
+is actually pretty useful when you're buying on price. But none
+seem to expose RAM or clockspeeds in list view, let alone card
+dimensions.</p>
+
+<p>And even when I manually drill down to the cards themselves,
+very few have much useful information there. I did find two
+sites that actually quoted the physical dimensions for some
+cards, but the in both cases the numbers they were quoting
+seemed bogus.</p>
+
+<p>Okay, so how about we try and figure it out from the
+manufacturer's websites?</p>
+
+<p>This turns out to be Mission Impossible II. The manufacturer's
+websites are all controlled by their marketing departments and
+largely consist of flash demos and brochureware. Even finding
+a particular card is an impressive feat, even if you have the
+merchant's approximation of its name. And when you do they often
+have <strong>less</strong> information than the retailers'. If there is any
+significant data available for a card, it's usually in a pdf
+datasheet or a manual, rather than available on a webpage.</p>
+
+<p>Arrrghh!</p>
+
+<p>So here are a few free suggestions for all and sundry, born
+out of today's frustration.</p>
+
+<p>For manufacturers:</p>
+
+<ul>
+<li><p>use part numbers - all products need a unique identifier,
+like books have an ISBN. That means I don't have to try and
+guess whether your 'SoFast HyperFlapdoodle 8600GT' is the
+same things as the random mislabel the merchant put on it.</p></li>
+<li><p>provide a standard url for getting to a product page given
+your part number. I know, that's pretty revolutionary, but
+maybe take a few tips from google instead of just listening
+to your marketing department e.g.
+<code><a href="http://www.supervidio.com.tw/?q=sofast-hf-8600gt-256">http://www.supervidio.com.tw/?q=sofast-hf-8600gt-256</a></code></p></li>
+<li><p>keep old product pages around, since people don't just buy
+your latest and greatest, and products take a long time to
+clear in some parts of the world</p></li>
+<li><p>include some <strong>data</strong> on your product pages, rather than
+just your brochureware. Put it way down the bottom of the
+page so your marketing people don't complain as much. For
+bonus points, mark it up with semantic microformat-type
+classes to make parsing easier.</p></li>
+<li><p>alternatively, provide dedicated data product pages, perhaps
+in xml, optimised for machine use rather than marketing.
+They don't even have to be visible via browse paths, just
+available via search urls given product ids.</p></li>
+</ul>
+
+<p>For merchants:</p>
+
+<ul>
+<li><p>include manufacturer's part numbers, even if you want to
+use your own as the primary key. It's <strong>good</strong> to let your
+customers get additional information from the manufacturer,
+of course.</p></li>
+<li><p>provide links at least to the manufacturer's home page, and
+ideally to individual product pages</p></li>
+<li><p>invest in your web interface, particularly in terms of
+filtering results. If you have 5 items that are going to
+meet my requirements, I want to be able to filter down to
+exactly and only those five, instead of having to hunt for
+them among 50. Price is usually an important determiner of
+shopping decisions, of course, but if I have two merchants
+with similar pricing, one of whom let me find exactly the
+target set I was interested in, guess who I'm going to buy
+from?</p></li>
+<li><p>do provide as much data as possible as conveniently as
+possible for shopping aggregators, particularly product
+information and stock levels. People will build useful
+interfaces on top of your data if you let them, and will
+send traffic your way for free. Pricing is important, but
+it's only one piece of the equation.</p></li>
+<li><p>simple and useful beats pretty and painful - in particular,
+don't use frames, since they break lots of standard web
+magic like bookmarking and back buttons; don't do things
+like magic javascript links that don't work in standard
+browser fashion; and don't open content in new windows for
+me - I can do that myself</p></li>
+<li><p>actively solicit feedback from your customers - very few
+people will give you feedback unless you make it very clear
+you welcome and appreciate it, and when you get it, take it
+seriously</p></li>
+</ul>
+
+<p>End of rant.</p>
+
+<p>So tell me, are there any clueful manufacturers and merchants
+out there? I don't like just hurling brickbats ...</p>
+<div class="comments"><a href="/web/how_to_not_sell_stuff#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="top_firefox_extensions" href="/web/top_firefox_extensions" title="Permalink: Top Firefox Extensions">Top Firefox Extensions</a></h2>
+<p class="story_meta"><span class="story_date">Tue 02 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/firefox" title="Posts tagged 'firefox'">firefox</a>, <a rel="tag" href="/tags/greasemonkey" title="Posts tagged 'greasemonkey'">greasemonkey</a>, <a rel="tag" href="/tags/top list" title="Posts tagged 'top list'">top list</a></p>
+<p>I've been meaning to document the set of firefox extensions I'm currently
+using, partly to share with others, partly so they're easy to find and install
+when I start using a new machine, and partly to track the way my usage changes
+over time. Here's the current list:</p>
+
+<h3 id="obligatoryextensions">Obligatory Extensions</h3>
+
+<ul>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/748">Greasemonkey</a> - the
+fantastic firefox <a href="http://userscripts.org/">user script</a> manager, allowing
+client-side javascript scripts to totally transform any web page before it
+gets to you. For me, this is firefox's "killer feature" (and see below for
+the user scripts I recommend).</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/433">Flash Block</a> - disable
+flash and shockwave content from running automatically, adding placeholders
+to allow running manually if desired (plus per-site whitelists, etc.)</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/1865">AdBlock Plus</a> - block
+ad images via a right-click menu option</p></li>
+<li><p>Chris Pederick's
+<a href="https://addons.mozilla.org/en-US/firefox/addon/60">Web Developer Toolbar</a> - a
+fantastic collection of tools for web developers</p></li>
+<li><p>Joe Hewitt's <a href="https://addons.mozilla.org/en-US/firefox/addon/1843">Firebug</a> -
+the premiere firefox web debugging tool - its html and css inspection
+features are especially cool</p></li>
+<li><p>Daniel Lindkvist's
+<a href="https://addons.mozilla.org/en-US/firefox/addon/11">Add Bookmark Here</a>
+extension, adding a menu item to bookmark toolbar dropdowns to add the
+current page directly in the right location</p></li>
+</ul>
+
+<h3 id="optionalextensions">Optional Extensions</h3>
+
+<ul>
+<li><p>Michael Kaply's <a href="https://addons.mozilla.org/en-US/firefox/addon/4106">Operator</a> -
+a very nice <a href="http://microformats.org/">microformats</a> toolbar, for discovering
+the shiny new microformats embedded in web pages, and providing operations you
+can perform on them</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/3504">Zotero</a> - a very
+interesting extension to help capture and organise research information,
+including webpages, notes, citations, and bibliographic information</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/1368">Colorful Tabs</a> - tabs +
+eye candy - mmmmm!</p></li>
+<li><p>Chris Pederick's
+<a href="https://addons.mozilla.org/en-US/firefox/addon/59">User Agent Switcher</a> -
+for braindead websites that only <strong>think</strong> they need IE</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/398">ForecastFox</a> - nice
+weather forecast widgets in your firefox status bar (and not just
+US-centric)</p></li>
+</ul>
+
+<h3 id="greasemonkeyuserscripts">Greasemonkey User Scripts</h3>
+
+<ul>
+<li><p><a href="http://userscripts.org/scripts/show/688">RSS+Atom Feed Subscribe Button Generator</a> -
+finds RSS or Atom feeds on a page and inserts floating feed subscription buttons</p></li>
+<li><p><a href="http://userscripts.org/scripts/show/4031">FindScripts</a> - finds greasemonkey scripts
+for the site you are currently viewing, invoked via a hotkey</p></li>
+</ul>
+
+<p>So what am I missing here?</p>
+
+<p><strong>Updates:</strong></p>
+
+<p>Since this post, I've added the following to my must-have list:</p>
+
+<ul>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/700">Tony Murray's Print Hint</a> -
+helps you find print stylesheets and/or printer-friendly versions of pages</p></li>
+<li><p>the <a href="https://addons.mozilla.org/en-US/firefox/addon/1386">Style Sheet Chooser II</a>
+extension, which extends firefox's standard alternate stylesheet selection
+functionality</p></li>
+<li><p>Ron Beck's <a href="https://addons.mozilla.org/en-US/firefox/addon/2076">JSView</a>
+extension, allowing you to view external javascript and css styles used
+by a page</p></li>
+<li><p>The <a href="https://addons.mozilla.org/en-US/firefox/addon/4125">It's All Text</a>
+extension, allowing textareas to be editing using the external editor of
+your choice.</p></li>
+<li><p>The <a href="https://addons.mozilla.org/en-US/firefox/addon/3829">Live HTTP Headers</a>
+plugin - invaluable for times when you need to see exactly what is going on
+between your browser and the server</p></li>
+<li><p>Gareth Hunt's <a href="https://addons.mozilla.org/en-US/firefox/addon/967">Modify Headers</a>
+plugin, for setting arbitrary HTTP headers for web development</p></li>
+<li><p>Sebastian Tschan's <a href="https://addons.mozilla.org/en-US/firefox/addon/4775">Autofill Forms</a>
+extension - amazingly useful for autofilling forms quickly and efficiently</p></li>
+</ul>
+<div class="comments"><a href="/web/top_firefox_extensions#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="data_blogging_reviews" href="/web/data_blogging_reviews" title="Permalink: Data Blogging Scenarios 1 - Reviews">Data Blogging Scenarios 1 - Reviews</a></h2>
+<p class="story_meta"><span class="story_date">Wed 12 Sep 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/web2.0" title="Posts tagged 'web2.0'">web2.0</a>, <a rel="tag" href="/tags/lifebits" title="Posts tagged 'lifebits'">lifebits</a>, <a rel="tag" href="/tags/microformats" title="Posts tagged 'microformats'">microformats</a>, <a rel="tag" href="/tags/data blogging" title="Posts tagged 'data blogging'">data blogging</a></p>
+<p>Following on from my earlier <a href="/web/data_blogging">data blogging post</a>, and along the
+lines of Jon Udell's
+<a href="http://blog.jonudell.net/2007/08/22/hosted-lifebits-scenarios/">lifebits scenarios</a>,
+here's the first in a series of posts exploring some ideas about how data blogging
+might be interesting in today's Web 2.0 world.</p>
+
+<p>Easy one first: <strong>Reviews</strong>.</p>
+
+<p>When I write a review on my blog of a book I've read or a movie I've seen,
+it should be trivial to syndicate this as a review to multiple relevant
+websites. My book reviews might go to Amazon (who else does good user
+book review aggregation out there?), movies reviews to IMDB, Yahoo Movies,
+Netflix, etc.</p>
+
+<p>I'm already writing prose, so I should just be able to mark it up as a
+microformats microformats:"hReview", add some tags to control syndication,
+and have that content available via one or more RSS or Atom feeds.</p>
+
+<p>I should then just be able to go to my Amazon account, give it the url
+for the feed I want it to monitor for reviews, and - voila! - instant
+user-driven content syndication.</p>
+
+<p>This is a win-win isn't it? Amazon gets to use my review on its website,
+but I get to retain a lot more control in the process:</p>
+
+<ul>
+<li><p>I can author content using my choice of tools instead of filling out a
+textarea on the Amazon website</p></li>
+<li><p>I can easily syndicate content to multiple sites, and/or syndicate
+content selectively as well</p></li>
+<li><p>I can make updates and corrections according to my policies, rather than
+Amazon's (Amazon would of course still be able to decide what to do with
+such updates)</p></li>
+<li><p>I should be able to revoke access to my content to specific websites
+if they do <a href="http://www.gnu.org/philosophy/amazon.html">stupid stuff</a></p></li>
+<li><p>I and my readers get the benefit of retaining and aggregating my content
+on my blog, and all your standard blogging magic (comments, trackbacks,
+tagclouds, etc.) still apply</p></li>
+</ul>
+
+<p>It would probably also be nice if Amazon included a link back to the
+review on my blog which would drive additional traffic my way, and allow
+interested Amazon users to follow any further conversations (comments and
+trackbacks etc.) that have happened there.</p>
+
+<p>So are there any sites out there already doing this?</p>
+<div class="comments"><a href="/web/data_blogging_reviews#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="data_blogging" href="/web/data_blogging" title="Permalink: Data Blogging for Fun and Profit">Data Blogging for Fun and Profit</a></h2>
+<p class="story_meta"><span class="story_date">Thu 06 Sep 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/web2.0" title="Posts tagged 'web2.0'">web2.0</a>, <a rel="tag" href="/tags/lifebits" title="Posts tagged 'lifebits'">lifebits</a>, <a rel="tag" href="/tags/microformats" title="Posts tagged 'microformats'">microformats</a>, <a rel="tag" href="/tags/data blogging" title="Posts tagged 'data blogging'">data blogging</a>, <a rel="tag" href="/tags/inverted web" title="Posts tagged 'inverted web'">inverted web</a></p>
+<p>I've been spending some time thinking about
+<a href="http://blog.jonudell.net/2007/05/22/hosted-lifebits/">a couple</a> of
+<a href="http://blog.jonudell.net/2007/08/22/hosted-lifebits-scenarios/">intriguing posts</a>
+by Jon Udell, in which he discusses a hypothetical "lifebits" service
+which would host his currently scattered "digital assets" and syndicate
+them out to various services.</p>
+
+<p>Jon's partly interested in the storage and persistence guarantees such a
+service could offer, but I find myself most intrigued by the way in which
+he inverts the current web model, applying the publish-and-subscribe
+pull-model of the blogging world to traditional upload/push environments
+like Flickr or MySpace, email, and even health records.</p>
+
+<p>The basic idea is that instead of creating your data in some online app,
+or uploading your data to some Web 2.0 service, you instead create it in
+your own space - blog it, if you like - and then syndicate it to the
+service you want to share it with. You retain control and authority over
+your content, you get to syndicate it to multiple services instead of
+having it tied to just one, and you still get the nice aggregation and
+wikipedia:"folksonomy" effects from the social networks you're part of.</p>
+
+<p>I think it's a fascinating idea.</p>
+
+<p>One way to think of this is as a kind of "data blogging", where we blog
+not ideas for consumption by human readers, but structured data of
+various kinds for consumption by upstream applications and services.
+Data blogs act as drivers of applications and transactions, rather than
+of conversations.</p>
+
+<p>The syndication piece is presumably pretty well covered via RSS and Atom.
+We really just need to define some standard data formats between the
+producers - that's us, remember! - and the consumers - which are the
+applications and services - and we've got most of the necessary components
+ready to go.</p>
+
+<p>Some of the specialised XML vocabularies out there are presumably useful
+on the data formats side. But perhaps the most interesting possibility is
+the new swag of <a href="http://microformats.org/">microformats</a> currently being
+put to use in adding structured data to web pages. If we can blog
+<a href="http://www.microformats.org/wiki/hcard">people and organisations</a>,
+<a href="http://www.microformats.org/wiki/hcalendar">events</a>,
+<a href="http://microformats.org/wiki/xfolk">bookmarks</a>,
+<a href="http://microformats.org/wiki/geo">map points</a>,
+<a href="http://microformats.org/wiki/rel-tag">tags</a>, and
+<a href="http://microformats.org/wiki/XFN">social networks</a>, we've got halfway
+decent coverage of a lot of the Web 2.0 landscape.</p>
+
+<p>Anyone else interested in inverting the web?</p>
+<div class="comments"><a href="/web/data_blogging#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+<a href="/web/" class="newer">Newer posts &raquo;</a>
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="personal_url_shortener_revisited" href="/web/personal_url_shortener_revisited" title="Permalink: The Personal URL Shortener, Revisited">The Personal URL Shortener, Revisited</a></h2>
+<p class="story_meta"><span class="story_date">Thu 28 Mar 2019</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/urls" title="Posts tagged 'urls'">urls</a>, <a rel="tag" href="/tags/personal_cloud" title="Posts tagged 'personal_cloud'">personal_cloud</a></p>
+<p>Back in 2013 I wrote <code>shrtn</code>, a super-simple
+<a href="http://www.openfusion.net/web/my_personal_url_shortener">Personal URL Shortener</a>
+that I've been using happily ever since. As I wrote back then:</p>
+
+<pre><code>[It's] a simple perl script that captures (or generates) a mapping
+between a code and a URL, records it in a simple text db, and then
+generates a static html file that uses HTML meta-redirects to point
+your browser towards the URL.
+</code></pre>
+
+<p>This has a few features I really like:</p>
+
+<ul>
+<li><p>It's a command line utility that is just a git clone away on any linux or mac box,
+so it's portable and private (no web interface that I have to authenticate to use).</p></li>
+<li><p>New <code>slug</code> => <code>url</code> mappings are automatically captured to git and can be pushed to
+multiple remote repos for backup e.g. github.com.</p></li>
+<li><p>It can handle custom slugs (so <a href="http://ofn.me/shrtn">ofn.me/shrtn</a>, for instance),
+or it can generate random slugs for you.</p></li>
+</ul>
+
+<p>The fact that it uses HTML meta-redirects lets you use any simple static web hosting
+you like - no dynamic content support (PHP, javascript etc.) is required.</p>
+
+<p>That said, there are a few drawbacks with the HTML-META-redirect approach:</p>
+
+<ul>
+<li><p>HTML META redirects work well with real browsers, but spiders and bots tend not to
+handle them. (This may be a feature, of course, depending on your point of view.)
+It would be nicer to use proper HTTP redirects instead, though.</p></li>
+<li><p>Static webspace is cheap, but it's not <em>free</em>, and it's not trivially simple to
+setup and configure. There are plenty of providers that will give you a small VPS
+for $5/month that will do just fine for this, but that's still $60/year, and there's
+still the work of actually configuring a webserver properly and copying the html
+pages up, etc.</p></li>
+<li><p>The web has moved on in the last 5 years, and there are now lots of interesting
+"cloud" options available that give us a lot of functionality for less, and are
+perhaps simpler to setup and maintain because they do more of the heavy-lifting for
+us. We can do better! :-)</p></li>
+</ul>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

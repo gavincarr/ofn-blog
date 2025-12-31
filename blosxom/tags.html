@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="tags" href="/blosxom/tags" title="Permalink: Blosxom Tags">Blosxom Tags</a></h2>
+<p class="story_meta"><span class="story_date">Thu 08 Nov 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a></p>
+<p>I've been using tags here right from the beginning, because they
+provide a much more powerful and flexible way of categorising
+content than do simpler more static categories. This seems to be
+pretty much the consensus in the blogosphere now.</p>
+
+<p>I started off using <a href="http://noone.org/blog">xtaran's</a>
+<a href="http://noone.org/blosxom/tagging">tagging</a> plugin. The one thing I
+didn't like about <code>tagging</code> was that it has a fairly brute-force
+approach to doing tag filtering - it basically just iterates over the
+set of candidate files and opens up and checks them all, every time.</p>
+
+<p>So I started messing around with adding some kind of tag cache to
+<code>tagging</code>, so that the set of tags on a post could be captured
+when a post was created or updated, and thereafter tag filtering
+could be done by just referencing the tag cache. That means that
+if you've got 100 posts, your tag query only needs to read one file -
+the tag cache - instead of all 100 posts.</p>
+
+<p>En route I realised I really wanted a more modular approach to
+tagging than the <code>tagging</code> plugin uses as well. For instance, I'm
+experimenting with various kinds of
+<a href="/tags/data%20blogging">data blogging</a>, like using dedicated
+special-purpose blogs for recording bookmarks or books or photos.
+And for some of these blogs I wanted to be able to do basic tagging
+and querying, but didn't need fancier interface stuff like
+tagclouds.</p>
+
+<p>So I've ended up creating a small set of blosxom plugins that
+provide most of the functionality of <code>tagging</code> using a tag cache.
+The plugins are:</p>
+
+<ul>
+<li><p><code>tags</code> - provides base tag functionality, including checking
+for new and updated stories, maintaining the tag cache, and
+providing tag-based filtering. Requires my <code>metamail</code> plugin.</p></li>
+<li><p><code>storytags</code> - provides a story level $storytags::taglist
+variable containing a formatted list of tags, suitable for
+inclusion in a story template. Requires <code>tags</code>.</p></li>
+<li><p><code>tagcloud</code> - provides a $tagcloud::cloud variable containing
+a formatted wikipedia:"tagcloud" of tags and counts, suitable
+for inclusion in a template somewhere. Requires a hashref of
+tags and counts, which <code>tags</code> provides, but should be able to
+work with other plugins.</p></li>
+</ul>
+
+<p>Note that these plugins are typically less featureful than the
+<code>tagging</code> plugin, and that <code>tagging</code> includes functionality
+(related tag functionality, in particular) not provided by any
+of these plugins. So <code>tagging</code> is still probably a good choice
+for many people. Nice to have choice, though, ain't it?</p>
+
+<p>All plugins are available in
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

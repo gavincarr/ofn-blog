@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/nginx/index.atom"/>
+  <updated>2019-02-13T09:32:33Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/nginx/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Symlink redirects in nginx]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/symlink_redirects_in_nginx"/>
+    <id>tag:openfusion.net,2019:/sysadmin/symlink_redirects_in_nginx</id>
+    <published>2019-02-13T00:00:00Z</published>
+    <updated>2019-02-13T09:32:33Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Solved an interesting problem this week using <a href="https://www.nginx.com/">nginx</a>.</p>
+
+<p>We have an internal nginx webserver for distributing datasets with
+dated filenames, like <code>foobar-20190213.tar.gz</code>. We also create a symlink
+called <code>foobar-latest.tar.gz</code>, that is updated to point to the latest
+dataset each time a new version is released. This allows users to just
+use a fixed url to grab the latest release, rather than having to scrape
+the page to figure out which version is the latest.</p>
+
+<p>Which generally works well. However, one wrinkle is that when you download
+via the symlink you end up with a file named with the symlink filename
+(<code>foobar-latest.tar.gz</code>), rather than a dated one. For some use cases this
+is fine, but for others you actually want to know what version of the dataset
+you are using.</p>
+
+<p>What would be ideal would be a way to tell nginx to handle symlinks differently
+from other files. Specifically, if the requested file is a symlink, look up the
+file the symlink points to and issue a redirect to request that file. So you'd
+request <code>foobar-latest.tar.gz</code>, but you'd then be redirected to
+<code>foobar-20190213.tar.gz</code> instead. This gets you the best of both worlds - a
+fixed url to request, but a dated filename delivered. (If you don't need dated
+filenames, of course, you just save to a fixed name of your choice.)</p>
+
+<p>Nginx doesn't support this functionality directly, but it turns out it's pretty
+easy to configure - at least as long as your symlinks are strictly local (i.e.
+your target and your symlink both live in the same directory), and as long as you
+have the nginx embedded perl module included in your nginx install (the one from
+RHEL/CentOS EPEL does, for instance.)</p>
+
+<p>Here's how:</p>
+
+<p>1. Add a couple of helper directives in the <code>http</code> context (that's outside/as
+a sibling to your <code>server</code> section):</p>
+
+<pre><code># Setup a variable with the dirname of the current uri
+# cf. <a href="https://serverfault.com/questions/381545/how-to-extract-only-the-file-name-from-the-request-uri">https://serverfault.com/questions/381545/how-to-extract-only-the-file-name-from-the-request-uri</a>
+map $uri $uri_dirname {
+  ~^(?&lt;capture&gt;.*)/ $capture;
+}
+
+# Use the embedded perl module to return (relative) symlink target filenames
+# cf. <a href="https://serverfault.com/questions/305228/nginx-serve-the-latest-download">https://serverfault.com/questions/305228/nginx-serve-the-latest-download</a>
+perl_set $symlink_target_rel '
+  sub {
+    my $r = shift;
+    my $filename = $r-&gt;filename;
+    return "" if ! -l $filename;
+    my $target = readlink($filename);
+    $target =~ s!^.*/!!;    # strip path (if any)
+    return $target;
+  }
+';
+</code></pre>
+
+<p>2. In a <code>location</code> section (or similar), just add a test on <code>$symlink_target_rel</code>
+and issue a redirect using the variables we defined previously:</p>
+
+<pre><code>location / {
+  autoindex on;
+
+  # Symlink redirects FTW!
+  if ($symlink_target_rel != "") {
+    # Note this assumes that your symlink and target are in the same directory
+    return 301 <a href="https://www.example.com">https://www.example.com</a>$uri_dirname/$symlink_target_rel;
+  }
+}
+</code></pre>
+
+<p>Now when you make a request to a symlinked resource you get redirected instead to
+the target, but everything else is handled using the standard nginx pathways.</p>
+
+<pre><code>$ curl -i -X HEAD <a href="https://www.example.com/foobar/foobar-latest.tar.gz">https://www.example.com/foobar/foobar-latest.tar.gz</a>
+HTTP/1.1 301 Moved Permanently
+Server: nginx/1.12.2
+Date: Wed, 13 Feb 2019 05:23:11 GMT
+Location: <a href="https://www.example.com/foobar/foobar-20190213.tar.gz">https://www.example.com/foobar/foobar-20190213.tar.gz</a>
+</code></pre>
+]]></content>
+  </entry>
+</feed>

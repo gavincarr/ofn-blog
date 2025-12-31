@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="hcard" href="/blosxom/hcard" title="Permalink: Blosxom hcard plugin">Blosxom hcard plugin</a></h2>
+<p class="story_meta"><span class="story_date">Mon 03 Dec 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a>, <a rel="tag" href="/tags/microformats" title="Posts tagged 'microformats'">microformats</a></p>
+<p>Building on my initial set of <a href="/blosxom/microformat_plugins">blosxom microformat plugins</a>,
+the <code>hcard</code> plugin provides a global <a href="http://microformats.org/wiki/hcard">hcard</a>
+variable for inclusion in your blosxom templates.</p>
+
+<p>To use it, you simply define the set of hcard data to use in an 'hcard.yml'
+file in your blosxom data directory, and then include <code>$hcard::hcard</code>
+somewhere in your blosxom flavours/template. An example hcard.yml for me
+might be:</p>
+
+<pre><code>Name: Gavin Carr
+Organisation: Open Fusion
+Role: Chief Geek
+Email: gavin@openfusion.com.au
+URL: <a href="http://www.openfusion.net/">http://www.openfusion.net/</a>
+Suburb: Wahroonga
+State: NSW
+Postcode: 2076
+Country: Australia
+Latitude: -33.717718
+Longitude: 151.117158
+HCard-Class: nodisplay
+HCard-Style: div-span
+</code></pre>
+
+<p>I'm using <code>hcard</code> here, so if you have microformat support in your browser
+(e.g. via the <a href="https://addons.mozilla.org/en-US/firefox/addon/4106">Operator</a>
+plugin, if using firefox) you should be able to see my hcard on this page.</p>
+
+<p>As usual, available in the
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+<div class="comments"><a href="/blosxom/hcard#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="microformat_plugins" href="/blosxom/microformat_plugins" title="Permalink: Blosxom Microformat Plugins">Blosxom Microformat Plugins</a></h2>
+<p class="story_meta"><span class="story_date">Sat 01 Dec 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a>, <a rel="tag" href="/tags/microformats" title="Posts tagged 'microformats'">microformats</a></p>
+<p>I've been messing around recently with some ideas on adding some
+initial <a href="http://microformats.org/">microformats</a> support to blosxom.</p>
+
+<p>Microformats are fragments of html marked up with some standardised
+html class names, providing a minimalist method of adding simple
+structured data to html pages, primarily for machine parsing (try
+out the firefox <a href="https://addons.mozilla.org/en-US/firefox/addon/4106">Operator</a>
+plugin to see microformats in action). Some examples of currently
+defined microformats are contact details
+(<a href="http://microformats.org/wiki/hcard">hcard</a>), events
+(<a href="http://microformats.org/wiki/hcalendar">hcalendar</a>), links or bookmarks
+(<a href="http://microformats.org/wiki/xfolk">xfolk</a>), geolocation
+(<a href="http://microformats.org/wiki/geo">geo</a>), etc. See the main
+<a href="http://microformats.org/">microformats</a> website for more.</p>
+
+<p>With blosxom, one simple approach is to allow microformat attributes
+to be defined within story metadata, and either autoappend the
+microformat to the story itself, or simply define the microformat in
+a variable for explicit inclusion in the story. So for example, if
+you wanted to geocode a particular story, you could just add:</p>
+
+<pre><code>Latitude: -33.717770
+Longitude: 151.115886
+</code></pre>
+
+<p>or</p>
+
+<pre><code>meta-latitude: -33.717770
+meta-longitude: 151.115886
+</code></pre>
+
+<p>to your story headers (depending on which metadata plugin you're
+using).</p>
+
+<p>This is the initial approach I've taken, allowing you to attach
+microformats to stories with a minimum of fuss. So far, the
+following blosxom microformat plugins are available:</p>
+
+<ul>
+<li><code>uf_adr_meta</code> - <em>adr</em> support</li>
+<li><code>uf_geo_meta</code> - <em>geo</em> support</li>
+<li><code>uf_hcalendar_meta</code> - <em>hcalendar</em> support</li>
+<li><code>uf_hcard_meta</code> - <em>hcard</em> support</li>
+<li><code>uf_xfolk_meta</code> - <em>xfolk</em> support</li>
+</ul>
+
+<p>Note that these are <strong>beta</strong> quality, and may well contain bugs.
+Feedback especially welcome from microformat gurus. There's also
+a lot of other ways we might like to handle or integrate
+microformats - this is just a useful first step.</p>
+
+<p>All plugins are available in
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+<div class="comments"><a href="/blosxom/microformat_plugins#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="tags" href="/blosxom/tags" title="Permalink: Blosxom Tags">Blosxom Tags</a></h2>
+<p class="story_meta"><span class="story_date">Thu 08 Nov 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a></p>
+<p>I've been using tags here right from the beginning, because they
+provide a much more powerful and flexible way of categorising
+content than do simpler more static categories. This seems to be
+pretty much the consensus in the blogosphere now.</p>
+
+<p>I started off using <a href="http://noone.org/blog">xtaran's</a>
+<a href="http://noone.org/blosxom/tagging">tagging</a> plugin. The one thing I
+didn't like about <code>tagging</code> was that it has a fairly brute-force
+approach to doing tag filtering - it basically just iterates over the
+set of candidate files and opens up and checks them all, every time.</p>
+
+<p>So I started messing around with adding some kind of tag cache to
+<code>tagging</code>, so that the set of tags on a post could be captured
+when a post was created or updated, and thereafter tag filtering
+could be done by just referencing the tag cache. That means that
+if you've got 100 posts, your tag query only needs to read one file -
+the tag cache - instead of all 100 posts.</p>
+
+<p>En route I realised I really wanted a more modular approach to
+tagging than the <code>tagging</code> plugin uses as well. For instance, I'm
+experimenting with various kinds of
+<a href="/tags/data%20blogging">data blogging</a>, like using dedicated
+special-purpose blogs for recording bookmarks or books or photos.
+And for some of these blogs I wanted to be able to do basic tagging
+and querying, but didn't need fancier interface stuff like
+tagclouds.</p>
+
+<p>So I've ended up creating a small set of blosxom plugins that
+provide most of the functionality of <code>tagging</code> using a tag cache.
+The plugins are:</p>
+
+<ul>
+<li><p><code>tags</code> - provides base tag functionality, including checking
+for new and updated stories, maintaining the tag cache, and
+providing tag-based filtering. Requires my <code>metamail</code> plugin.</p></li>
+<li><p><code>storytags</code> - provides a story level $storytags::taglist
+variable containing a formatted list of tags, suitable for
+inclusion in a story template. Requires <code>tags</code>.</p></li>
+<li><p><code>tagcloud</code> - provides a $tagcloud::cloud variable containing
+a formatted wikipedia:"tagcloud" of tags and counts, suitable
+for inclusion in a template somewhere. Requires a hashref of
+tags and counts, which <code>tags</code> provides, but should be able to
+work with other plugins.</p></li>
+</ul>
+
+<p>Note that these plugins are typically less featureful than the
+<code>tagging</code> plugin, and that <code>tagging</code> includes functionality
+(related tag functionality, in particular) not provided by any
+of these plugins. So <code>tagging</code> is still probably a good choice
+for many people. Nice to have choice, though, ain't it?</p>
+
+<p>All plugins are available in
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+<div class="comments"><a href="/blosxom/tags#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="entries_timestamp" href="/blosxom/entries_timestamp" title="Permalink: 'entries_timestamp' blosxom plugin">'entries_timestamp' blosxom plugin</a></h2>
+<p class="story_meta"><span class="story_date">Tue 30 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a></p>
+<p>I've tried all three of the current blosxom 'entries' plugins on my
+blog in the last few months: <code>entries_cache_meta</code>, <code>entries_cache</code>, and the
+original <code>entries_index</code>.</p>
+
+<p><code>entries_cache_meta</code> is pretty nice, but it doesn't work in static mode,
+and its method of capturing the modification date as metadata didn't quite
+work how I wanted. I had similar problems with the <code>entries_cache</code> metadata
+features, and its caching and reindexing didn't seem to work reliably for me.
+<code>entries_index</code> is the simplest of the three, and offers no caching features,
+but it's pretty dense code, and didn't offer the killer feature I was after:
+the ability to easily update and maintain the publication timestamps it was
+indexing.</p>
+
+<p>Thus <code>entries_timestamp</code> is born.</p>
+
+<p><code>entries_timestamp</code> is based on Rael's <code>entries_index</code>, and like it offers
+no caching facilites (at least currently). Its main point of difference
+from <code>entries_index</code> is that it maintains <strong>two</strong> sets of creation
+timestamps for each post - a machine-friendly one (a <code>gmtime</code> timestamp)
+and a human-friendly one (a timestamp string).</p>
+
+<p>In normal use blosoxm just uses the machine timestamps and works just like
+<code>entries_index</code>, just using the timestamps to order posts for presentation.
+<code>entries_timestamp</code> also allows modification of the human timestamps,
+however, so that if you want to tweak the publish date you just modify
+the timestamp string in the <code>entries_timestamp.index</code> metadata file, and
+then tell blosxom to update its machine-timestamps from the human- ones by
+passing a <code>reindex=&lt;$entries_timestamp::reindex_password&gt;</code> argument to
+blosxom i.e.</p>
+
+<pre><code><a href="http://www.domain.com/blosxom.cgi?reindex=mypassword">http://www.domain.com/blosxom.cgi?reindex=mypassword</a>
+</code></pre>
+
+<p>It also supports migration from an <code>entries_index</code> index file, explicit
+symlink support (so you don't have to update timestamps to symlinked
+posts explicitly), and has been mostly rewritten to be (hopefully)
+easier to read and maintain.</p>
+
+<p>It's available in the
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+<div class="comments"><a href="/blosxom/entries_timestamp#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="mason_blocks" href="/blosxom/mason_blocks" title="Permalink: 'mason_blocks' blosxom plugin">'mason_blocks' blosxom plugin</a></h2>
+<p class="story_meta"><span class="story_date">Mon 10 Sep 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a></p>
+<p>I've just released my first <a href="http://blosxom.sourceforge.net/">blosxom</a>
+plugin into the wild. 'mason_blocks' is a blosxom plugin implementing
+simple conditional and comment blocks using
+<a href="http://www.masonhq.com">HTML::Mason</a>-style syntax, for use in
+blosxom flavour and template files.</p>
+
+<p>Examples:</p>
+
+<pre><code># Mason-style conditionals
+% if ($pagetype::pagetype ne 'story') {
+&lt;a href="$permalink::story#comments"&gt;Comments ($feedback::count)&lt;/a&gt;
+% } else {
+&lt;a href="$permalink::story#leave_comment"&gt;Leave a comment&lt;/a&gt;
+% }
+
+# Mason-style comments
+%# Only show a comments section if there are comments
+% if ($feedback::count &gt; 0) {
+$feedback::comments
+% }
+
+# Mason-style block comments
+</code></pre>
+
+<p>I wrote it when I couldn't get the interpolate_fancy plugin to work properly
+with nested tags, and because I wanted proper perl conditions and if-else
+support. mason_blocks provides all the conditional functionality of
+interpolate_fancy, but not other stuff like 'actions'.</p>
+
+<p>mason_blocks is available from the
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom plugins CVS repository</a>.</p>
+<div class="comments"><a href="/blosxom/mason_blocks#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

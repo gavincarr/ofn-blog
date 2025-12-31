@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/bookmarks/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/bookmarks/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[JAWS Music Service]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/general/jaws_music"/>
+    <id>tag:openfusion.net,2008:/general/jaws_music</id>
+    <published>2008-01-23T00:00:00Z</published>
+    <updated>2008-01-23T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Very cool. Was just looking for a way of finding cover art for my
+ripped music collection, and came across this site:</p>
+
+<ul>
+<li><a href="http://jaws.jiboneus.com/music/"><a href="http://jaws.jiboneus.com/music/">http://jaws.jiboneus.com/music/</a></a></li>
+</ul>
+
+<p>This is part of the Jiboneus Amazon Web Services project, and lets
+you search for cover art and album details on Amazon via their web
+services interface. More kudos to Amazon for providing an open
+ecosystem for this kind of stuff to grow.</p>
+]]></content>
+  </entry>
+</feed>

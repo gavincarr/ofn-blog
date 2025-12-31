@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="cronologue" href="/sysadmin/cronologue" title="Permalink: Cronologue">Cronologue</a></h2>
+<p class="story_meta"><span class="story_date">Sat 04 Dec 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/cronologue" title="Posts tagged 'cronologue'">cronologue</a>, <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a></p>
+<p>Came across <a href="https://github.com/vvuksan/cronologger">cronologger</a>
+(<a href="http://vuksan.com/blog/2010/07/06/store-your-cron-output-with-cronologger/">blog post</a>)
+recently (via <a href="http://www.unixdaemon.net/tools/adventures-in-cronologger.html">Dean Wilson</a>),
+which is a simple wrapper script you use around your <code>cron(8)</code> jobs, which
+captures any stdout and stderr output and logs it to a couchdb database,
+instead of the traditional behaviour of sending it to you as email.</p>
+
+<p>It's a nice idea, particularly for jobs with important output where it
+would be nice to able to look back in time more easily than by trawling
+through a noisy inbox, or for sites with lots of cron jobs where the sheer
+volume is difficult to handle usefully as email.</p>
+
+<p>Cronologger comes with a simple web interface for displaying your cron jobs,
+but so far it's pretty rudimentary. I quickly realised that this was another
+place (cf. <a href="/blosxom/blosxom4nagios">blosxom4nagios</a>) where
+<a href="http://blosxom.sourceforge.net/">blosxom</a> could be used to provide a pretty
+useful gui with very little work.</p>
+
+<p>Thus: <a href="https://github.com/gavincarr/cronologue">cronologue</a>.</p>
+
+<p><code>cronologue(1)</code> is the wrapper, written in perl, which logs job records and
+and stdout/stderr output via standard HTTP PUTs back to a designated apache
+server, as flat text files. Parameters can be used to control whether job
+records are always created, or only when there is output produced. There's
+also a --passthru mode in which stdout and stderr streams are still output,
+allowing both email and cronologue output to be produced.</p>
+
+<p>On the server side a custom blosxom install is used to display the job records,
+which can be filtered by hostname or by date. There's also an RSS feed available.</p>
+
+<p>Obligatory screenshot:</p>
+
+<p><img src="/images/cronologue.png" width="600" height="564" alt="Cronologue GUI"></p>
+
+<p><strong>Update:</strong> I should add that RPMs for CentOS5 (but which will probably work on
+most RPM-based distros) are available from
+<a href="/linux/openfusion_rpm_repository">my yum repository</a>.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

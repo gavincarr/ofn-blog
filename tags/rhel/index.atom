@@ -1,0 +1,971 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/rhel/index.atom"/>
+  <updated>2015-10-07T01:10:48Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/rhel/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[ThinkPad X250 on CentOS 7]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/x250_centos"/>
+    <id>tag:openfusion.net,2015:/linux/x250_centos</id>
+    <published>2015-10-06T00:00:00Z</published>
+    <updated>2015-10-07T01:10:48Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Wow, almost a year since the last post. Definitely time to reboot the blog.</p>
+
+<p>Got to replace my aging ThinkPad X201 with a lovely shiny new
+<a href="http://shop.lenovo.com/us/en/laptops/thinkpad/x-series/x250/">ThinkPad X250</a>
+over the weekend. Specs are:</p>
+
+<ul>
+<li>CPU: Intel(R) Core(TM) i5-5300U CPU @ 2.30GHz</li>
+<li>RAM: 16GB PC3-12800 DDR3L SDRAM 1600MHz SODIMM</li>
+<li>Disk: 256GB SSD (swapped out for existing Samsung SSD)</li>
+<li>Display: 12.5" 1920x1080 IPS display, 400nit, non-touch</li>
+<li>Graphics: Intel Graphics 5500</li>
+<li>Wireless: Intel 7265 AC/B/G/N Dual Band Wireless and Bluetooth 4.0</li>
+<li>Batteries: 1 3-cell internal, 1 6-cell hot-swappable</li>
+</ul>
+
+<p>A very nice piece of kit!</p>
+
+<p>Just wanted to document what works and what doesn't (so far) on my standard OS,
+CentOS 7, with RH kernel 3.10.0-229.11.1. I had to install the following
+additional packages:</p>
+
+<ul>
+<li>iwl7265-firmware (for wireless support)</li>
+<li>acpid (for the media buttons)</li>
+</ul>
+
+<p>Working so far:</p>
+
+<ul>
+<li>media buttons (Fn + F1/mute, F2/softer, F3/louder - see below for configuration)</li>
+<li>wifi button (Fn + F8 - worked out of the box)</li>
+<li>keyboard backlight (Fn + space, out of the box)</li>
+<li>sleep/resume (out of the box)</li>
+<li>touchpad hard buttons (see below)</li>
+<li>touchpad soft buttons (out of the box)</li>
+</ul>
+
+<p>Not working / unconfigured so far:</p>
+
+<ul>
+<li>brightness buttons (Fn + F5/F6)</li>
+<li>fingerprint reader (supposedly works with <code>fprintd</code>)</li>
+</ul>
+
+<p>Not working / no ACPI codes:</p>
+
+<ul>
+<li>mute microphone button (Fn + F4)</li>
+<li>application buttons (Fn + F9-F12)</li>
+</ul>
+
+<p>Uncertain/not tested yet:</p>
+
+<ul>
+<li>switch video mode (Fn + F7)</li>
+</ul>
+
+<p>To get the touchpad working I needed to use the "evdev" driver rather than the
+"Synaptics" one - I added the following as <code>/etc/X11/xorg.conf.d/90-evdev.conf</code>:</p>
+
+<pre class="sh_xorg">
+Section "InputClass"
+  Identifier "Touchpad/TrackPoint"
+  MatchProduct "PS/2 Synaptics TouchPad"
+  MatchDriver "evdev"
+  Option "EmulateWheel" "1"
+  Option "EmulateWheelButton" "2"
+  Option "Emulate3Buttons" "0"
+  Option "XAxisMapping" "6 7"
+  Option "YAxisMapping" "4 5"
+EndSection
+</pre>
+
+<p>This gives me 3 working hard buttons above the touchpad, including middle-mouse-
+button for paste.</p>
+
+<p>To get fonts scaling properly I needed to add a monitor section as
+<code>/etc/X11/xorg.conf.d/50-monitor.conf</code>, specifically for the <code>DisplaySize</code>:</p>
+
+<pre class="sh_xorg">
+Section "Monitor"
+  Identifier    "Monitor0"
+  VendorName    "Lenovo ThinkPad"
+  ModelName     "X250"
+  DisplaySize   276 155
+  Option        "DPMS"
+EndSection
+</pre>
+
+<p>and also set the dpi properly in my <code>~/.Xdefaults</code>:</p>
+
+<pre class="sh_sh">
+*.dpi: 177
+</pre>
+
+<p>This fixes font size nicely in Firefox/Chrome and terminals for me.</p>
+
+<p>I also found my mouse movement was too slow, which I fixed with:</p>
+
+<pre class="sh_sh">
+xinput set-prop 11 "Device Accel Constant Deceleration" 0.7
+</pre>
+
+<p>(which I put in my old-school <code>~/.xsession</code> file).</p>
+
+<p>Finally, getting the media keys involved installing acpid and setting up
+the appropriate magic in 3 files in <code>/etc/acpid/events</code>:</p>
+
+<pre class="sh_sh">
+# /etc/acpi/events/volumedown
+event=button/volumedown
+action=/etc/acpi/actions/volume.sh down
+
+# /etc/acpi/events/volumeup
+event=button/volumeup
+action=/etc/acpi/actions/volume.sh up
+
+# /etc/acpi/events/volumemute
+event=button/mute
+action=/etc/acpi/actions/volume.sh mute
+</pre>
+
+<p>Those files capture the ACPI events and handle them via a custom script in
+<code>/etc/acpi/actions/volume.sh</code>, which uses <code>amixer</code> from <code>alsa-utils</code>. Volume
+control worked just fine, but muting was a real pain to get working correctly
+due to what seems like a bug in amixer - <code>amixer -c1 sset Master playback toggle</code>
+doesn't toggle correctly - it mutes fine, but then doesn't unmute all
+the channels it mutes!</p>
+
+<p>I worked around it by figuring out the specific channels that <code>sset Master</code>
+was muting, and then handling them individually, but it's definitely not as clean:</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+#
+# /etc/acpi/actions/volume.sh (must be executable)
+#
+
+PATH=/usr/bin
+
+die() {
+  echo $*
+  exit 1
+}
+usage() {
+  die "usage: $(basename $0) up|down|mute"
+}
+
+test -n "$1" || usage
+
+ACTION=$1
+shift
+
+case $ACTION in
+  up)
+    amixer -q -c1 -M sset Master 5%+ unmute
+    ;;
+  down)
+    amixer -q -c1 -M sset Master 5%- unmute
+    ;;
+  mute)
+    # Ideally the next command should work, but it doesn't unmute correctly
+#   amixer -q -c1 sset Master playback toggle
+
+    # Manual version for ThinkPad X250 channels
+    # If adapting for another machine, 'amixer -C$DEV contents' is your friend (NOT 'scontents'!)
+    SOUND_IS_OFF=$(amixer -c1 cget iface=MIXER,name='Master Playback Switch' | grep 'values=off')
+    if [ -n "$SOUND_IS_OFF" ]; then
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    on
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' on
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   on
+    else
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    off
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' off
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   off
+    fi
+    ;;
+  *)
+    usage
+    ;;
+esac
+</pre>
+
+<p>So in short, really pleased with the X250 so far - the screen is lovely, battery
+life seems great, I'm enjoying the keyboard, and most things have Just
+Worked or have been pretty easily configurable with CentOS. Happy camper!</p>
+
+<p>References:</p>
+
+<ul>
+<li><a href="https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250">https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250</a></li>
+<li><a href="http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/">http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/</a></li>
+<li><a href="http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250">http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250</a></li>
+<li><a href="https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/">https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/</a></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Fujitsu ScanSnap 1300i on RHEL/CentOS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/scansnap_1300i"/>
+    <id>tag:openfusion.net,2014:/linux/scansnap_1300i</id>
+    <published>2014-09-21T00:00:00Z</published>
+    <updated>2014-09-21T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Just picked up a shiny new Fujitsu ScanSnap 1300i ADF scanner to get
+more serious about less paper.</p>
+
+<p><img src="/public/images/scansnap_1300i.jpg" alt="Fujitsu ScanSnap 1300i" id="fujitsuscansnap1300i"></p>
+
+<p>I chose the 1300i on the basis of the nice small form factor, and that SANE
+<a href="http://www.sane-project.org/cgi-bin/driver.pl?manu=fujitsu&amp;model=scansnap&amp;bus=any&amp;v=&amp;p">reports</a>
+it having 'good' support with current SANE backends. I'd also been able
+to find success stories of other linux users getting the similar S1300
+working okay:</p>
+
+<ul>
+<li><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux"><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux">http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux</a></a></li>
+<li><a href="http://polyoperable.cmready.com/?p=206"><a href="http://polyoperable.cmready.com/?p=206">http://polyoperable.cmready.com/?p=206</a></a></li>
+<li><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu"><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu">https://klein2.de/39-fujitsuscansnaps1300ubuntu</a></a></li>
+</ul>
+
+<p>Here's my experience getting the S1300i up and running on CentOS 6.</p>
+
+<p>I had the following packages already installed on my CentOS 6
+workstation, so I didn't need to install any new software:</p>
+
+<ul>
+<li>sane-backends</li>
+<li>sane-backends-libs</li>
+<li>sane-frontends</li>
+<li>xsane</li>
+<li>gscan2pdf (from rpmforge)</li>
+<li>gocr (from rpmforge)</li>
+<li>tesseract (from <a href="http://ofn.me/ofrepo">my repo</a>)</li>
+</ul>
+
+<p>I plugged the S1300i in (via the dual USB cables instead of the power
+supply - nice!), turned it on (by opening the top cover) and then ran
+<code>sudo sane-find-scanner</code>. All good:</p>
+
+<pre class="sh_sh">
+found USB scanner (vendor=0x04c5 [FUJITSU], product=0x128d [ScanSnap S1300i]) at libusb:001:013
+# Your USB scanner was (probably) detected. It may or may not be supported by
+# SANE. Try scanimage -L and read the backend's manpage.
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - no scanner found.</p>
+
+<p>I downloaded the S1300 firmware Luuk had provided in his post and
+installed it into <code>/usr/share/sane/epjitsu</code>, and then updated
+<code>/etc/sane.d/epjitsu.conf</code> to reference it:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300_0C26.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - still no scanner found. Hmmm.</p>
+
+<p>Rebooted into windows, downloaded the Fujitsu ScanSnap Manager package
+and installed it. Grubbed around in C:/Windows and found the following 4
+firmware packages:</p>
+
+<ul>
+<li><a href="/public/files/300_0C00.nal">300_0C00.nal</a></li>
+<li><a href="/public/files/1100_0A00.nal">1100_0A00.nal</a></li>
+<li><a href="/public/files/1300_0C26.nal">1300_0C26.nal</a></li>
+<li><a href="/public/files/1300i_0D12.nal">1300i_0D12.nal</a></li>
+</ul>
+
+<p>Copied the firmware onto another box, and rebooted back into linux.
+Copied the 4 new firmware files into <code>/usr/share/sane/epjitsu</code> and
+updated <code>/etc/sane.d/epjitsu.conf</code> to try the 1300i firmware:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300i_0D12.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Close and re-open the S1300i (i.e. restart, just to be sure), and
+retried <code>sudo scanimage -L</code>. And lo, this time the scanner whirrs
+briefly and ... victory!</p>
+
+<pre class="sh_sh">
+$ sudo scanimage -L
+device 'epjitsu:libusb:001:014' is a FUJITSU ScanSnap S1300i scanner
+</pre>
+
+<p>I start <code>gscan2pdf</code> to try some scanning goodness. Eeerk: "No devices
+found". Hmmm. How about <code>sudo gscan2pdf</code>? Ahah, success - "FUJITSU
+ScanSnap S1300i" shows up in the Device dropdown.</p>
+
+<p>I exit, and google how to deal with the permissions problem. Looks like
+the usb device gets created by udev as root:root 0664, and I need 'rw'
+permissions for scanning:</p>
+
+<pre class="sh_sh">
+$ ls -l /dev/bus/usb/001/014
+crw-rw-r--. 1 root root 189, 13 Sep 20 20:50 /dev/bus/usb/001/014
+</pre>
+
+<p>The fix is to add a <code>scanner</code> group and local udev rule to use that
+group when creating the device path:</p>
+
+<pre class="sh_sh">
+# Add a scanner group (analagous to the existing lp, cdrom, tape, dialout groups)
+$ sudo groupadd -r scanner
+# Add myself to the scanner group
+$ sudo useradd -aG scanner gavin
+# Add a udev local rule for the S1300i
+$ sudo vim /etc/udev/rules.d/99-local.rules
+# Added:
+# Fujitsu ScanSnap S1300i
+ATTRS{idVendor}=="04c5", ATTRS{idProduct}=="128d", MODE="0664", GROUP="scanner", ENV{libsane_matched}="yes"
+</pre>
+
+<p>Then logout and log back in to pickup the change in groups, and close
+and re-open the S1300i. If all is well, I'm now in the scanner group and
+can control the scanner sans sudo:</p>
+
+<pre class="sh_sh">
+# Check I'm in the scanner group now
+$ id
+uid=900(gavin) gid=100(users) groups=100(users),10(wheel),487(scanner)
+# Check I can scanimage without sudo
+$ scanimage -L
+device 'epjitsu:libusb:001:016' is a FUJITSU ScanSnap S1300i scanner
+# Confirm the permissions on the udev path (adjusted to match the new libusb path)
+$ ls -l /dev/bus/usb/001/016
+crw-rw-r--. 1 root scanner 189, 15 Sep 20 21:30 /dev/bus/usb/001/016
+# Success!
+</pre>
+
+<p>Try <code>gscan2pdf</code> again, and this time it works fine without sudo!</p>
+
+<p>And so far gscan2pdf 1.2.5 seems to work pretty nicely. It handles both
+simplex and duplex scans, and both the cleanup phase (using <code>unpaper</code>)
+and the OCR phase (with either <code>gocr</code> or <code>tesseract</code>) work without
+problems. <code>tesseract</code> seems to perform markedly better than <code>gocr</code> so
+far, as seems pretty typical.</p>
+
+<p>So thus far I'm a pretty happy purchaser. On to a paperless
+searchable future!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Yum Error Performing Checksum]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/yum_error_performing_checksum"/>
+    <id>tag:openfusion.net,2012:/linux/yum_error_performing_checksum</id>
+    <published>2012-05-08T00:00:00Z</published>
+    <updated>2012-05-08T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Ok, this has bitten me enough times now that I'm going to blog it so I
+don't forget it again.</p>
+
+<p>Symptom: you're doing a yum update on a centos5 or rhel5 box, using rpms
+from a repository on a centos6 or rhel6 server (or anywhere else with
+a more modern <code>createrepo</code> available), and you get errors like this:</p>
+
+<pre><code><a href="http://example.com/repodata/filelists.sqlite.bz2:">http://example.com/repodata/filelists.sqlite.bz2:</a> [Errno -3] Error performing checksum
+<a href="http://example.com/repodata/primary.sqlite.bz2:">http://example.com/repodata/primary.sqlite.bz2:</a> [Errno -3] Error performing checksum
+</code></pre>
+
+<p>What this really means that yum is too stupid to calculate the sha256
+checksum correctly (and also too stupid to give you a sensible error
+message like "Sorry, primary.sqlite.bz2 is using a sha256 checksum,
+but I don't know how to calculate that").</p>
+
+<p>The fix is simple:</p>
+
+<pre><code>yum install python-hashlib
+</code></pre>
+
+<p>from either rpmforge or epel, which makes the necessary libraries
+available for yum to calculate the new checksums correctly. Sorted.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[AoE on RHEL/CentOS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/aoe_on_rhel_centos"/>
+    <id>tag:openfusion.net,2012:/linux/aoe_on_rhel_centos</id>
+    <published>2012-01-13T00:00:00Z</published>
+    <updated>2012-07-24T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p><strong>Updated 2012-07-24:</strong> packages updated to aoe-80 and aoetools-34,
+respectively.</p>
+
+<p><br></p>
+
+<p>I'm a big fan of <a href="http://www.coraid.com/">Coraid</a> and their relatively
+low-cost <a href="http://www.coraid.com/products/san_storage">storage units</a>.
+I've been using them for 5+ years now, and they've always been pretty
+well engineered, reliable, and performant.</p>
+
+<p>They talk <a href="http://en.wikipedia.org/wiki/ATA_over_Ethernet">ATA-over-Ethernet (AoE)</a>,
+which is a very simple non-routable protocol for transmitting ATA
+commands directly via Ethernet frames, without the overhead of higher
+level layers like IP and TCP. So they're a lighter protocol than
+something like iSCSI, and so theoretically higher performance.</p>
+
+<p>One issue with them on linux is that the in-kernel 'aoe' driver is
+typically pretty old. Coraid's
+<a href="http://support.coraid.com/support/linux/">latest aoe driver</a> is version
+78, for instance, while the RHEL6 kernel (2.6.32) comes with aoe v47,
+and the RHEL5 kernel (2.6.18) comes with aoe v22. So updating to the
+latest version is highly recommended, but also a bit of a pain, because
+if you do it manually it has to be recompiled for each new kernel
+update.</p>
+
+<p>The modern way to handle this is to use a
+<a href="http://elrepo.org/tiki/FAQ">kernel-ABI tracking kmod</a>, which gives you
+a driver that will work across multiple kernel updates for a given EL
+generation, without having to recompile each time.</p>
+
+<p>So I've created a kmod-aoe package that seems to work nicely here. It's
+downloadable below, or you can install it from my
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">yum repository</a>.
+The kmod depends on the 'aoetools' package, which supplies the command
+line utilities for managing your AoE devices.</p>
+
+<p>kmod-aoe (v80):</p>
+
+<ul>
+<li>SRPM: <a href="http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm"><a href="http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm">http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm</a></a></li>
+<li>CentOS5-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm</a></a></li>
+<li>CentOS6-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm</a></a></li>
+</ul>
+
+<p>aoetools (v34):</p>
+
+<ul>
+<li>SRPM: <a href="http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm"><a href="http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm">http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm</a></a></li>
+<li>CentOS5-i386 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm">http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm</a></a></li>
+<li>CentOS5-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm</a></a></li>
+<li>CentOS6-i386 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm">http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm</a></a></li>
+<li>CentOS6-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm</a></a></li>
+</ul>
+
+<p>There's an init script in the aoetools package that loads the kernel module,
+activates any configured LVM volume groups, and mounts any filesystems.
+All configuration is done via <code>/etc/sysconfig/aoe</code>.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[OpenLDAP Tips and Tricks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/openldap_tips_and_tricks"/>
+    <id>tag:openfusion.net,2011:/linux/openldap_tips_and_tricks</id>
+    <published>2011-10-28T00:00:00Z</published>
+    <updated>2011-11-14T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Having spent too much of this week debugging problems around migrating
+ldap servers from RHEL5 to RHEL6, here are some miscellaneous notes
+to self:</p>
+
+<ol>
+<li><p>The service is named <code>ldap</code> on RHEL5, and <code>slapd</code> on RHEL6 e.g.
+you do <code>service ldap start</code> on RHEL5, but <code>service slapd start</code>
+on RHEL6</p></li>
+<li><p>On RHEL6, you want all of the following packages installed on your clients:</p>
+
+<pre><code>yum install openldap-clients pam_ldap nss-pam-ldapd
+</code></pre></li>
+<li><p>This seems to be the magic incantation that works for me (with real SSL
+certificates, though):</p>
+
+<pre><code>authconfig --enableldap --enableldapauth \
+  --ldapserver ldap.example.com \
+  --ldapbasedn="dc=example,dc=com" \
+  --update
+</code></pre></li>
+<li><p>Be aware that there are <em>multiple</em> ldap configuration files involved now.
+All of the following end up with ldap config entries in them and need to
+be checked:</p>
+
+<ul>
+<li>/etc/openldap/ldap.conf</li>
+<li>/etc/pam_ldap.conf</li>
+<li>/etc/nslcd.conf</li>
+<li>/etc/sssd/sssd.conf</li>
+</ul>
+
+<p>Note too that <code>/etc/openldap/ldap.conf</code> uses uppercased directives (e.g. <code>URI</code>)
+that get lowercased in the other files (<code>URI</code> -> <code>uri</code>). Additionally, some
+directives are confusingly renamed as well - e.g. <code>TLA_CACERT</code> in
+<code>/etc/openldap/ldap.conf</code> becomes <code>tla_cacertfile</code> in most of the others.
+:-(</p></li>
+<li><p>If you want to do SSL or TLS, you should know that the default behaviour
+is for ldap clients to verify certificates, and give misleading bind errors
+if they can't validate them. This means:</p>
+
+<ul>
+<li><p>if you're using self-signed certificates, add <code>TLS_REQCERT allow</code> to
+<code>/etc/openldap/ldap.conf</code> on your clients, which means allow certificates
+the clients can't validate</p></li>
+<li><p>if you're using CA-signed certificates, and want to verify them, add
+your CA PEM certificate to a directory of your choice (e.g.
+<code>/etc/openldap/certs</code>, or <code>/etc/pki/tls/certs</code>, for instance), and point
+to it using <code>TLA_CACERT</code> in <code>/etc/openldap/ldap.conf</code>, and
+<code>tla_cacertfile</code> in <code>/etc/ldap.conf</code>.</p></li>
+</ul></li>
+<li><p>RHEL6 uses a new-fangled <code>/etc/openldap/slapd.d</code> directory for the old
+<code>/etc/openldap/slapd.conf</code> config data, and the
+<a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Guide</a>
+tells you to how to convert from one to the other. But if you simply
+rename the default <code>slapd.d</code> directory, slapd will use the old-style
+<code>slapd.conf</code> file quite happily, which is much easier to read/modify/debug,
+at least while you're getting things working.</p></li>
+<li><p>If you run into problems on the server, there are lots of helpful utilities
+included with the <code>openldap-servers</code> package. Check out the manpages for
+<code>slaptest(8)</code>, <code>slapcat(8)</code>, <code>slapacl(8)</code>, <code>slapadd(8)</code>, etc.</p></li>
+</ol>
+
+<p>Further reading:</p>
+
+<ul>
+<li><a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Planning Guide</a></li>
+<li><a href="http://people.redhat.com/alikins/ldap/ldap.html"><a href="http://people.redhat.com/alikins/ldap/ldap.html">http://people.redhat.com/alikins/ldap/ldap.html</a></a></li>
+<li><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate"><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate">http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate</a></a></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[rpm-find-changes]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/rpm_find_changes"/>
+    <id>tag:openfusion.net,2011:/linux/rpm_find_changes</id>
+    <published>2011-10-18T00:00:00Z</published>
+    <updated>2011-10-18T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>rpm-find-changes is a little script I wrote a while ago for rpm-based
+systems (RedHat, CentOS, Mandriva, etc.). It finds files in a filesystem
+tree that are not owned by any rpm package (orphans), or are modified
+from the version distributed with their rpm. In other words, any file
+that has been introduced or changed from it's distributed version.</p>
+
+<p>It's intended to help identify candidates for backup, or just for
+tracking interesting changes. I run it nightly on /etc on most of my
+machines, producing a list of files that I copy off the machine (using
+another tool, which I'll blog about later) and store in a git
+repository.</p>
+
+<p>I've also used it for tracking changes to critical configuration trees
+across multiple machines, to make sure everything is kept in sync, and
+to be able to track changes over time.</p>
+
+<p>Available on github:
+<a href="https://github.com/gavincarr/rpm-find-changes"><a href="https://github.com/gavincarr/rpm-find-changes">https://github.com/gavincarr/rpm-find-changes</a></a></p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Exploring Riak]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/exploring_riak"/>
+    <id>tag:openfusion.net,2010:/sysadmin/exploring_riak</id>
+    <published>2010-11-16T00:00:00Z</published>
+    <updated>2010-11-16T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Been playing with <a href="http://www.basho.com/Riak.html">Riak</a> recently, which is
+one of the modern dynamo-derived nosql databases (the other main ones being
+Cassandra and Voldemort). We're evaluating it for use as a really large
+<a href="http://code.google.com/p/brackup/">brackup</a> datastore, the primary attraction
+being the near linear scalability available by adding (relatively cheap) new
+nodes to the cluster, and decent availability options in the face of node
+failures.</p>
+
+<p>I've built riak packages for RHEL/CentOS 5, available at my
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">repository</a>,
+and added support for a riak 'target' to the
+<a href="http://search.cpan.org/dist/Brackup/">latest version (1.10)</a> of brackup
+(packages also available at my repo).</p>
+
+<p>The first thing to figure out is the maximum number of nodes you expect
+your riak cluster to get to. This you use to size the <code>ring_creation_size</code>
+setting, which is the number of partitions the hash space is divided into.
+It must be a power of 2 (64, 128, 256, etc.), and the reason it's important
+is that it cannot be easily changed after the cluster has been created.
+The rule of thumb is that for performance you want at least 10 partitions
+per node/machine, so the default <code>ring_creation_size</code> of 64 is really only
+useful up to about 6 nodes. 128 scales to 10-12, 256 to 20-25, etc. For more
+info see the <a href="https://wiki.basho.com/display/RIAK/Configuration+Files">Riak Wiki</a>.</p>
+
+<p>Here's the script I use for configuring a new node on CentOS. The main
+things to tweak here are the <code>ring_creation_size</code> you want (here I'm using
+512, for a biggish cluster), and the interface to use to get the default ip
+address (here <code>eth0</code>, or you could just hardcode 0.0.0.0 instead of <code>$ip</code>).</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+# Riak configuration script for CentOS/RHEL
+
+# Install riak (and IO::Interface, for next)
+yum -y install riak perl-IO-Interface
+
+# To set app.config:web_ip to use primary ip, do:
+perl -MIO::Interface::Simple -i \
+  -pe "BEGIN { \$ip = IO::Interface::Simple-&gt;new(q/eth0/)-&gt;address; }
+      s/127\.0\.0\.1/\$ip/" /etc/riak/app.config
+
+# To add a ring_creation_size clause to app.config, do:
+perl -i \
+  -pe 's/^((\s*)%% riak_web_ip)/$2%% ring_creation_size is the no. of partitions to divide the hash
+$2%% space into (default: 64).
+$2\{ring_creation_size, 512\},
+
+$1/' /etc/riak/app.config
+
+# To set riak vm_args:name to hostname do:
+perl -MSys::Hostname -i -pe 's/127\.0\.0\.1/hostname/e' /etc/riak/vm.args
+
+# display (bits of) config files for checking
+echo
+echo '********************'
+echo /etc/riak/app.config
+echo '********************'
+head -n30 /etc/riak/app.config
+echo
+echo '********************'
+echo /etc/riak/vm.args
+echo '********************'
+cat /etc/riak/vm.args
+</pre>
+
+<p>Save this to a file called e.g. <code>riak_configure</code>, and then to configure a couple
+of nodes you do the following (note that <code>NODE</code> is any old internal hostname you use
+to ssh to the host in question, but <code>FIRST_NODE</code> needs to use the actual <code>-name</code>
+parameter defined in <code>/etc/riak/vm.args</code> on your first node):</p>
+
+<pre class="sh_sh">
+# First node
+NODE=node1
+cat riak_configure | ssh $NODE sh
+ssh $NODE 'chkconfig riak on; service riak start'
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+
+# All nodes after the first
+FIRST_NODE=riak@node1.example.com
+NODE=node2
+cat riak_configure | ssh $NODE sh
+ssh $NODE "chkconfig riak on; service riak start &amp;&amp; riak-admin join $FIRST_NODE"
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+</pre>
+
+<p>That's it. You should now have a working riak cluster accessible on port 8098 on your
+cluster nodes.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Dell OMSA]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dell_omsa"/>
+    <id>tag:openfusion.net,2010:/linux/dell_omsa</id>
+    <published>2010-03-22T00:00:00Z</published>
+    <updated>2010-03-22T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Following on from my <a href="/linux/ipmi_on_centos">IPMI explorations</a>, here's the next
+chapter in my getting-down-and-dirty-with-dell-hardware-on-linux adventures.
+This time I'm setting up Dell's
+<a href="http://linux.dell.com/wiki/index.php/Repository/OMSA">OpenManage Server Administrator</a>
+software, primarily in order to explore being able to configure bios settings
+from within the OS. As before, I'm running CentOS 5, but OMSA supports any of
+RHEL4, RHEL5, SLES9, and SLES10, and various versions of Fedora Core and
+OpenSUSE.</p>
+
+<p>Here's what I did to get up and running:</p>
+
+<pre class="sh_sh">
+# Configure the Dell OMSA repository
+wget -O bootstrap.sh <a href="http://linux.dell.com/repo/hardware/latest/bootstrap.cgi">http://linux.dell.com/repo/hardware/latest/bootstrap.cgi</a>
+# Review the script to make sure you trust it, and then run it
+sh bootstrap.sh
+# OR, for CentOS5/RHEL5 x86_64 you can just install the following:
+rpm -Uvh <a href="http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/">http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/</a>\
+dell-omsa-repository-2-5.noarch.rpm
+
+# Install base version of OMSA, without gui (install srvadmin-all for more)
+yum install srvadmin-base
+
+# One of daemons requires /usr/bin/lockfile, so make sure you've got procmail installed
+yum install procmail
+
+# If you're running an x86_64 OS, there are a couple of additional 32-bit
+#   libraries you need that aren't dependencies in the RPMs
+yum install compat-libstdc++-33-3.2.3-61.i386 pam.i386
+
+# Start OMSA daemons
+for i in instsvcdrv dataeng dsm_om_shrsvc; do service $i start; done
+
+# Finally, you can update your path by doing logout/login, or just run:
+. /etc/profile.d/srvadmin-path.sh
+</pre>
+
+<p>Now to check whether you're actually functional you can try a few of the
+following (as root):</p>
+
+<pre class="sh_sh">
+omconfig about
+omreport about
+omreport system -?
+omreport chassis -?
+</pre>
+
+<p><code>omreport</code> is the OMSA CLI reporting/query tool, and <code>omconfig</code> is the
+equivalent update tool. The main documentation for the current version of
+OMSA is <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/index.htm">here</a>.
+I found the <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/CLI/pdf/OMSACLIUG.zip">CLI User's Guide</a>
+the most useful.</p>
+
+<p>Here's a sampler of interesting things to try:</p>
+
+<pre class="sh_sh">
+# Report system overview
+omreport chassis
+
+# Report system summary info (OS, CPUs, memory, PCIe slots, DRAC cards, NICs)
+omreport system summary
+
+# Report bios settings
+omreport chassis biossetup
+
+# Fan info
+omreport chassis fans
+
+# Temperature info
+omreport chassis temps
+
+# CPU info
+omreport chassis processors
+
+# Memory and memory slot info
+omreport chassis memory
+
+# Power supply info
+omreport chassis pwrsupplies
+
+# Detailed PCIe slot info
+omreport chassis slots
+
+# DRAC card info
+omreport chassis remoteaccess
+</pre>
+
+<p><code>omconfig</code> allows setting object attributes using a <code>key=value</code> syntax, which
+can get reasonably complex. See the CLI User's Guide above for details, but
+here are some examples of messing with various bios settings:</p>
+
+<pre class="sh_sh">
+# See available attributes and settings
+omconfig chassis biossetup -?
+
+# Turn the AC Power Recovery setting to On
+omconfig chassis biossetup attribute=acpwrrecovery setting=on
+
+# Change the serial communications setting (on with serial redirection via)
+omconfig chassis biossetup attribute=serialcom setting=com1
+omconfig chassis biossetup attribute=serialcom setting=com2
+
+# Change the external serial connector
+omconfig chassis biossetup attribute=extserial setting=com1
+omconfig chassis biossetup attribute=extserial setting=rad
+
+# Change the Console Redirect After Boot (crab) setting
+omconfig chassis biossetup attribute=crab setting=enabled
+omconfig chassis biossetup attribute=crab setting=disabled
+
+# Change NIC settings (turn on PXE on NIC1)
+omconfig chassis biossetup attribute=nic1 setting=enabledwithpxe
+</pre>
+
+<p>Finally, there are some interesting formatting options available to both
+omreport, for use in scripting e.g.</p>
+
+<pre class="sh_sh">
+# Custom delimiter format (default semicolon)
+omreport chassis -fmt cdv
+
+# XML format
+omreport chassis -fmt xml
+
+# To change the default cdv delimiter
+omconfig preferences cdvformat -?
+omconfig preferences cdvformat delimiter=pipe
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[IPMI on CentOS/RHEL]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/ipmi_on_centos"/>
+    <id>tag:openfusion.net,2010:/linux/ipmi_on_centos</id>
+    <published>2010-03-11T00:00:00Z</published>
+    <updated>2010-03-11T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Spent a few days deep in the bowels of a couple of datacentres last week,
+and realised I didn't know enough about Dell's DRAC base management
+controllers to use them properly. In particular, I didn't know how to
+mess with the drac settings from within the OS. So spent some of today
+researching that.</p>
+
+<p>Turns out there are a couple of routes to do this. You can use the Dell
+native tools (e.g. <code>racadm</code>) included in Dell's
+<a href="http://linux.dell.com/monitoring.shtml">OMSA product</a>, or you can use
+vendor-neutral <a href="http://en.wikipedia.org/wiki/Intelligent_Platform_Management_Interface">IPMI</a>,
+which is well-supported by Dell DRACs. I went with the latter as it's
+more cross-platform, and the tools come native with CentOS, instead of
+having to setup Dell's OMSA repositories. The Dell-native tools may give
+you more functionality, but for what I wanted to do IPMI seems to work
+just fine.</p>
+
+<p>So installation is just:</p>
+
+<pre class="sh_sh">
+yum install OpenIPMI OpenIPMI-tools
+chkconfig ipmi on
+service ipmi start
+</pre>
+
+<p>and then from the local machine you can use <code>ipmitool</code> to access and
+manipulate all kinds of useful stuff:</p>
+
+<pre class="sh_sh">
+# IPMI commands
+ipmitool help
+man ipmitool
+
+# To check firmware version
+ipmitool mc info
+# To reset the management controller
+ipmitool mc reset [ warm | cold ]
+
+# Show field-replaceable-unit details
+ipmitool fru print
+
+# Show sensor output
+ipmitool sdr list
+ipmitool sdr type list
+ipmitool sdr type Temperature
+ipmitool sdr type Fan
+ipmitool sdr type 'Power Supply'
+
+# Chassis commands
+ipmitool chassis status
+ipmitool chassis identify [&lt;interval&gt;]   # turn on front panel identify light (default 15s)
+ipmitool [chassis] power soft            # initiate a soft-shutdown via acpi
+ipmitool [chassis] power cycle           # issue a hard power off, wait 1s, power on
+ipmitool [chassis] power off             # issue a hard power off
+ipmitool [chassis] power on              # issue a hard power on
+ipmitool [chassis] power reset           # issue a hard reset
+
+# Modify boot device for next reboot
+ipmitool chassis bootdev pxe
+ipmitool chassis bootdev cdrom
+ipmitool chassis bootdev bios
+
+# Logging
+ipmitool sel info
+ipmitool sel list
+ipmitool sel elist                       # extended list (see manpage)
+ipmitool sel clear
+</pre>
+
+<p>For remote access, you need to setup user and network settings, either at boot time
+on the DRAC card itself, or from the OS via <code>ipmitool</code>:</p>
+
+<pre class="sh_sh">
+# Display/reset password for default root user (userid '2')
+ipmitool user list 1
+ipmitool user set password 2 &lt;new_password&gt;
+
+# Display/configure lan settings
+ipmitool lan print 1
+ipmitool lan set 1 ipsrc [ static | dhcp ]
+ipmitool lan set 1 ipaddr 192.168.1.101
+ipmitool lan set 1 netmask 255.255.255.0
+ipmitool lan set 1 defgw ipaddr 192.168.1.254
+</pre>
+
+<p>Once this is configured you should be able to connect using the 'lan' interface
+to ipmitool, like this:</p>
+
+<pre class="sh_sh">
+ipmitool -I lan -U root -H 192.168.1.101 chassis status
+</pre>
+
+<p>which will prompt you for your ipmi root password, or you can do the following:</p>
+
+<pre class="sh_sh">
+echo &lt;new_password&gt; &gt; ~/.racpasswd
+chmod 600 ~/.racpasswd
+</pre>
+
+<p>and then use that password file instead of manually entering it each time:</p>
+
+<pre class="sh_sh">
+ipmitool -I lan -U root -f ~/.racpasswd -H 192.168.1.101 chassis status
+</pre>
+
+<p>I'm using an 'ipmi' alias that looks like this:</p>
+
+<pre class="sh_sh">
+alias ipmi='ipmitool -I lan -U root -f ~/.racpasswd -H'
+
+# which then allows you to do the much shorter:
+ipmi 192.168.1.101 chassis status
+# OR
+ipmi &lt;hostname&gt; chassis status
+</pre>
+
+<p>Finally, if you configure serial console redirection in the bios as follows:</p>
+
+<pre class="sh_sh">
+Serial Communication -&gt; Serial Communication:       On with Console Redirection via COM2
+Serial Communication -&gt; External Serial Connector:  COM2
+Serial Communication -&gt; Redirection After Boot:     Disabled
+</pre>
+
+<p>then you can setup standard serial access in grub.conf and inittab on <code>com2/ttyS1</code>
+and get serial console access via IPMI serial-over-lan using the 'lanplus' interface:</p>
+
+<pre class="sh_sh">
+ipmitool -I lanplus -U root -f ~/.racpasswd -H 192.168.1.101 sol activate
+</pre>
+
+<p>which I typically use via a shell function:</p>
+
+<pre class="sh_sh">
+# ipmi serial-over-lan function
+isol() {
+   if [ -n "$1" ]; then
+       ipmitool -I lanplus -U root -f ~/.racpasswd -H $1 sol activate
+   else
+       echo "usage: sol &lt;sol_ip&gt;"
+   fi
+}
+
+# used like:
+isol 192.168.1.101
+isol &lt;hostname&gt;
+</pre>
+
+<p>Further reading:</p>
+
+<ul>
+<li><a href="http://www.cuddletech.com/blog/archives/archive_2008-m06.php"><a href="http://www.cuddletech.com/blog/archives/archive_2008-m06.php">http://www.cuddletech.com/blog/archives/archive_2008-m06.php</a></a></li>
+<li><a href="http://buttersideup.com/docs/howto/IPMI_on_Debian.html"><a href="http://buttersideup.com/docs/howto/IPMI_on_Debian.html">http://buttersideup.com/docs/howto/IPMI_on_Debian.html</a></a></li>
+<li><a href="http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles"><a href="http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles">http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles</a></a></li>
+<li><a href="http://openipmi.sourceforge.net/IPMI.pdf"><a href="http://openipmi.sourceforge.net/IPMI.pdf">http://openipmi.sourceforge.net/IPMI.pdf</a></a></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Yum Download SRPMs]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/yum_download_srpms"/>
+    <id>tag:openfusion.net,2009:/linux/yum_download_srpms</id>
+    <published>2009-09-19T00:00:00Z</published>
+    <updated>2009-09-19T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Found a nice post today on
+<a href="http://www.imminentweb.com/technologies/yum-download-source-rpm">how to use yum to download source RPMs</a>,
+rather than having to do a manual search on the relevant mirror.</p>
+]]></content>
+  </entry>
+</feed>

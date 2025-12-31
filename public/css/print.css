@@ -1,0 +1,9 @@
+
+#story_comment_form, #storynav, .noprint, #disqus_thread {
+  display: none;
+}
+
+#main {
+  width: 95%;
+}
+

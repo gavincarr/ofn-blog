@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/voip/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/voip/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Skype 2.1 on CentOS 5]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/skype_2.1_on_centos5"/>
+    <id>tag:openfusion.net,2009:/linux/skype_2.1_on_centos5</id>
+    <published>2009-09-19T00:00:00Z</published>
+    <updated>2009-09-19T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>The new <a href="http://www.skype.com/go/getskype-linux-beta-static">skype 2.1 beta</a>
+(woohoo - Linux users are now only 2.0 versions behind Windows, way to go Skype!)
+doesn't come with a CentOS rpm, unlike earlier versions. And the Fedora packages
+that are available are for FC9 and FC10, which are too recent to work on a stock
+RHEL/CentOS 5 system.</p>
+
+<p>So here's how I got skype working nicely on CentOS 5.3, using the static binary
+tarball.</p>
+
+<p>Note that while it appears skype has finally been ported to 64-bit architectures, the
+only current 64-bit builds are for Ubuntu 8.10+, so installing on a 64-bit CentOS
+box requires 32-bit libraries to be installed (sigh). Otherwise you get the error:
+<code>skype: /lib/ld-linux.so.2: bad ELF interpreter: No such file or directory</code>.</p>
+
+<pre class="sh_sh">
+# the available generic skype binaries are 32-bit, so if you're running a 64-bit
+# system you need to make sure you have various 32-bit libraries installed
+yum install glib2.i386 qt4.i386 zlib.i386 alsa-lib.i386 libX11.i386 \
+  libXv.i386 libXScrnSaver.i386
+
+# installing to /opt (tweak to taste)
+cd /tmp
+wget <a href="http://www.skype.com/go/getskype-linux-beta-static">http://www.skype.com/go/getskype-linux-beta-static</a>
+cd /opt
+tar jxvf /tmp/skype_static-2.1.0.47.tar.bz2
+ln -s skype_static-2.1.0.47 skype
+
+# Setup some symlinks (the first is required for sounds to work, the second is optional)
+ln -s /opt/skype /usr/share/skype
+ln -s /opt/skype/skype /usr/bin/skype
+</pre>
+
+<p>You don't seem to need <code>pulseaudio</code> installed (at least with the static binary - I assume it's
+linked in statically already).</p>
+
+<p>Tangentially, if you have any video problems with your webcam, you might want to check out
+the updated video drivers available in the
+<a href="http://elrepo.org/tiki/kmod-video4linux">kmod-video4linux package</a> from the shiny new
+<a href="http://elrepo.org/">ELRepo.org</a>. I'm using their updated <code>uvcvideo</code> module with a Logitech
+QuickCam Pro 9000 and Genius Slim 1322AF, and both are working well.</p>
+]]></content>
+  </entry>
+</feed>

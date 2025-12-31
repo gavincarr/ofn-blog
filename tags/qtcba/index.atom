@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/qtcba/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/qtcba/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Questions That Cannot Be Answered]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/questions_that_cannot_be_answered"/>
+    <id>tag:openfusion.net,2008:/web/questions_that_cannot_be_answered</id>
+    <published>2008-11-26T00:00:00Z</published>
+    <updated>2008-11-26T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Was thinking this morning about my interactions with the web over
+the last couple of weeks, and how I've been frustrated with not
+being able to (simply) get answers to relatively straightforward
+questions from the automated web. This is late 2008, and Google
+and Google Maps and Wikipedia and Freebase etc. etc. have clearly
+pushed back the knowledge boundaries here hugely, but at the same
+time lots of relatively simple questions are as yet largely
+unanswerable.</p>
+
+<p>By way of qualification, I mean are not answerable in an automated
+fashion, not that they cannot be answered by asking the humans on
+the web (invoking the 'lazyweb'). I also don't mean that these
+questions are <em>impossible</em> to answer given the time and energy to
+collate the results available - I mean that they are not simply
+and reasonably trivially answerable, more or less without work on
+my part. (e.g. "How do I get to address X" was kind of answerable
+before Google Maps, but they were arguably the ones who made it
+more-or-less trivial, and thereby really solved the problem.)</p>
+
+<p>So in the interests of helping delineate some remaining frontiers,
+and challenging ourselves, here's my catalogue of questions from
+the last couple of weeks:</p>
+
+<ul>
+<li><p>what indoor climbing gyms are there in Sydney?</p></li>
+<li><p>where are the indoor climbing gyms in Sydney (on a map)?</p></li>
+<li><p>what are the closest gyms to my house?</p></li>
+<li><p>how much are the casual rates for adults and children for the
+gyms near my house?</p></li>
+<li><p>what are the opening hours for the gyms near my house?</p></li>
+<li><p>what shops near my house sell the Nintendo Wii?</p></li>
+<li><p>what shops near my house have the Wii in stock?</p></li>
+<li><p>what shops near my house are selling Wii bundles?</p></li>
+<li><p>what is the pricing for the Wii and Wii bundles from shops near my
+house?</p></li>
+<li><p>of the shops near my house that sell the Wii, who's open late on
+Thursdays?</p></li>
+<li><p>of the shops near my house that sell the Wii, what has been the best
+pricing on bundles over the last 6 months?</p></li>
+<li><p>trading off distance to travel against price, where should I buy a Wii?</p></li>
+<li><p>what are the "specials" at the supermarkets near my house this week?</p></li>
+<li><p>given our grocery shopping habits and the current specials, which
+supermarket should I shop at this week?</p></li>
+<li><p>I need cereal X - do any of the supermarkets have have it on special?</p></li>
+</ul>
+
+<p>That's a useful starting set from the last two weeks. Anyone else? What
+are your recent questions-that-cannot-be-answered? (And if you blog, tag
+with #qtcba pretty please).</p>
+]]></content>
+  </entry>
+</feed>

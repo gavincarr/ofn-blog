@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="brackup_tips_and_tricks" href="/net/brackup_tips_and_tricks" title="Permalink: Brackup Tips and Tricks">Brackup Tips and Tricks</a></h2>
+<p class="story_meta"><span class="story_date">Wed 20 Aug 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/backups" title="Posts tagged 'backups'">backups</a>, <a rel="tag" href="/tags/brackup" title="Posts tagged 'brackup'">brackup</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>Further to my <a href="/net/fun_with_brackup">earlier post</a>, I've spent a good chunk
+of time implementing <code>brackup</code> over the last few weeks, both at home for my
+personal backups, and at $work on some really large trees. There are a few
+gotchas along the way, so thought I'd document some of them here.</p>
+
+<h3 id="activefilesystems">Active Filesystems</h3>
+
+<p>First, as soon as you start trying to brackup trees on any size you find
+that brackup aborts if it finds a file has changed between the time it
+initially walks the tree and when it comes to back it up. On an active
+filesystem this can happen pretty quickly.</p>
+
+<p>This is arguably reasonable behaviour on brackup's part, but it gets
+annoying pretty fast. The cleanest solution is to use some kind of
+filesystem snapshot to ensure you're backing up a consistent view of your
+data and a quiescent filesystem.</p>
+
+<p>I'm using linux and LVM, so I'm using LVM snapshots for this, using
+something like:</p>
+
+<pre><code>SIZE=250G
+VG=VolGroup00
+PART=${1:-export}
+
+mkdir -p /${PART}_snap
+lvcreate -L$SIZE --snapshot --permission r -n ${PART}_snap /dev/$VG/$PART &amp;&amp; \
+  mount -o ro /dev/$VG/${PART}_snap /${PART}_snap
+</code></pre>
+
+<p>which snapshots /dev/VolGroup00/export to /dev/VolGroup00/export_snap, and
+mounts the snapshot read-only on /export_snap.</p>
+
+<p>The reverse, post-backup, is similar:</p>
+
+<pre><code>VG=VolGroup00
+PART=${1:-export}
+
+umount /${PART}_snap &amp;&amp; \
+  lvremove -f /dev/$VG/${PART}_snap
+</code></pre>
+
+<p>which unmounts the snapshot and then deletes it.</p>
+
+<p>You can then do your backup using the <code>/${PART}_snap</code> tree instead of your
+original <code>${PART}</code> one.</p>
+
+<h3 id="brackupdigests">Brackup Digests</h3>
+
+<p>So snapshots works nicely. Next wrinkle is that by default brackup writes its
+digest cache file to the root of your source tree, which in this case is
+readonly. So you want to tell brackup to put that in the original tree, not
+the snapshot, which you do in the your <code>~/.brackup.conf</code> file e.g.</p>
+
+<pre><code>[SOURCE:home]
+path = /export_snap/home
+digestdb_file = /exportb/home/.brackup-digest.db
+ignore = \.brackup-digest.db$
+</code></pre>
+
+<p>I've also added an explicit ignore rule for these digest files here. You
+don't really need to back these up as they're just caches, and they can get
+pretty large. Brackup automatically skips the digestdb_file for you, but it
+doesn't skip any others you might have, if for instance you're backing up
+the same tree to multiple targets.</p>
+
+<h3 id="synchingbackupsbetweentargets">Synching Backups Between Targets</h3>
+
+<p>Another nice hack you can do with brackup is sync backups on
+filesystem-based targets (that is, Target::Filesystem, Target::Ftp, and
+Target::Sftp) between systems. For instance, I did my initial home directory
+backup of about 10GB onto my laptop, and then carried my laptop into where
+my server is located, and then rsync-ed the backup from my laptop to the
+server. <strong>Much</strong> faster than copying 10GB of data over an ADSL line!</p>
+
+<p>Similarly, at $work I'm doing brackups onto a local backup server on the
+LAN, and then rsyncing the brackup tree to an offsite server for disaster
+recovery purposes.</p>
+
+<p>There are a few gotchas when doing this, though. One is that
+Target::Filesystem backups default to using colons in their chunk file names
+on Unix-like filesystems (for backwards-compatibility reasons), while
+Target::Ftp and Target::Sftp ones don't. The safest thing to do is just to
+turn off colons altogether on Filesystem targets:</p>
+
+<pre><code>[TARGET:server_fs_home]
+type = Filesystem
+path = /export/brackup/nox/home
+no_filename_colons = 1
+</code></pre>
+
+<p>Second, brackup uses a local inventory database to avoid some remote
+filesystem checks to improve performance, so that if you replicate a backup
+onto another target you also need to make a copy of the inventory database
+so that brackup knows which chunks are already on your new target.</p>
+
+<p>The inventory database defaults to $HOME/.brackup-target-TARGETNAME.invdb
+(see <code>perldoc Brackup::InventoryDatabase</code>), so something like the following
+is usually sufficient:</p>
+
+<pre><code>cp $HOME/.brackup-target-OLDTARGET.invdb $HOME/.brackup-target-NEWTARGET.invdb
+</code></pre>
+
+<p>Third, if you want to do a restore using a brackup file (the
+SOURCE-DATE.brackup output file brackup produces) from a different
+target, you typically need to make a copy and then update the header
+portion for the target type and host/path details of your new target.
+Assuming you do that and your new target has all the same chunks, though,
+restores work just fine.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

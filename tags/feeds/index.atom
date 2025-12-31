@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/feeds/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/feeds/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Missing Delicious Feeds]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/missing_delicious_feeds"/>
+    <id>tag:openfusion.net,2009:/web/missing_delicious_feeds</id>
+    <published>2009-05-29T00:00:00Z</published>
+    <updated>2009-05-29T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been playing with using <a href="http://delicious.com/">delicious</a>
+as a lightweight URL database lately, mostly for use by
+<a href="http://www.greasespot.net/">greasemonkey</a>
+scripts of various kinds (e.g.
+<a href="http://www.openfusion.net/web/squatter_domains_tracked_by_delicious">squatter_redirect</a>).</p>
+
+<p>For this kind of use I really just need a lightweight anonymous
+http interface to the bookmarks, and delicious provides a number of
+nice lightweight <a href="http://delicious.com/help/feeds">RSS and JSON feeds</a>
+suitable for this purpose.</p>
+
+<p>But it turns out the feed I really need isn't currently available.
+I mostly want to be able to ask, "Give me the set of bookmarks stored
+for URL X by user Y", or even better, "Give me the set of bookmarks
+stored for URL X by users Y, Z, and A".</p>
+
+<p>Delicious have a feed for recent bookmarks by URL:</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/url/{url md5}
+</code></pre>
+
+<p>and a feed for all a user's bookmarks:</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/{username}
+</code></pre>
+
+<p>and feeds for a user's bookmarks limited by tag(s):</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/{username}/{tag[+tag+...+tag]}
+</code></pre>
+
+<p>but not one for a user limited by URL, or for URL limited by user.</p>
+
+<p>Neither alternative approach is both feasible and reliable: searching
+by url will only return the most recent set of N bookmarks; and searching
+by user and walking the entire (potentially large) set of their bookmarks
+is just too slow.</p>
+
+<p>So for now I'm having to workaround the problem by adding a special
+hostname tag to my bookmarks (e.g. <code>squatter_redirect=www.openfusion.net</code>),
+and then using the <code>username+tag</code> feed as a proxy for my <code>username+domain</code>
+search.</p>
+
+<p>Any cluesticks out there? Any nice delicious folk want to whip up a shiny
+new feed for the adoring throngs? :-)</p>
+]]></content>
+  </entry>
+</feed>

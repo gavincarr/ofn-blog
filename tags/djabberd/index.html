@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="djabberd" href="/net/djabberd" title="Permalink: DJabberd Bookmarks">DJabberd Bookmarks</a></h2>
+<p class="story_meta"><span class="story_date">Fri 28 Dec 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/djabberd" title="Posts tagged 'djabberd'">djabberd</a>, <a rel="tag" href="/tags/jabber" title="Posts tagged 'jabber'">jabber</a>, <a rel="tag" href="/tags/xmpp" title="Posts tagged 'xmpp'">xmpp</a></p>
+<p>Just started some serious playing with <a href="http://www.danga.com/djabberd/">djabberd</a>,
+<a href="http://www.danga.com/">Danga's</a> pluggable XMPP/Jabber server.</p>
+
+<p>At this stage it's almost more a toolkit than an out-of-the-box jabber server,
+but it's pretty fun. I'm running the
+<a href="http://code.sixapart.com/svn/djabberd/trunk/">subversion trunk</a> version,
+running than the older version on CPAN.</p>
+
+<p>Documentation is pretty sparse though, so thought I'd collate the resources I've
+found useful so far:</p>
+
+<ul>
+<li><a href="http://brad.livejournal.com/2200148.html">Brad's Fitzpatrick's initial DJabberd post</a></li>
+<li><a href="http://brad.livejournal.com/2225369.html">a later Brad post</a></li>
+<li><a href="http://graveyard.martinjansen.com/2006/08/06/djabberd.html">a Martin Jansen blog post on djabberd</a></li>
+<li><a href="http://osterman.com/wordpress/2007/08/11/djabberd-debian-howto">an Erik Osterman blog post on djabberd</a></li>
+<li><a href="http://www.mail-archive.com/djabberd@lists.danga.com/">a djabberd list archive</a></li>
+</ul>
+
+<p>So far I've got an RPM for CentOS 5 of the svn trunk code, and am running it
+in test mode at a couple of places. I've got LDAP auth, rosters, and vcards
+working well, and am still working on offline storage, multi-user chat, and
+bot integration. I'll post the RPM and some example configs when I'm a little
+further along.</p>
+<div class="comments"><a href="/net/djabberd#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="planetaux" href="/web/planetaux" title="Permalink: Introducing PlanetAUX">Introducing PlanetAUX</a></h2>
+<p class="story_meta"><span class="story_date">Mon 31 Jan 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/shares" title="Posts tagged 'shares'">shares</a>, <a rel="tag" href="/tags/investing" title="Posts tagged 'investing'">investing</a>, <a rel="tag" href="/tags/atom" title="Posts tagged 'atom'">atom</a>, <a rel="tag" href="/tags/rss" title="Posts tagged 'rss'">rss</a>, <a rel="tag" href="/tags/planetaux" title="Posts tagged 'planetaux'">planetaux</a></p>
+<p>I wrote a <a href="/web/asx20_announcements">post</a> a couple of years ago surveying
+the 20 biggest Australian listed companies in terms of how they syndicate
+the ASX announcements they make when they have news for the market.</p>
+
+<p>All of the companies made their announcements available on their (or an
+associated) website, but that obviously requires that an interested investor
+or follower of the company regularly check the announcements page of each
+company they're interested in - not ideal, timely, or scalable.</p>
+
+<p>"Push" or broadcast approaches are much more useful for this sort of thing,
+and back then 14 or the 20 did make their announcements available via email
+- which is useful enough - and 7 of the 20 also published RSS or Atom feeds,
+which are better still, because they're more lightweight, centralised, and
+standardised/re-mixable.</p>
+
+<p>On the other hand, 7/20 is a pretty ordinary score, especially considering
+these are the biggest Australian listed companies. Smaller companies with
+fewer resources are presumably going to fare even worse.</p>
+
+<p>Two years on the number of ASX20 companies with announcements feeds has now
+leapt to ... 9. :-/</p>
+
+<p>And so towards the end of last year I decided to scratch this particular
+itch, and built an announcement aggregator site called
+<a href="http://www.planetaux.com/">PlanetAUX</a>. It aggregates the announcements
+feeds of the ASX20 companies with them, and generates announcements feeds
+for those that don't have them.</p>
+
+<p>Of the companies in the ASX20, there was only one whose HTML was so terrible
+that I couldn't manage to parse it. I figured 19/20 isn't bad for starters.</p>
+
+<p>Plans are to add more companies as time and interest demands, presumably
+the remainder of the ASX50 initially, and then we'll see how things go.</p>
+
+<p>Happy feeding.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

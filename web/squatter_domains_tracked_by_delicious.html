@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="squatter_domains_tracked_by_delicious" href="/web/squatter_domains_tracked_by_delicious" title="Permalink: Squatter Domains, Tracked with Delicious">Squatter Domains, Tracked with Delicious</a></h2>
+<p class="story_meta"><span class="story_date">Mon 20 Apr 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/delicious" title="Posts tagged 'delicious'">delicious</a>, <a rel="tag" href="/tags/greasemonkey" title="Posts tagged 'greasemonkey'">greasemonkey</a>, <a rel="tag" href="/tags/squatter_domain" title="Posts tagged 'squatter_domain'">squatter_domain</a>, <a rel="tag" href="/tags/squatter_redirect" title="Posts tagged 'squatter_redirect'">squatter_redirect</a></p>
+<p>A few weeks ago I hit a couple of domain squatter sites in quick
+succession and got a bit annoyed. I asked on twitter/identi.ca
+whether anyone knew of any kind of domain squatter database on the
+web, perhaps along the lines of the email RBL lists, but got no
+replies.</p>
+
+<p>I thought at the time that <a href="http://www.delicious.com/">delicious</a> might
+be useful for this, in much the same way that Jon Udell has been
+<a href="http://blog.jonudell.net/2008/12/24/lightweight-event-syndication-with-trusted-feed/">exploring</a>
+using delicious for collaborative
+<a href="http://blog.jonudell.net/2009/04/08/stepping-into-the-river-with-heraclitu/">event curation</a>.</p>
+
+<p>So here's the results of some hacking time this weekend:
+<a href="http://userscripts.org/scripts/show/47100">Squatter Redirect</a>,
+a <a href="http://www.greasespot.net/">greasemonkey</a> script (i.e. firefox only,
+sorry) that checks whether the sites you visit have been tagged on
+delicious as squatter domains that should be directed elsewhere, and
+if so, does the redirect in your browser.</p>
+
+<p>Here's a few squatter domains to try it out on:</p>
+
+<ul>
+<li><a rel="nofollow" href="http://www.quagga.org/"><a href="http://www.quagga.org">http://www.quagga.org</a></a></li>
+<li><a rel="nofollow" href="http://whatsmyip.com/"><a href="http://whatsmyip.com">http://whatsmyip.com</a></a></li>
+<li><a rel="nofollow" href="http://www.twitterstats.com/"><a href="http://www.twitterstats.com">http://www.twitterstats.com</a></a></li>
+<li><a rel="nofollow" href="http://ozspeedtest.com.au/"><a href="http://ozspeedtest.com.au">http://ozspeedtest.com.au</a></a></li>
+</ul>
+
+<p>The script checks two delicious accounts - your personal account, so
+you can add your own domains without having to wait for them to be
+pulled into the 'official' <code>squatter_redirect</code> stream; and the
+official <code>squatter_redirect</code> delicious account, into which other
+people's tags are periodically pulled after checking.</p>
+
+<p>Marking a new domain as a squatter simply involves creating a delicious
+bookmark for the squatter page with a few special tags:</p>
+
+<ul>
+<li><code>squatter_redirect</code> - flagging the bookmark for the attention of
+the <code>squatter_redirect</code> delicious user</li>
+<li><code>squatter_redirect=www.realdomain.com</code> - setting the real domain that you
+want to be redirected to</li>
+<li>(optional) <code>squatter_domain=www.baddomain.com</code> - marker for the
+squatter domain itself (only required if you want to use from your own
+delicious account)</li>
+</ul>
+
+<p>So <code>www.quagga.org</code> above would be tagged:</p>
+
+<pre><code>squatter_redirect squatter_redirect=www.quagga.net
+# or, optionally:
+squatter_redirect squatter_redirect=www.quagga.net squatter_domain=www.quagga.org
+</code></pre>
+
+<p>Feedback/comments welcome.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

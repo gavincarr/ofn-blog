@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="currency_osd" href="/perl/currency_osd" title="Permalink: Currency On-Screen Display">Currency On-Screen Display</a></h2>
+<p class="story_meta"><span class="story_date">Wed 10 Jun 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a>, <a rel="tag" href="/tags/osd" title="Posts tagged 'osd'">osd</a>, <a rel="tag" href="/tags/desktop" title="Posts tagged 'desktop'">desktop</a></p>
+<p>Here's a quick hack demonstrating a nice juxtaposition between the
+power of a CPAN module - in this case Christopher Laco's
+<a href="http://search.cpan.org/~claco/Finance-Currency-Convert-WebserviceX-0.07001/lib/Finance/Currency/Convert/WebserviceX.pm">Finance::Currency::Convert::WebserviceX</a>
+- and the elegance and utility of the little known <code>osd_cat</code>, putting
+together a desktop currency rates widget in a handful of lines:</p>
+
+<pre class="sh_perl">
+#!/usr/bin/perl
+
+use strict;
+use IO::File;
+use Finance::Currency::Convert::WebserviceX;
+
+# Configuration
+my @currencies = map { uc } @ARGV || qw(USD GBP);
+my $base_currency = 'AUD';
+my $refresh = 300;   # seconds
+my $font = '9x15bold';
+# X colours: <a href="http://sedition.com/perl/rgb.html">http://sedition.com/perl/rgb.html</a>
+my $colour = 'goldenrod3';
+my $align = 'right';
+my $pos = 'top';
+my $offset = 25;
+
+my $lines = scalar @currencies;
+my $osd_refresh = $refresh + 1;
+my $osd = IO::File-&gt;new(
+  "|osd_cat -l $lines -d $osd_refresh -c '$colour' -f $font -p $pos -A $align -o $offset"
+) or die "can't open to osd_cat $!";
+$osd-&gt;autoflush(1);
+local $SIG{PIPE} = sub { die "pipe failed: $!" };
+
+my $cc = Finance::Currency::Convert::WebserviceX-&gt;new;
+
+while (1) {
+  my $output = '';
+  $output .= "$_ " . $cc-&gt;convert(1, $base_currency, $_) . "\n" for @currencies;
+  $osd-&gt;print($output);
+  sleep $refresh;
+}
+</pre>
+
+<p>Most of this is just housekeeping around splitting out various <code>osd_cat</code>
+options for tweaking, and allowing the set of currencies to display
+to be passed in as arguments. I haven't bothered setting up any option
+handling in order to keep the example short, but that would be
+straightforward.</p>
+
+<p>To use, you just run from the command line in the background:</p>
+
+<pre class="sh_sh">
+./currency_osd &amp;
+</pre>
+
+<p>and it shows up in the top right corner of your screen, like so:</p>
+
+<p><a href="/images/currency_osd.png"><img src="/images/currency_osd_small.png" alt="alt
+text" width="640" height="400"></a></p>
+
+<p>Tweak to taste, of course.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

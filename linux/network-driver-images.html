@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="network-driver-images" href="/linux/network-driver-images" title="Permalink: Using Network Driver Images on RedHat/CentOS Installs">Using Network Driver Images on RedHat/CentOS Installs</a></h2>
+<p class="story_meta"><span class="story_date">Thu 30 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a>, <a rel="tag" href="/tags/tips" title="Posts tagged 'tips'">tips</a></p>
+<p>I was building a shiny new CentOS 5.0 server today with a very nice
+<a href="http://www.3ware.com/products/serial_ata2-9650.asp">3ware 9650SE raid card</a>.</p>
+
+<p>Problem #1: the RedHat anaconda installer kernel doesn't support these cards
+yet, so no hard drives were detected.</p>
+
+<p>If you are dealing with a clueful
+Linux vendor like 3ware, though, you can just go to their comprehensive
+<a href="http://www.3ware.com/KB/article.aspx?id=14546">download driver page</a>,
+grab the right driver you need for your kernel, drop the files onto a
+floppy disk, and boot with a 'dd' (for 'driverdisk') kernel parameter
+i.e. type 'linux dd' at your boot prompt.</p>
+
+<p>Problem #2: no floppy disks! So the choices were: actually exit the office
+and go and buy a floppy disk, or (since this was a kickstart anyway) figure
+out how to build and use a network driver image. Hmmm ...</p>
+
+<p>Turns out the dd kernel parameter supports networked images out of the box.
+You just specify dd=http://..., dd=ftp://..., or dd=nfs://..., giving it
+the path to your driver image. So the only missing piece was putting the
+3ware drivers onto a suitable disk image. I ended up doing the following:</p>
+
+<pre><code># Decide what name you'll give to your image e.g.
+DRIVER=3ware-c5-x86_64
+mkdir /tmp/$DRIVER
+cd /tmp/$DRIVER
+# download your driver from wherever and save as $DRIVER.zip (or whatever)
+# e.g. wget -O $DRIVER.zip <a href="http://www.3ware.com/KB/article.aspx?id=15080">http://www.3ware.com/KB/article.aspx?id=15080</a>
+#   though this doesn't work with 3ware, as you need to agree to their
+#   licence agreement
+# unpack your archive (assume zip here)
+mkdir files
+unzip -d files $DRIVER.zip
+# download a suitable base image from somewhere
+wget -O $DRIVER.img \
+  <a href="http://ftp.usf.edu/pub/freedos/files/distributions/1.0/fdboot.img">http://ftp.usf.edu/pub/freedos/files/distributions/1.0/fdboot.img</a>
+# mount your dos image
+mkdir mnt
+sudo mount $DRIVER.img mnt -o loop,rw
+sudo cp files/* mnt
+ls mnt
+sudo umount mnt
+</code></pre>
+
+<p>Then you can just copy your $DRIVER.img somewhere web- or ftp- or
+nfs-accessible, and give it the appropriate url with your dd kernel
+parameter e.g.</p>
+
+<pre><code>dd=<a href="http://web/pub/3ware/3ware-c5-x86_64.img">http://web/pub/3ware/3ware-c5-x86_64.img</a>
+</code></pre>
+
+<p>Alternatives: here's an
+<a href="http://lists.centos.org/pipermail/centos/2005-October/054638.html">interesting post</a>
+about how to this with USB keys as well, but I didn't end up going that way.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

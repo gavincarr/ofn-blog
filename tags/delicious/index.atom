@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/delicious/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/delicious/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Delicious CSS Bookmarklet]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/delicious_css_bookmarklet"/>
+    <id>tag:openfusion.net,2009:/web/delicious_css_bookmarklet</id>
+    <published>2009-06-09T00:00:00Z</published>
+    <updated>2009-06-09T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Further to my <a href="/web/delicious_css">Delicious CSS</a> post, here's a javascript
+bookmarklet to make adding delicious css tags that much easier:</p>
+
+<p><a href="javascript:(function(){f='<a href="http://delicious.com/save?url=">http://delicious.com/save?url=</a>'+encodeURIComponent(window.location.host)+'&amp;title='+encodeURIComponent(window.location.host)+'&amp;tags=delicious_css%2520delicious_css%253d'+encodeURIComponent(window.location.host)+'&amp;v=5&amp;';a=function(){if(!window.open(f+'noui=1&amp;jump=doclose','deliciousuiv5','location=yes,links=no,scrollbars=no,toolbar=no,width=550,height=550'))location.href=f+'jump=yes'};if(/Firefox/.test(navigator.userAgent)){setTimeout(a,0)}else{a()}})()">Delicious CSS</a></p>
+
+<p>Just drag it to your bookmarks toolbar somewhere, and click to use.</p>
+
+<p>Unfortunately, the latest version of the delicious tag form doesn't accept
+tag arguments in the URL, which is what we need to preset the <code>delicious_css</code>
+tags we need. To workaround this, you need to also install the
+<a href="http://userscripts.org/scripts/show/37076">Auto-Fill Delicious Tag Field</a>
+greasemonkey script.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Delicious CSS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/delicious_css"/>
+    <id>tag:openfusion.net,2009:/web/delicious_css</id>
+    <published>2009-05-30T00:00:00Z</published>
+    <updated>2009-05-30T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>And from the quick-weekend-hack department ...</p>
+
+<p>Ever wanted to quickly add a style to a page you were on to make it
+more usable? If you're a Firefox user with Firebug installed you can
+do that directly, but it's a temporary and local-only solution. User
+stylesheets are more permanent, but at least in Firefox
+(<a href="/web/site_specific_user_stylesheets">as I've complained before</a>)
+they're relatively difficult to use, and they're still a single-host
+solution.</p>
+
+<p>I've wanted a lightweight method of defining and applying user styles
+on the network for ages now, and this weekend it struck me that a simple
+and relatively elegant hack would be to just store user styles as
+<a href="http://delicious.com/">delicious</a> tags, applying them to a page via
+a <a href="http://www.greasespot.net">greasemonkey</a> script.</p>
+
+<p>So here it is: available at <a href="http://userscripts.org">userscripts.org</a> is a
+relatively trivial <a href="http://userscripts.org/scripts/show/50451">Delicious CSS</a>
+greasemonkey script. It looks for delicious bookmarks belonging to a list
+of  specified delicious usernames that are tagged with
+<code>delicious_css=&lt;current_domain&gt;</code>,
+and applies any 'style tags' it finds on that bookmark to the current
+page.</p>
+
+<p>Say if for example you wanted to hide the sidebar on my blog and make
+the content wider, you might do this in CSS:</p>
+
+<pre class="sh_css">
+div#sidebar { display: none }
+div#main    { width: 100% }
+</pre>
+
+<p>To define these rules for Delicious CSS you'd just create a bookmark
+for <code>www.openfusion.net</code> with the following tags:</p>
+
+<pre class="sh_css">
+delicious_css
+delicious_css=www.openfusion.net
+div#sidebar=display:none
+div#main=width:100%
+</pre>
+
+<p>Note that since delicious tags are space-separated, you have to be
+careful to avoid spaces.</p>
+
+<p>The general format of the style tags is:</p>
+
+<pre><code>ELT[,ELT...]=STYLE[;STYLE...]
+</code></pre>
+
+<p>so more complex styles are fine too. Here for example are the styles
+I'm using for the Sydney Morning Herald:</p>
+
+<pre class="sh_css">
+div.header,div.sidebar,div.aside,div.ad,div.footer=display:none
+div#content,div.col1,.span-11=width:100%
+body=background:none
+</pre>
+
+<p>which turns this:</p>
+
+<p><a href="/images/delicious_css_smh1.png"><img src="/images/delicious_css_smh1_small.png" alt="SMH Article, unstyled" width="640" height="400"></a></p>
+
+<p>into this:</p>
+
+<p><a href="/images/delicious_css_smh2.png"><img src="/images/delicious_css_smh2_small.png" alt="SMH Article, restyled" width="640" height="400"></a></p>
+
+<p>And to setup a new machine, all you need to do is install the
+Delicious CSS greasemonkey script, adjust the usernames you're
+trusting, and all your styles are available immediately.</p>
+
+<p>I'll be setting up my userstyles under my 'gavincarr' delicious account,
+so you should be able to find additional examples at
+<a href="http://delicious.com/gavincarr/delicious_css"><a href="http://delicious.com/gavincarr/delicious_css">http://delicious.com/gavincarr/delicious_css</a></a>.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Missing Delicious Feeds]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/missing_delicious_feeds"/>
+    <id>tag:openfusion.net,2009:/web/missing_delicious_feeds</id>
+    <published>2009-05-29T00:00:00Z</published>
+    <updated>2009-05-29T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been playing with using <a href="http://delicious.com/">delicious</a>
+as a lightweight URL database lately, mostly for use by
+<a href="http://www.greasespot.net/">greasemonkey</a>
+scripts of various kinds (e.g.
+<a href="http://www.openfusion.net/web/squatter_domains_tracked_by_delicious">squatter_redirect</a>).</p>
+
+<p>For this kind of use I really just need a lightweight anonymous
+http interface to the bookmarks, and delicious provides a number of
+nice lightweight <a href="http://delicious.com/help/feeds">RSS and JSON feeds</a>
+suitable for this purpose.</p>
+
+<p>But it turns out the feed I really need isn't currently available.
+I mostly want to be able to ask, "Give me the set of bookmarks stored
+for URL X by user Y", or even better, "Give me the set of bookmarks
+stored for URL X by users Y, Z, and A".</p>
+
+<p>Delicious have a feed for recent bookmarks by URL:</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/url/{url md5}
+</code></pre>
+
+<p>and a feed for all a user's bookmarks:</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/{username}
+</code></pre>
+
+<p>and feeds for a user's bookmarks limited by tag(s):</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/{username}/{tag[+tag+...+tag]}
+</code></pre>
+
+<p>but not one for a user limited by URL, or for URL limited by user.</p>
+
+<p>Neither alternative approach is both feasible and reliable: searching
+by url will only return the most recent set of N bookmarks; and searching
+by user and walking the entire (potentially large) set of their bookmarks
+is just too slow.</p>
+
+<p>So for now I'm having to workaround the problem by adding a special
+hostname tag to my bookmarks (e.g. <code>squatter_redirect=www.openfusion.net</code>),
+and then using the <code>username+tag</code> feed as a proxy for my <code>username+domain</code>
+search.</p>
+
+<p>Any cluesticks out there? Any nice delicious folk want to whip up a shiny
+new feed for the adoring throngs? :-)</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Squatter Domains, Tracked with Delicious]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/squatter_domains_tracked_by_delicious"/>
+    <id>tag:openfusion.net,2009:/web/squatter_domains_tracked_by_delicious</id>
+    <published>2009-04-20T00:00:00Z</published>
+    <updated>2009-04-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>A few weeks ago I hit a couple of domain squatter sites in quick
+succession and got a bit annoyed. I asked on twitter/identi.ca
+whether anyone knew of any kind of domain squatter database on the
+web, perhaps along the lines of the email RBL lists, but got no
+replies.</p>
+
+<p>I thought at the time that <a href="http://www.delicious.com/">delicious</a> might
+be useful for this, in much the same way that Jon Udell has been
+<a href="http://blog.jonudell.net/2008/12/24/lightweight-event-syndication-with-trusted-feed/">exploring</a>
+using delicious for collaborative
+<a href="http://blog.jonudell.net/2009/04/08/stepping-into-the-river-with-heraclitu/">event curation</a>.</p>
+
+<p>So here's the results of some hacking time this weekend:
+<a href="http://userscripts.org/scripts/show/47100">Squatter Redirect</a>,
+a <a href="http://www.greasespot.net/">greasemonkey</a> script (i.e. firefox only,
+sorry) that checks whether the sites you visit have been tagged on
+delicious as squatter domains that should be directed elsewhere, and
+if so, does the redirect in your browser.</p>
+
+<p>Here's a few squatter domains to try it out on:</p>
+
+<ul>
+<li><a rel="nofollow" href="http://www.quagga.org/"><a href="http://www.quagga.org">http://www.quagga.org</a></a></li>
+<li><a rel="nofollow" href="http://whatsmyip.com/"><a href="http://whatsmyip.com">http://whatsmyip.com</a></a></li>
+<li><a rel="nofollow" href="http://www.twitterstats.com/"><a href="http://www.twitterstats.com">http://www.twitterstats.com</a></a></li>
+<li><a rel="nofollow" href="http://ozspeedtest.com.au/"><a href="http://ozspeedtest.com.au">http://ozspeedtest.com.au</a></a></li>
+</ul>
+
+<p>The script checks two delicious accounts - your personal account, so
+you can add your own domains without having to wait for them to be
+pulled into the 'official' <code>squatter_redirect</code> stream; and the
+official <code>squatter_redirect</code> delicious account, into which other
+people's tags are periodically pulled after checking.</p>
+
+<p>Marking a new domain as a squatter simply involves creating a delicious
+bookmark for the squatter page with a few special tags:</p>
+
+<ul>
+<li><code>squatter_redirect</code> - flagging the bookmark for the attention of
+the <code>squatter_redirect</code> delicious user</li>
+<li><code>squatter_redirect=www.realdomain.com</code> - setting the real domain that you
+want to be redirected to</li>
+<li>(optional) <code>squatter_domain=www.baddomain.com</code> - marker for the
+squatter domain itself (only required if you want to use from your own
+delicious account)</li>
+</ul>
+
+<p>So <code>www.quagga.org</code> above would be tagged:</p>
+
+<pre><code>squatter_redirect squatter_redirect=www.quagga.net
+# or, optionally:
+squatter_redirect squatter_redirect=www.quagga.net squatter_domain=www.quagga.org
+</code></pre>
+
+<p>Feedback/comments welcome.</p>
+]]></content>
+  </entry>
+</feed>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/cronologue/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/cronologue/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Cronologue]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/cronologue"/>
+    <id>tag:openfusion.net,2010:/sysadmin/cronologue</id>
+    <published>2010-12-04T00:00:00Z</published>
+    <updated>2010-12-04T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Came across <a href="https://github.com/vvuksan/cronologger">cronologger</a>
+(<a href="http://vuksan.com/blog/2010/07/06/store-your-cron-output-with-cronologger/">blog post</a>)
+recently (via <a href="http://www.unixdaemon.net/tools/adventures-in-cronologger.html">Dean Wilson</a>),
+which is a simple wrapper script you use around your <code>cron(8)</code> jobs, which
+captures any stdout and stderr output and logs it to a couchdb database,
+instead of the traditional behaviour of sending it to you as email.</p>
+
+<p>It's a nice idea, particularly for jobs with important output where it
+would be nice to able to look back in time more easily than by trawling
+through a noisy inbox, or for sites with lots of cron jobs where the sheer
+volume is difficult to handle usefully as email.</p>
+
+<p>Cronologger comes with a simple web interface for displaying your cron jobs,
+but so far it's pretty rudimentary. I quickly realised that this was another
+place (cf. <a href="/blosxom/blosxom4nagios">blosxom4nagios</a>) where
+<a href="http://blosxom.sourceforge.net/">blosxom</a> could be used to provide a pretty
+useful gui with very little work.</p>
+
+<p>Thus: <a href="https://github.com/gavincarr/cronologue">cronologue</a>.</p>
+
+<p><code>cronologue(1)</code> is the wrapper, written in perl, which logs job records and
+and stdout/stderr output via standard HTTP PUTs back to a designated apache
+server, as flat text files. Parameters can be used to control whether job
+records are always created, or only when there is output produced. There's
+also a --passthru mode in which stdout and stderr streams are still output,
+allowing both email and cronologue output to be produced.</p>
+
+<p>On the server side a custom blosxom install is used to display the job records,
+which can be filtered by hostname or by date. There's also an RSS feed available.</p>
+
+<p>Obligatory screenshot:</p>
+
+<p><img src="/images/cronologue.png" width="600" height="564" alt="Cronologue GUI"></p>
+
+<p><strong>Update:</strong> I should add that RPMs for CentOS5 (but which will probably work on
+most RPM-based distros) are available from
+<a href="/linux/openfusion_rpm_repository">my yum repository</a>.</p>
+]]></content>
+  </entry>
+</feed>

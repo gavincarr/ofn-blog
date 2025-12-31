@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/scanning/index.atom"/>
+  <updated>2014-09-22T01:27:34Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/scanning/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Fujitsu ScanSnap 1300i on RHEL/CentOS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/scansnap_1300i"/>
+    <id>tag:openfusion.net,2014:/linux/scansnap_1300i</id>
+    <published>2014-09-21T00:00:00Z</published>
+    <updated>2014-09-21T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Just picked up a shiny new Fujitsu ScanSnap 1300i ADF scanner to get
+more serious about less paper.</p>
+
+<p><img src="/public/images/scansnap_1300i.jpg" alt="Fujitsu ScanSnap 1300i" id="fujitsuscansnap1300i"></p>
+
+<p>I chose the 1300i on the basis of the nice small form factor, and that SANE
+<a href="http://www.sane-project.org/cgi-bin/driver.pl?manu=fujitsu&amp;model=scansnap&amp;bus=any&amp;v=&amp;p">reports</a>
+it having 'good' support with current SANE backends. I'd also been able
+to find success stories of other linux users getting the similar S1300
+working okay:</p>
+
+<ul>
+<li><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux"><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux">http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux</a></a></li>
+<li><a href="http://polyoperable.cmready.com/?p=206"><a href="http://polyoperable.cmready.com/?p=206">http://polyoperable.cmready.com/?p=206</a></a></li>
+<li><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu"><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu">https://klein2.de/39-fujitsuscansnaps1300ubuntu</a></a></li>
+</ul>
+
+<p>Here's my experience getting the S1300i up and running on CentOS 6.</p>
+
+<p>I had the following packages already installed on my CentOS 6
+workstation, so I didn't need to install any new software:</p>
+
+<ul>
+<li>sane-backends</li>
+<li>sane-backends-libs</li>
+<li>sane-frontends</li>
+<li>xsane</li>
+<li>gscan2pdf (from rpmforge)</li>
+<li>gocr (from rpmforge)</li>
+<li>tesseract (from <a href="http://ofn.me/ofrepo">my repo</a>)</li>
+</ul>
+
+<p>I plugged the S1300i in (via the dual USB cables instead of the power
+supply - nice!), turned it on (by opening the top cover) and then ran
+<code>sudo sane-find-scanner</code>. All good:</p>
+
+<pre class="sh_sh">
+found USB scanner (vendor=0x04c5 [FUJITSU], product=0x128d [ScanSnap S1300i]) at libusb:001:013
+# Your USB scanner was (probably) detected. It may or may not be supported by
+# SANE. Try scanimage -L and read the backend's manpage.
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - no scanner found.</p>
+
+<p>I downloaded the S1300 firmware Luuk had provided in his post and
+installed it into <code>/usr/share/sane/epjitsu</code>, and then updated
+<code>/etc/sane.d/epjitsu.conf</code> to reference it:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300_0C26.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - still no scanner found. Hmmm.</p>
+
+<p>Rebooted into windows, downloaded the Fujitsu ScanSnap Manager package
+and installed it. Grubbed around in C:/Windows and found the following 4
+firmware packages:</p>
+
+<ul>
+<li><a href="/public/files/300_0C00.nal">300_0C00.nal</a></li>
+<li><a href="/public/files/1100_0A00.nal">1100_0A00.nal</a></li>
+<li><a href="/public/files/1300_0C26.nal">1300_0C26.nal</a></li>
+<li><a href="/public/files/1300i_0D12.nal">1300i_0D12.nal</a></li>
+</ul>
+
+<p>Copied the firmware onto another box, and rebooted back into linux.
+Copied the 4 new firmware files into <code>/usr/share/sane/epjitsu</code> and
+updated <code>/etc/sane.d/epjitsu.conf</code> to try the 1300i firmware:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300i_0D12.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Close and re-open the S1300i (i.e. restart, just to be sure), and
+retried <code>sudo scanimage -L</code>. And lo, this time the scanner whirrs
+briefly and ... victory!</p>
+
+<pre class="sh_sh">
+$ sudo scanimage -L
+device 'epjitsu:libusb:001:014' is a FUJITSU ScanSnap S1300i scanner
+</pre>
+
+<p>I start <code>gscan2pdf</code> to try some scanning goodness. Eeerk: "No devices
+found". Hmmm. How about <code>sudo gscan2pdf</code>? Ahah, success - "FUJITSU
+ScanSnap S1300i" shows up in the Device dropdown.</p>
+
+<p>I exit, and google how to deal with the permissions problem. Looks like
+the usb device gets created by udev as root:root 0664, and I need 'rw'
+permissions for scanning:</p>
+
+<pre class="sh_sh">
+$ ls -l /dev/bus/usb/001/014
+crw-rw-r--. 1 root root 189, 13 Sep 20 20:50 /dev/bus/usb/001/014
+</pre>
+
+<p>The fix is to add a <code>scanner</code> group and local udev rule to use that
+group when creating the device path:</p>
+
+<pre class="sh_sh">
+# Add a scanner group (analagous to the existing lp, cdrom, tape, dialout groups)
+$ sudo groupadd -r scanner
+# Add myself to the scanner group
+$ sudo useradd -aG scanner gavin
+# Add a udev local rule for the S1300i
+$ sudo vim /etc/udev/rules.d/99-local.rules
+# Added:
+# Fujitsu ScanSnap S1300i
+ATTRS{idVendor}=="04c5", ATTRS{idProduct}=="128d", MODE="0664", GROUP="scanner", ENV{libsane_matched}="yes"
+</pre>
+
+<p>Then logout and log back in to pickup the change in groups, and close
+and re-open the S1300i. If all is well, I'm now in the scanner group and
+can control the scanner sans sudo:</p>
+
+<pre class="sh_sh">
+# Check I'm in the scanner group now
+$ id
+uid=900(gavin) gid=100(users) groups=100(users),10(wheel),487(scanner)
+# Check I can scanimage without sudo
+$ scanimage -L
+device 'epjitsu:libusb:001:016' is a FUJITSU ScanSnap S1300i scanner
+# Confirm the permissions on the udev path (adjusted to match the new libusb path)
+$ ls -l /dev/bus/usb/001/016
+crw-rw-r--. 1 root scanner 189, 15 Sep 20 21:30 /dev/bus/usb/001/016
+# Success!
+</pre>
+
+<p>Try <code>gscan2pdf</code> again, and this time it works fine without sudo!</p>
+
+<p>And so far gscan2pdf 1.2.5 seems to work pretty nicely. It handles both
+simplex and duplex scans, and both the cleanup phase (using <code>unpaper</code>)
+and the OCR phase (with either <code>gocr</code> or <code>tesseract</code>) work without
+problems. <code>tesseract</code> seems to perform markedly better than <code>gocr</code> so
+far, as seems pretty typical.</p>
+
+<p>So thus far I'm a pretty happy purchaser. On to a paperless
+searchable future!</p>
+]]></content>
+  </entry>
+</feed>

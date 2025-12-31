@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/mysql/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/mysql/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[MySQL blocked hosts]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/mysql_blocked_hosts"/>
+    <id>tag:openfusion.net,2007:/sysadmin/mysql_blocked_hosts</id>
+    <published>2007-10-31T00:00:00Z</published>
+    <updated>2007-10-31T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Here's an interesting one: one of my clients has been seeing mysql
+db connections from one of their app servers (and only one) being
+periodically locked out, with the following error message reported
+when attempting to connect:</p>
+
+<pre><code>Host _hostname_ is blocked because of many connection errors.
+Unblock with 'mysqladmin flush-hosts'.
+</code></pre>
+
+<p>There's no indication in any of the database logs of anything
+untoward, or any connection errors at all, in fact. As a workaround,
+we've bumped up the <code>max_connect_errors</code> setting on the mysql
+instance, and haven't really had time to dig much further.</p>
+
+<p>Till tonight, when I decided to figure out what was going on.</p>
+
+<p>Turns out there's plenty of other people seeing this too, although
+MySQL seems to be in "it's not a bug, it's a feature" mode - see
+<a href="http://bugs.mysql.com/bug.php?id=24761">this bug report</a>.</p>
+
+<p>That thread helped clue me in, however. Turns out that mysql counts
+<strong>any</strong> connection to the database, even ones that don't attempt to
+make an actual database connection, as a connection error, but they
+only <strong>log</strong> ones that attempt to login. So there's a nice class of
+silent errors - and in fact, a nice DOS attack against MySQL - if
+you make standard TCP connections to mysql without logging in.</p>
+
+<p>We, being clever and careful, were doing exactly that with
+<a href="http://www.nagios.org/">nagios</a> - making a simple TCP connection to
+port 3306 - in order to simply and cheaply check that mysql was
+listening on that port. Hmmmm.</p>
+
+<p>Easy enough to remedy, of course, once you figure out what's going
+on. I even had a nice nagios plugin lying around to let me do more
+sophisticated database checks -
+<a href="http://www.openfusion.com.au/labs/nagios/">check_db_query_rowcount</a> -
+so just had to replace the simple check_tcp check with that, and all
+is right with the world.</p>
+
+<p>But it's a plain and simple bug, and MySQL need to get it fixed.
+Personally I think a simple tcp connection should not count as a
+connection error at all without a login attempt (assuming it's not
+left half-open etc.). Alternatively, if you do want to count that
+as a connection error fine, but at least log some kind of error so
+the issue is discoverable and can be handled by someone.</p>
+
+<p>Silent errors are deadly.</p>
+]]></content>
+  </entry>
+</feed>

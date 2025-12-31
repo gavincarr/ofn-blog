@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/general/index.atom"/>
+  <updated>2020-06-18T23:49:33Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/general/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Perl to Go]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/general/perl_to_go"/>
+    <id>tag:openfusion.net,2020:/general/perl_to_go</id>
+    <published>2020-06-17T00:00:00Z</published>
+    <updated>2020-06-18T23:49:33Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I started using perl back in 1996, around version 5.003, while working at UBC
+in Vancover. We were working on a student management system at the time,
+written in C, interfacing to an Oracle database. We started experimenting with
+this Common Gateway Interface thing (CGI) that had recently appeared, and let
+you write interactive applications on the web (!). perl was the tool of
+choice for CGI, and we were able to talk to Oracle using a perl module that
+spoke Oracle Call Interface (OCI).</p>
+
+<p>That project turned out to be pretty successful, and I've been developing in
+perl ever since. Perl has a reputation for being obscure and abstruse, but I
+find it a lovely language - powerful and expressive. Yes it's probably too
+easy to write bad/unreadable perl, but it's also straightforward to write
+elegant, readable perl. I routinely pick up code I wrote 5 years ago and have
+no problems reading it again.</p>
+
+<p>That said, perl is showing its age in places, and over the last few years
+I've also been using other languages where different project requirements
+made that make sense. I've written significant code in C, Java, python,
+ruby, and javascript/nodejs, but for me none of them were sufficiently
+attractive to threaten perl as my language of choice.</p>
+
+<p>About a year ago I started playing with Go at $dayjob, partly interested
+in the performance gains of a compiled language, and partly to try out the
+concurrency features I'd heard about. Learning a new language is always
+challenging, but Go's small footprint, consistency, and well-written
+libraries really made picking it up pretty straightforward.</p>
+
+<p>And for me the killer feature is this: Go is the only language besides
+perl in which I regularly find myself writing a good chunk of code, getting
+it syntactically correct, and then testing it and finding that it Just
+Works, first time. The friction between thinking and coding seems low enough
+(at least the way my brain works) that I can formulate what I'm thinking
+with a pretty high chance of getting it right. I still get surprised when it
+happens, but it's great when it does!</p>
+
+<p>Other things help too - it's crazy fast, especially coming from mostly
+interpreted languages recently; the concurrency stuff really is nice, and
+let's you think about concurrent flows pretty intuitively; and lots of the
+the language decisions like formatting, tooling, and composition just seem
+to sit pretty well with me.</p>
+
+<p>So while I'm still very happy writing perl, especially for less
+performance-intensive applications, I'm now a happy little Go developer
+as well, and enjoying exploring some more advanced corners of a new
+language home.</p>
+
+<p>Yay Go!</p>
+
+<hr>
+
+<p>If you're interested in learning Go, the online docs are pretty great: start
+with the <a href="https://tour.golang.org/">Tour of Go</a> and
+<a href="https://golang.org/doc/code.html">How to write Go code</a>, and then read
+<a href="https://golang.org/doc/effective_go.html">Effective Go</a>.</p>
+
+<p>If you're after a book-length treatment, the standard text is
+<a href="https://www.gopl.io/">The Go Programming Language</a> by Donovan and Kernighan.
+It's excellent but pretty dense, more textbook than tutorial.</p>
+
+<p>I've also read <a href="https://www.manning.com/books/go-in-practice">Go in Practice</a>,
+which is more accessible and cookbook-style. I thought it was okay, and learnt
+a few things, but I wouldn't go out of your way for it.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Soul Communications FAIL!]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/general/soul_communications_fail"/>
+    <id>tag:openfusion.net,2009:/general/soul_communications_fail</id>
+    <published>2009-03-04T00:00:00Z</published>
+    <updated>2009-03-04T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>What's a blog if not a vehicle for an occasional rant?</p>
+
+<p>I used to have a mobile with Soul Communications, and recently
+changed to another provider because Soul cancelled the plan I'd
+been on with them for 3 or 4 years. I ported my number, and
+gathered that that would close the Soul account, and all would be
+good. Soul has a credit card on that account that they've billed
+for the last 3 years or so without problems. I've had nothing
+from them to indicate there are any issues.</p>
+
+<p>And so today I get a Notice of Demand and Disconnection from Soul
+advising me that my account is overdue, charging me additional
+debt recovery fees, and advising that if I don't pay all
+outstanding amounts immediately it'll be referred to debt
+collectors.</p>
+
+<p>Nice work Soul.</p>
+
+<p>So let's recap. I've had no notices that my account is overdue,
+no contact from anyone from Soul, no indication that there are
+any issues, and then a Notice of Demand?</p>
+
+<p>I go and check my email, in case I've missed something. Two
+emails from Soul since the beginning of the year, the most recent
+from a week ago. They're HTML-only, of course, and I use a text
+email client, but hey, I'll go the extra mile and fire up an HTML
+email client to workaround the fact that multipart/alternative is
+a bit too hard.</p>
+
+<p>The emails just say, "Your Soul Bill is Now Available", and point
+to the "MySoul Customer Portal". (Yes, it would be nice if it was
+a link to the actual bill, of course, rather than expecting me
+to navigate through their crappy navigation system, but that's
+clearly a bit too sophisticated as well; but I digress.) There's no
+indication in any of the emails that anything is amiss, like a
+"Your account is overdue" message or something. So no particular
+reason I would have bothered to go and actually login to their
+portal, find my bill, and review it, right? They've got the credit
+card, right?</p>
+
+<p>So let's go and check the bill. Go to "MySoul Salvation Portal",
+or whatever it's called, dig out obscure customer number and
+sekrit password, and login. Except I can't. "This account is
+inactive."</p>
+
+<p>Aaaargh!</p>
+
+<p>So let's recap:</p>
+
+<ul>
+<li><p>account has been cancelled due to move to another carrier
+(yippee!)</p></li>
+<li><p>can't login to super-customer-portal to get bills</p></li>
+<li><p>emails from Soul do not indicate there are any problems with
+the account</p></li>
+<li><p>no other emails from the Soul saying "we have a problem"</p></li>
+<li><p>maybe they could, like, phone my mobile, since they do have
+the number - no, too hard!</p></li>
+</ul>
+
+<p>Epic mega stupendous FAIL! What a bunch of lusers.</p>
+
+<p>So now I've phoned Soul, had a rant, and been promised that they'll
+email me the outstanding accounts. That was half an hour ago, and
+nothing in the inbox yet. I get the feeling they don't really want
+to be paid.</p>
+
+<p>And I feel so much better now. :-)</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[The New Car Stereo]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/general/car_stereo"/>
+    <id>tag:openfusion.net,2008:/general/car_stereo</id>
+    <published>2008-02-10T00:00:00Z</published>
+    <updated>2008-02-10T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Bought a new car stereo a few weeks ago to replace the broken
+CD-stacker that came with our Ford Fairmont.</p>
+
+<p>In researching the options it seemed that the mainstream
+choices these days were for stereos with auxiliary-in jacks
+at the front, so you could plug your music player in, and/or
+units that would play mp3s. Turns out that latter option
+means they will play mp3s that you've burned onto CDs, not
+off something super-high-tech like a memory stick. Hmmm.</p>
+
+<p>Well, that's not quite true. Newer units are starting to
+appear with USB slots that will play music off a USB memory
+stick, so there are actually starting to be some useful
+options available. I didn't see any that took anything like
+compact flash or SD cards however.</p>
+
+<p>They also don't seem to know anything much about codecs
+except MP3, WMA, WAV, and some AAC. Being the open source
+geek that I am, I was keen to get something that supported
+<a href="http://en.wikipedia.org/wiki/Ogg_vorbis">ogg vorbis</a>, but I
+could not find <em>any</em> information (including with my google-fu)
+on models that might support this. I did find one guy, however,
+who'd burnt a bunch of tracks in different formats to a CD
+and then just gone down and tried out all the units at his
+local hi-fi store. That sounded like a plan!</p>
+
+<p>So I ended up testing a bunch of units at my local JB Hi-Fi
+and Strathfield stores, and the good news is that about half
+of them actually played ogg vorbis just fine. I guess they're
+just using stock sound decoder chips, which these support a
+whole bunch of codecs out of the box. Sure would be nice if
+they could manage to advertise the codecs they actually
+support though.</p>
+
+<p>We ended up going with a
+<a href="http://www.kenwoodaudio.com/Australia/prodDetails.asp?Cat=Car%20Entertainment&amp;SubCat=Head%20Unit&amp;Model=KDC-MP4036U">Kenwood KDC-MP4036U</a>,
+which advertises support for "MP3/WMA/AAC Files", but
+plays at least ogg vorbis just fine as well. It's supposedly
+AU$429 RRP, but we picked it up for $180 at the big
+post-Christmas sale at
+<a href="http://www.strathfield.com.au/Products.asp?CatID=183">Strathfield</a>,
+so clearly it pays to shop around.</p>
+
+<p>So far it's working really nicely - I've got most of the
+girls' music and stories on a 4GB USB stick and get them to
+drive the music selection from the back using the remote
+control. Way more music than 6-CDs ever gave us, and
+without the hassle of a separate music player or ipod.</p>
+
+<p>All is good in the car again!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[JAWS Music Service]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/general/jaws_music"/>
+    <id>tag:openfusion.net,2008:/general/jaws_music</id>
+    <published>2008-01-23T00:00:00Z</published>
+    <updated>2008-01-23T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Very cool. Was just looking for a way of finding cover art for my
+ripped music collection, and came across this site:</p>
+
+<ul>
+<li><a href="http://jaws.jiboneus.com/music/"><a href="http://jaws.jiboneus.com/music/">http://jaws.jiboneus.com/music/</a></a></li>
+</ul>
+
+<p>This is part of the Jiboneus Amazon Web Services project, and lets
+you search for cover art and album details on Amazon via their web
+services interface. More kudos to Amazon for providing an open
+ecosystem for this kind of stuff to grow.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Beware]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/general/beware"/>
+    <id>tag:openfusion.net,2007:/general/beware</id>
+    <published>2007-07-23T00:00:00Z</published>
+    <updated>2007-07-23T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Ok, so after much resistance I'm finally clambering aboard the
+juggernaut and starting a blog.</p>
+
+<p>Beware the gibberish to follow.</p>
+]]></content>
+  </entry>
+</feed>

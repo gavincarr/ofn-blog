@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="mocking_rpms" href="/linux/mocking_rpms" title="Permalink: Mocking RPMs on CentOS">Mocking RPMs on CentOS</a></h2>
+<p class="story_meta"><span class="story_date">Fri 26 Feb 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/rpm" title="Posts tagged 'rpm'">rpm</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p><a href="http://fedoraproject.org/wiki/Projects/Mock">Mock</a> is a Fedora project that allows
+you to build RPM packages within a chroot environment, allowing you to build
+packages for other systems than the one you're running on (e.g. building CentOS 4
+32-bit RPMs on a CentOS 5 64-bit host), and ensuring that all the required build
+dependencies are specified correctly in the RPM spec file.</p>
+
+<p>It's also pretty under-documented, so these are my notes on things I've figured out
+over the last week setting up a decent mock environment on CentOS 5.</p>
+
+<p>First, I'm using mock 1.0.2 from the EPEL repository, rather than older 0.6.13
+available from CentOS Extras. There are apparently backward-compatibility problems
+with versions of mock > 0.6, but as I'm mostly building C5 packages I decided to go
+with the newer version. So installation is just:</p>
+
+<pre class="sh_sh">
+# Install mock and python-ctypes packages (the latter for better setarch support)
+$ sudo yum --enablerepo=epel install mock python-ctypes
+
+# Add yourself to the 'mock' group that will have now been created
+$ sudo usermod -G mock gavin
+</pre>
+
+<p>The mock package creates an <code>/etc/mock</code> directory with configs for various OS
+versions (mostly Fedoras). The first thing you want to tweak there is the
+<code>site-defaults.cfg</code> file which sets up various defaults for all your builds. Mine now
+looks like this:</p>
+
+<pre class="sh_sh">
+# /etc/mock/site-defaults.cfg
+
+# Set this to true if you've installed python-ctypes
+config_opts['internal_setarch'] = True
+
+# Turn off ccache since it was causing errors I haven't bothered debugging
+config_opts['plugin_conf']['ccache_enable'] = False
+
+# (Optional) Fake the build hostname to report
+config_opts['use_host_resolv'] = False
+config_opts['files']['etc/hosts'] = """
+127.0.0.1 buildbox.openfusion.com.au nox.openfusion.com.au localhost
+"""
+config_opts['files']['etc/resolv.conf'] = """
+nameserver 127.0.0.1
+"""
+
+# Setup various rpm macros to use
+config_opts['macros']['%packager'] = 'Gavin Carr &lt;gavin@openfusion.com.au&gt;'
+config_opts['macros']['%debug_package'] = '%{nil}'
+</pre>
+
+<p>You can use the <code>epel-5-{i386,x86_64}.cfg</code> configs as-is if you like; I copied them
+to <code>centos-5-{i386,x86_64}.cfg</code> versions and removed the epel 'extras', 'testing',
+and 'local' repositories from the <code>yum.conf</code> section, since I typically want to build
+using only 'core' and 'update' packages.</p>
+
+<p>You can then run a test by doing:</p>
+
+<pre class="sh_sh">
+# e.g. initialise a centos-5-i386 chroot environment
+$ CONFIG=centos-5-i386
+$ mock -r $CONFIG --init
+</pre>
+
+<p>which will setup an initial chroot environment using the given config. If that
+seemed to work (you weren't inundated with error messages), you can try a build:</p>
+
+<pre class="sh_sh">
+# Rebuild the given source RPM within the chroot environment
+# usage: mock -r &lt;mock_config&gt; --rebuild /path/to/SRPM e.g.
+$ mock -r $CONFIG --rebuild ~/rpmbuild/SRPMS/clix-0.3.4-1.of.src.rpm
+</pre>
+
+<p>If the build succeeds, it drops your packages into the <code>/var/lib/mock/$CONFIG/result</code>
+directory:</p>
+
+<pre class="sh_sh">
+$ ls -1 /var/lib/mock/$CONFIG/result
+build.log
+clix-0.3.4-1.of.noarch.rpm
+clix-0.3.4-1.of.src.rpm
+root.log
+state.log
+</pre>
+
+<p>If it fails, you can check mock output, the <code>*.log</code> files above for more info, and/or
+rerun mock with the <code>-v</code> flag for more verbose messaging.</p>
+
+<p>A couple of final notes:</p>
+
+<ul>
+<li><p>the chroot environments are cached, but rebuilding them and checking for updates
+can be pretty network intensive, so you might want to consider setting up a local
+repository to pull from. <a href="http://freshmeat.net/projects/mrepo">mrepo</a> (available
+from rpmforge) is pretty good for that.</p></li>
+<li><p>there don't seem to be any hooks in mock to allow you to sign packages you've
+built, so if you do want signed packages you need to sign them afterwards via a
+<code>rpm --resign $RPMS</code>.</p></li>
+</ul>
+<div class="comments"><a href="/linux/mocking_rpms#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="openfusion_rpm_repository" href="/linux/openfusion_rpm_repository" title="Permalink: Open Fusion RPM Repository">Open Fusion RPM Repository</a></h2>
+<p class="story_meta"><span class="story_date">Thu 05 Feb 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rpm" title="Posts tagged 'rpm'">rpm</a>, <a rel="tag" href="/tags/openfusion" title="Posts tagged 'openfusion'">openfusion</a></p>
+<p><strong>Updated</strong> 2014-09-26 for CentOS 7.</p>
+
+<p>Over the last few years I've built up quite a collection of packages
+for CentOS, and distribute them via a yum repository. They're typically
+packages that aren't included in
+<a href="http://dag.wieers.com/rpm/">DAG/RPMForge</a> when I need them, so I just
+build them myself. In case they're useful to other people, this post
+documents the repository locations, and how you can get setup to make
+use of it yourself.</p>
+
+<p><strong>Obligatory Warning:</strong> this is a personal repository, so it's
+primarily for packages I want to use myself on a particular platform
+i.e. coverage is uneven, and packages won't be as well tested as
+a large repository like RPMForge. Also, I routinely build packages
+that <em>replace</em> core packages, so you'll want the repo disabled by
+default if that concerns you. Use at your own risk, packages may nuke
+your system and cause global warming, etc. etc.</p>
+
+<p>Locations:</p>
+
+<ul>
+<li>Repository root: <a href="http://repo.openfusion.net/"><a href="http://repo.openfusion.net/">http://repo.openfusion.net/</a></a></li>
+<li>Source RPMs: <a href="http://www.openfusion.com.au/labs/srpms/"><a href="http://www.openfusion.com.au/labs/srpms">http://www.openfusion.com.au/labs/srpms</a></a></li>
+</ul>
+
+<p>To add the Open Fusion repository to your yum configuration, just
+install the following 'openfusion-release' package:</p>
+
+<pre class="sh_sh">
+# CentOS 5:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm">http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm</a>
+# CentOS 6:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm">http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm</a>
+# CentOS 7:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm">http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm</a>
+</pre>
+
+<p>And here are the openfusion-release packages as links:</p>
+
+<ul>
+<li><a href="http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm">CentOS 5 openfusion-release package</a></li>
+<li><a href="http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm">CentOS 6 openfusion-release package</a></li>
+<li><a href="http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm">CentOS 7 openfusion-release package</a></li>
+</ul>
+
+<p>Feedback and suggestions are <a href="/about.html">welcome</a>. Packaging
+requests are also welcome, particularly when they involve my
+<a href="http://ofn.me/wishlist">wishlist</a>. ;-)</p>
+
+<p>Enjoy.</p>
+<div class="comments"><a href="/linux/openfusion_rpm_repository#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

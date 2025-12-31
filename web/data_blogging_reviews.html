@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="data_blogging_reviews" href="/web/data_blogging_reviews" title="Permalink: Data Blogging Scenarios 1 - Reviews">Data Blogging Scenarios 1 - Reviews</a></h2>
+<p class="story_meta"><span class="story_date">Wed 12 Sep 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/web2.0" title="Posts tagged 'web2.0'">web2.0</a>, <a rel="tag" href="/tags/lifebits" title="Posts tagged 'lifebits'">lifebits</a>, <a rel="tag" href="/tags/microformats" title="Posts tagged 'microformats'">microformats</a>, <a rel="tag" href="/tags/data blogging" title="Posts tagged 'data blogging'">data blogging</a></p>
+<p>Following on from my earlier <a href="/web/data_blogging">data blogging post</a>, and along the
+lines of Jon Udell's
+<a href="http://blog.jonudell.net/2007/08/22/hosted-lifebits-scenarios/">lifebits scenarios</a>,
+here's the first in a series of posts exploring some ideas about how data blogging
+might be interesting in today's Web 2.0 world.</p>
+
+<p>Easy one first: <strong>Reviews</strong>.</p>
+
+<p>When I write a review on my blog of a book I've read or a movie I've seen,
+it should be trivial to syndicate this as a review to multiple relevant
+websites. My book reviews might go to Amazon (who else does good user
+book review aggregation out there?), movies reviews to IMDB, Yahoo Movies,
+Netflix, etc.</p>
+
+<p>I'm already writing prose, so I should just be able to mark it up as a
+microformats microformats:"hReview", add some tags to control syndication,
+and have that content available via one or more RSS or Atom feeds.</p>
+
+<p>I should then just be able to go to my Amazon account, give it the url
+for the feed I want it to monitor for reviews, and - voila! - instant
+user-driven content syndication.</p>
+
+<p>This is a win-win isn't it? Amazon gets to use my review on its website,
+but I get to retain a lot more control in the process:</p>
+
+<ul>
+<li><p>I can author content using my choice of tools instead of filling out a
+textarea on the Amazon website</p></li>
+<li><p>I can easily syndicate content to multiple sites, and/or syndicate
+content selectively as well</p></li>
+<li><p>I can make updates and corrections according to my policies, rather than
+Amazon's (Amazon would of course still be able to decide what to do with
+such updates)</p></li>
+<li><p>I should be able to revoke access to my content to specific websites
+if they do <a href="http://www.gnu.org/philosophy/amazon.html">stupid stuff</a></p></li>
+<li><p>I and my readers get the benefit of retaining and aggregating my content
+on my blog, and all your standard blogging magic (comments, trackbacks,
+tagclouds, etc.) still apply</p></li>
+</ul>
+
+<p>It would probably also be nice if Amazon included a link back to the
+review on my blog which would drive additional traffic my way, and allow
+interested Amazon users to follow any further conversations (comments and
+trackbacks etc.) that have happened there.</p>
+
+<p>So are there any sites out there already doing this?</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

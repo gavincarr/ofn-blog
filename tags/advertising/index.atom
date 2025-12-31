@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/advertising/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/advertising/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[The Future of Advertising]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/future_of_advertising"/>
+    <id>tag:openfusion.net,2007:/web/future_of_advertising</id>
+    <published>2007-11-08T00:00:00Z</published>
+    <updated>2007-11-08T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Great quote from <a href="http://www.scripting.com/">Dave Winer</a> on
+<a href="http://www.scripting.com/stories/2007/11/06/whyGoogleLaunchedOpensocia.html">Why Google launched OpenSocial</a>:</p>
+
+<blockquote>
+  <p>Advertising is on its way to being obsolete. Facebook is just another
+    step along the path. Advertising will get more and more targeted until
+    it disappears, because perfectly targeted advertising is just
+    information.</p>
+</blockquote>
+
+<p>I don't see Facebook seriously threatening Google, as Dave does, but that
+quote is a classic, and long-term (surely!) spot on the money.</p>
+
+<p>I'm much more in agreement with Tim O'Reilly's
+<a href="http://feeds.feedburner.com/~r/oreilly/radar/atom/~3/181186758/opensocial_social_mashups.html">critique of OpenSocial</a>.
+Somehow OpenSocial seems all backwards from the company whose maps openness
+help make mashups a whole new class of application.</p>
+
+<p>It smells a lot like OpenSocial was hastily conceived just to get
+<strong>something</strong> out the door in advance of the Facebook announcements today,
+by Googlers who don't quite grok the power of the <em>open juice</em>.</p>
+]]></content>
+  </entry>
+</feed>

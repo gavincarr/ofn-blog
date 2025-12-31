@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/fork/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/fork/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Parallel Processing Perl Modules]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/parallel_processing_perl_modules"/>
+    <id>tag:openfusion.net,2010:/perl/parallel_processing_perl_modules</id>
+    <published>2010-11-24T00:00:00Z</published>
+    <updated>2010-11-24T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Needed to parallelise some processing in perl the last few days, and
+did a quick survey of some of the parallel processing modules on CPAN,
+of which there is the normal
+<a href="http://search.cpan.org/search?query=parallel+fork&amp;mode=module">bewildering diversity</a>.</p>
+
+<p>As usual, it depends exactly what you're trying to do. In my case I
+just needed to be able to fork a bunch of processes off, have them
+process some data, and hand the results back to the parent.</p>
+
+<p>So here are my notes on a random selection of the available modules.
+The example each time is basically a parallel version of the following
+map:</p>
+
+<pre class="sh_perl">
+my %out = map { $_ ** 2 } 1 .. 50;
+</pre>
+
+<h3 id="parallel::forkmanagerhttp:search.cpan.orgdluxparallel-forkmanager"><a href="http://search.cpan.org/~dlux/Parallel-ForkManager/">Parallel::ForkManager</a></h3>
+
+<p>Object oriented wrapper around 'fork'. Supports parent callbacks.
+Passing data back to parent uses files, and feels a little bit clunky.
+Dependencies: none.</p>
+
+<pre class="sh_perl">
+use Parallel::ForkManager 0.7.6;
+
+my @num = 1 .. 50;
+
+my $pm = Parallel::ForkManager-&gt;new(5);
+
+my %out;
+$pm-&gt;run_on_finish(sub {    # must be declared before first 'start'
+    my ($pid, $exit_code, $ident, $exit_signal, $core_dump, $data) = @_;
+    $out{ $data-&gt;[0] } = $data-&gt;[1];
+});
+
+for my $num (@num) {
+    $pm-&gt;start and next;   # Parent nexts
+
+    # Child
+    my $sq = $num ** 2;
+
+    $pm-&gt;finish(0, [ $num, $sq ]);   # Child exits
+}
+$pm-&gt;wait_all_children;
+</pre>
+
+<p>[Version 0.7.9]</p>
+
+<h3 id="parallel::iteratorhttp:search.cpan.organdyaparallel-iterator"><a href="http://search.cpan.org/~andya/Parallel-Iterator/">Parallel::Iterator</a></h3>
+
+<p>Basically a parallel version of 'map'. Dependencies: none.</p>
+
+<pre class="sh_perl">
+use Parallel::Iterator qw(iterate);
+
+my @num = 1 .. 50;
+
+my $it = iterate( sub {
+    # sub is a closure, return outputs
+    my ($id, $num) = @_;
+    return $num ** 2;
+}, \@num );
+
+my %out = ();
+while (my ($num, $square) = $it-&gt;()) {
+  $out{$num} = $square;
+}
+</pre>
+
+<p>[Version 1.00]</p>
+
+<h3 id="parallel::loopshttp:search.cpan.orgpmorchparallel-loops"><a href="http://search.cpan.org/~pmorch/Parallel-Loops/">Parallel::Loops</a></h3>
+
+<p>Provides parallel versions of 'foreach' and 'while'. It uses 'tie' to allow
+shared data structures between the parent and children. Dependencies:
+Parallel::ForkManager.</p>
+
+<pre class="sh_perl">
+use Parallel::Loops;
+
+my @num = 1 .. 50;
+
+my $pl = Parallel::Loops-&gt;new(5);
+
+my %out;
+$pl-&gt;share(\%out);
+
+$pl-&gt;foreach( \@num, sub {
+    my $num = $_;           # note this uses $_, not @_
+    $out{$num} = $num ** 2;
+});
+</pre>
+
+<p>You can also return values from the subroutine like Iterator, avoiding
+the explicit 'share':</p>
+
+<pre class="sh_perl">
+my %out = $pl-&gt;foreach( \@num, sub {
+    my $num = $_;           # note this uses $_, not @_
+    return ( $num, $num ** 2 );
+});
+</pre>
+
+<p>[Version 0.03]</p>
+
+<h3 id="proc::forkhttp:search.cpan.orgaristotleproc-fork"><a href="http://search.cpan.org/~aristotle/Proc-Fork/">Proc::Fork</a></h3>
+
+<p>Provides an interesting perlish forking interface using blocks. No built-in
+support for returning data from children, but provides examples using pipes.
+Dependencies: Exporter::Tidy.</p>
+
+<pre class="sh_perl">
+use Proc::Fork;
+use IO::Pipe;
+use Storable qw(freeze thaw);
+
+my @num = 1 .. 50;
+my @children;
+
+for my $num (@num) {
+    my $pipe = IO::Pipe-&gt;new;
+
+    run_fork{ child {
+        # Child
+        $pipe-&gt;writer;
+        print $pipe freeze([ $num, $num ** 2 ]);
+        exit;
+    } };
+
+    # Parent
+    $pipe-&gt;reader;
+    push @children, $pipe;
+}
+
+my %out;
+for my $pipe (@children) {
+    my $entry = thaw( &lt;$pipe&gt; );
+    $out{ $entry-&gt;[0] } = $entry-&gt;[1];
+}
+</pre>
+
+<p>[Version 0.71]</p>
+
+<h3 id="parallel::preforkhttp:search.cpan.orgkazuhoparallel-prefork"><a href="http://search.cpan.org/~kazuho/Parallel-Prefork/">Parallel::Prefork</a></h3>
+
+<p>Like Parallel::ForkManager, but adds better signal handling. Doesn't
+seem to provide built-in support for returning data from children.
+Dependencies: Proc::Wait3.</p>
+
+<p>[Version 0.08]</p>
+
+<h3 id="parallel::forkerhttp:search.cpan.orgwsnyderparallel-forker"><a href="http://search.cpan.org/~wsnyder/Parallel-Forker/">Parallel::Forker</a></h3>
+
+<p>More complex module, loosely based on ForkManager (?). Includes better signal
+handling, and supports scheduling and dependencies between different groups
+of subprocesses. Doesn't appear to provide built-in support for passing data
+back from children.</p>
+
+<p>[Version 1.232]</p>
+]]></content>
+  </entry>
+</feed>

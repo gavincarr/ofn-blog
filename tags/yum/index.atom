@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/yum/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/yum/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Yum Error Performing Checksum]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/yum_error_performing_checksum"/>
+    <id>tag:openfusion.net,2012:/linux/yum_error_performing_checksum</id>
+    <published>2012-05-08T00:00:00Z</published>
+    <updated>2012-05-08T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Ok, this has bitten me enough times now that I'm going to blog it so I
+don't forget it again.</p>
+
+<p>Symptom: you're doing a yum update on a centos5 or rhel5 box, using rpms
+from a repository on a centos6 or rhel6 server (or anywhere else with
+a more modern <code>createrepo</code> available), and you get errors like this:</p>
+
+<pre><code><a href="http://example.com/repodata/filelists.sqlite.bz2:">http://example.com/repodata/filelists.sqlite.bz2:</a> [Errno -3] Error performing checksum
+<a href="http://example.com/repodata/primary.sqlite.bz2:">http://example.com/repodata/primary.sqlite.bz2:</a> [Errno -3] Error performing checksum
+</code></pre>
+
+<p>What this really means that yum is too stupid to calculate the sha256
+checksum correctly (and also too stupid to give you a sensible error
+message like "Sorry, primary.sqlite.bz2 is using a sha256 checksum,
+but I don't know how to calculate that").</p>
+
+<p>The fix is simple:</p>
+
+<pre><code>yum install python-hashlib
+</code></pre>
+
+<p>from either rpmforge or epel, which makes the necessary libraries
+available for yum to calculate the new checksums correctly. Sorted.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Yum Download SRPMs]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/yum_download_srpms"/>
+    <id>tag:openfusion.net,2009:/linux/yum_download_srpms</id>
+    <published>2009-09-19T00:00:00Z</published>
+    <updated>2009-09-19T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Found a nice post today on
+<a href="http://www.imminentweb.com/technologies/yum-download-source-rpm">how to use yum to download source RPMs</a>,
+rather than having to do a manual search on the relevant mirror.</p>
+]]></content>
+  </entry>
+</feed>

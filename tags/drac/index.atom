@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/drac/index.atom"/>
+  <updated>2013-11-17T03:25:51Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/drac/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Checking for a Dell DRAC card on linux]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dell_drac"/>
+    <id>tag:openfusion.net,2013:/linux/dell_drac</id>
+    <published>2013-05-20T00:00:00Z</published>
+    <updated>2013-05-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[Note to self: this seems to be the most reliable way of checking whether<br>
+a Dell machine has a DRAC card installed:<br>
+
+<pre class="sh_sh">
+sudo ipmitool sdr elist mcloc
+</pre>
+
+<p>If there is, you'll see some kind of DRAC card:</p>
+
+<pre class="sh_sh">
+iDRAC6           | 00h | ok  |  7.1 | Dynamic MC @ 20h
+</pre>
+
+<p>If there isn't, you'll see only a base management controller:</p>
+
+<pre class="sh_sh">
+BMC              | 00h | ok  |  7.1 | Dynamic MC @ 20h
+</pre>
+
+<p>You need ipmi setup for this (if you haven't already):</p>
+
+<pre class="sh_sh">
+# on RHEL/CentOS etc.
+yum install OpenIPMI
+service ipmi start
+</pre>
+]]></content>
+  </entry>
+</feed>

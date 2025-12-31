@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="symlink_redirects_in_nginx" href="/sysadmin/symlink_redirects_in_nginx" title="Permalink: Symlink redirects in nginx">Symlink redirects in nginx</a></h2>
+<p class="story_meta"><span class="story_date">Wed 13 Feb 2019</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/nginx" title="Posts tagged 'nginx'">nginx</a></p>
+<p>Solved an interesting problem this week using <a href="https://www.nginx.com/">nginx</a>.</p>
+
+<p>We have an internal nginx webserver for distributing datasets with
+dated filenames, like <code>foobar-20190213.tar.gz</code>. We also create a symlink
+called <code>foobar-latest.tar.gz</code>, that is updated to point to the latest
+dataset each time a new version is released. This allows users to just
+use a fixed url to grab the latest release, rather than having to scrape
+the page to figure out which version is the latest.</p>
+
+<p>Which generally works well. However, one wrinkle is that when you download
+via the symlink you end up with a file named with the symlink filename
+(<code>foobar-latest.tar.gz</code>), rather than a dated one. For some use cases this
+is fine, but for others you actually want to know what version of the dataset
+you are using.</p>
+
+<p>What would be ideal would be a way to tell nginx to handle symlinks differently
+from other files. Specifically, if the requested file is a symlink, look up the
+file the symlink points to and issue a redirect to request that file. So you'd
+request <code>foobar-latest.tar.gz</code>, but you'd then be redirected to
+<code>foobar-20190213.tar.gz</code> instead. This gets you the best of both worlds - a
+fixed url to request, but a dated filename delivered. (If you don't need dated
+filenames, of course, you just save to a fixed name of your choice.)</p>
+
+<p>Nginx doesn't support this functionality directly, but it turns out it's pretty
+easy to configure - at least as long as your symlinks are strictly local (i.e.
+your target and your symlink both live in the same directory), and as long as you
+have the nginx embedded perl module included in your nginx install (the one from
+RHEL/CentOS EPEL does, for instance.)</p>
+
+<p>Here's how:</p>
+
+<p>1. Add a couple of helper directives in the <code>http</code> context (that's outside/as
+a sibling to your <code>server</code> section):</p>
+
+<pre><code># Setup a variable with the dirname of the current uri
+# cf. <a href="https://serverfault.com/questions/381545/how-to-extract-only-the-file-name-from-the-request-uri">https://serverfault.com/questions/381545/how-to-extract-only-the-file-name-from-the-request-uri</a>
+map $uri $uri_dirname {
+  ~^(?&lt;capture&gt;.*)/ $capture;
+}
+
+# Use the embedded perl module to return (relative) symlink target filenames
+# cf. <a href="https://serverfault.com/questions/305228/nginx-serve-the-latest-download">https://serverfault.com/questions/305228/nginx-serve-the-latest-download</a>
+perl_set $symlink_target_rel '
+  sub {
+    my $r = shift;
+    my $filename = $r-&gt;filename;
+    return "" if ! -l $filename;
+    my $target = readlink($filename);
+    $target =~ s!^.*/!!;    # strip path (if any)
+    return $target;
+  }
+';
+</code></pre>
+
+<p>2. In a <code>location</code> section (or similar), just add a test on <code>$symlink_target_rel</code>
+and issue a redirect using the variables we defined previously:</p>
+
+<pre><code>location / {
+  autoindex on;
+
+  # Symlink redirects FTW!
+  if ($symlink_target_rel != "") {
+    # Note this assumes that your symlink and target are in the same directory
+    return 301 <a href="https://www.example.com">https://www.example.com</a>$uri_dirname/$symlink_target_rel;
+  }
+}
+</code></pre>
+
+<p>Now when you make a request to a symlinked resource you get redirected instead to
+the target, but everything else is handled using the standard nginx pathways.</p>
+
+<pre><code>$ curl -i -X HEAD <a href="https://www.example.com/foobar/foobar-latest.tar.gz">https://www.example.com/foobar/foobar-latest.tar.gz</a>
+HTTP/1.1 301 Moved Permanently
+Server: nginx/1.12.2
+Date: Wed, 13 Feb 2019 05:23:11 GMT
+Location: <a href="https://www.example.com/foobar/foobar-20190213.tar.gz">https://www.example.com/foobar/foobar-20190213.tar.gz</a>
+</code></pre>
+<div class="comments"><a href="/sysadmin/symlink_redirects_in_nginx#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="mongo_upgrade" href="/sysadmin/mongo_upgrade" title="Permalink: MongoDB Database Upgrades">MongoDB Database Upgrades</a></h2>
+<p class="story_meta"><span class="story_date">Sat 28 Jul 2018</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/mongodb" title="Posts tagged 'mongodb'">mongodb</a></p>
+<p>I've been doing a few upgrades of old standalone (not replica set)
+mongodb databases lately, taking them from 2.6, 3.0, or 3.2 up to 3.6.
+Here's my upgrade process on RHEL/CentOS, which has been working pretty
+smoothly (cf. the mongodb notes here: <a href="https://docs.mongodb.com/manual/tutorial/change-standalone-wiredtiger/">https://docs.mongodb.com/manual/tutorial/change-standalone-wiredtiger/</a>).</p>
+
+<p>First, the WiredTiger storage engine (the default since mongodb 3.2)
+"strongly" recommends using the <code>xfs</code> filesystem on linux, rather than
+<code>ext4</code> (see <a href="https://docs.mongodb.com/manual/administration/production-notes/#prod-notes-linux-file-system">https://docs.mongodb.com/manual/administration/production-notes/#prod-notes-linux-file-system</a>
+for details). So the first thing to do is reorganise your disk to make
+sure you have an xfs filesystem available to hold your upgraded database.
+If you have the disk space, this may be reasonably straightforward; if
+you don't, it's a serious PITA.</p>
+
+<p>Once your filesystems are sorted, here's the upgrade procedure.</p>
+
+<p>1. Take a full <code>mongodump</code> of all your databases</p>
+
+<pre class="sh_sh">
+cd /data    # Any path with plenty of disk available
+for $DB in db1 db2 db3; do
+mongodump -d $DB -o mongodump-$DB-$(date +%Y%m%d)
+done
+</pre>
+
+<p>2. Shut the current <code>mongod</code> down</p>
+
+<pre class="sh_sh">
+systemctl stop mongod
+# Save the current mongodb.conf for reference
+mv /etc/mongodb.conf /etc/mongod.conf.rpmsave
+</pre>
+
+<p>3. Hide the current /var/lib/mongo directory to avoid getting confused later.
+Create your new mongo directory on the xfs filesystem you've prepared e.g. <code>/opt</code>.</p>
+
+<pre class="sh_sh">
+cd /var/lib
+mv mongo mongo-old
+# Create new mongo directory on your (new?) xfs filesytem
+mkdir /opt/mongo
+chown mongod:mongod /opt/mongo
+</pre>
+
+<p>4. Upgrade to mongo v3.6</p>
+
+<pre class="sh_sh">
+vi /etc/yum.repos.d/mongodb.repo
+
+# Add the following section, and disable any other mongodb repos you might have
+[mongodb-org-3.6]
+name=MongoDB 3.6 Repository
+baseurl=<a href="https://repo.mongodb.org/yum/redhat/">https://repo.mongodb.org/yum/redhat/</a>$releasever/mongodb-org/3.6/x86_64/
+gpgcheck=1
+enabled=1
+gpgkey=<a href="https://www.mongodb.org/static/pgp/server-3.6.asc">https://www.mongodb.org/static/pgp/server-3.6.asc</a>
+
+# Then do a yum update on the mongodb packages
+yum update mongodb-org-{server,tools,shell}
+</pre>
+
+<p>5. Check/modify the new <code>mongod.conf</code>. See <a href="https://docs.mongodb.com/v3.6/reference/configuration-options/">https://docs.mongodb.com/v3.6/reference/configuration-options/</a>
+for all the details on the 3.6 config file options. In particular, <code>dbPath</code> should point
+to the new xfs-based mongo directory you created in (3) above.</p>
+
+<pre class="sh_sh">
+vi /etc/mongod.conf
+
+# Your 'storage' settings should look something like this:
+storage:
+  dbPath: /opt/mongo
+  journal:
+    enabled: true
+  engine: "wiredTiger"
+  wiredTiger:
+    collectionConfig:
+      blockCompressor: snappy
+    indexConfig:
+      prefixCompression: true
+</pre>
+
+<p>6. Restart <code>mongod</code></p>
+
+<pre class="sh_sh">
+systemctl daemon-reload
+systemctl enable mongod
+systemctl start mongod
+systemctl status mongod
+</pre>
+
+<p>7. If all looks good, reload the <code>mongodump</code> data from (1):</p>
+
+<pre class="sh_sh">
+cd /data
+for $DB in db1 db2 db3; do
+mongorestore --drop mongodump-$DB-$(date +%Y%m%d)
+done
+</pre>
+
+<p>All done!</p>
+
+<p>These are the basics anyway. This doesn't cover configuring access control on your
+new database, or wrangling SELinux permissions on your database directory, but if
+you're doing those currently you should be able to figure those out.</p>
+<div class="comments"><a href="/sysadmin/mongo_upgrade#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="transfer_host" href="/sysadmin/transfer_host" title="Permalink: Setting up a file transfer host">Setting up a file transfer host</a></h2>
+<p class="story_meta"><span class="story_date">Fri 09 Feb 2018</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/sftp" title="Posts tagged 'sftp'">sftp</a></p>
+<p>Had to setup a new file transfer host recently, with the following requirements:</p>
+
+<ul>
+<li>individual login accounts required (for customers, no anonymous access)</li>
+<li>support for (secure) downloads, ideally via a browser (no special software required)</li>
+<li>support for (secure) uploads, ideally via sftp (most of our customers are familiar with ftp)</li>
+</ul>
+
+<p>Our target was RHEL/CentOS 7, but this should transfer to other linuxes pretty
+readily.</p>
+
+<p>Here's the schema we ended up settling on, which seems to give us a good mix of
+security and flexibility.</p>
+
+<ul>
+<li>use apache with HTTPS and PAM with local accounts, one per customer, and <code>nologin</code>
+shell accounts</li>
+<li>users have their own groups (group=<code>$USER</code>), and also belong to the <code>sftp</code> group</li>
+<li>we use the <code>users</code> group for internal company accounts, but NOT for customers</li>
+<li>customer data directories live in /data</li>
+<li>we use a 3-layer hierarchy for security: <code>/data/chroot_$USER/$USER</code>
+are created with a <code>nologin</code> shell</li>
+<li>the <code>/data/chroot_$USER</code> directory must be owned by <code>root:$USER</code>, with
+permissions <code>750</code>, and is used for an sftp chroot directory (not writeable
+by the user)</li>
+<li>the next-level <code>/data/chroot_$USER/$USER</code> directory should be owned by <code>$USER:users</code>,
+with permissions <code>2770</code> (where <code>users</code> is our internal company user group, so both
+the customer and our internal users can write here)</li>
+<li>we also add an ACL to <code>/data/chroot_$USER</code> to allow the company-internal <code>users</code>
+group read/search access (but not write)</li>
+</ul>
+
+<p>We just use openssh <code>internal-sftp</code> to provide sftp access, with the following config:</p>
+
+<pre class="sh_sh">
+Subsystem sftp internal-sftp
+Match Group sftp
+  ChrootDirectory /data/chroot_%u
+  X11Forwarding no
+  AllowTcpForwarding no
+  ForceCommand internal-sftp -d /%u
+</pre>
+
+<p>So we chroot sftp connections to <code>/data/chroot_$USER</code> and then (via the <code>ForceCommand</code>)
+chdir to <code>/data/chroot_$USER/$USER</code>, so they start off in the writeable part of their
+tree. (If they bother to <code>pwd</code>, they see that they're in <code>/$USER</code>, and they can chdir
+up a level, but there's nothing else there except their <code>$USER</code> directory, and they
+can't write to the chroot.)</p>
+
+<p>Here's a slightly simplified version of the <code>newuser</code> script we use:</p>
+
+<pre class="sh_sh">
+die() {
+  echo $*
+  exit 1
+}
+
+test -n "$1" || die "usage: $(basename $0) &lt;username&gt;"
+
+USERNAME=$1
+
+# Create the user and home directories
+mkdir -p /data/chroot_$USERNAME/$USERNAME
+useradd --user-group -G sftp -d /data/chroot_$USERNAME/$USERNAME -s /sbin/nologin $USERNAME
+
+# Set home directory permissions
+chown root:$USERNAME /data/chroot_$USERNAME
+chmod 750 /data/chroot_$USERNAME
+setfacl -m group:users:rx /data/chroot_$USERNAME
+chown $USERNAME:users /data/chroot_$USERNAME/$USERNAME
+chmod 2770 /data/chroot_$USERNAME/$USERNAME
+
+# Set user password manually
+passwd $USERNAME
+</pre>
+
+<p>And we add an apache config file like the following to <code>/etc/httpd/user.d</code>:</p>
+
+<pre class="sh_sh">
+Alias /CUSTOMER /data/chroot_CUSTOMER/CUSTOMER
+&lt;Directory /data/chroot_CUSTOMER/CUSTOMER&gt;
+Options +Indexes
+Include "conf/auth.conf"
+Require user CUSTOMER
+&lt;/Directory&gt;
+</pre>
+
+<p>(with <code>CUSTOMER</code> changed to the local username), and where <code>conf/auth.conf</code> has
+the authentication configuration against our local PAM users and allows internal
+company users access.</p>
+
+<p>So far so good, but how do we restrict customers to their own <code>/CUSTOMER</code> tree?</p>
+
+<p>That's pretty easy too - we just disallow customers from accessing our apache document
+root, and redirect them to a magic '/user' endpoint using an <code>ErrorDocument 403</code>
+directive:</p>
+
+<pre class="sh_sh">
+&lt;Directory /var/www/html&gt;
+Options +Indexes +FollowSymLinks
+Include "conf/auth.conf"
+# Any user not in auth.conf, redirect to /user
+ErrorDocument 403 "/user"
+&lt;/Directory&gt;
+</pre>
+
+<p>with <code>/user</code> defined as follows:</p>
+
+<pre class="sh_sh">
+# Magic /user endpoint, redirecting to /$USERNAME
+&lt;Location /user&gt;
+Include "conf/auth.conf"
+Require valid-user
+RewriteEngine On
+RewriteCond %{LA-U:REMOTE_USER} ^[a-z].*
+RewriteRule ^\/(.*)$ /%{LA-U:REMOTE_USER}/ [R]
+&lt;/Location&gt;
+</pre>
+
+<p>The combination of these two says that any valid user <em>NOT</em> in auth.conf should
+be redirected to their own <code>/CUSTOMER</code> endpoint, so each customer user lands
+there, and can't get anywhere else.</p>
+
+<p>Works well, no additional software is required over vanilla apache and openssh,
+and it still feels relatively simple, while meeting our security requirements.</p>
+<div class="comments"><a href="/sysadmin/transfer_host#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="extract" href="/sysadmin/extract" title="Permalink: Extract - some devops yang">Extract - some devops yang</a></h2>
+<p class="story_meta"><span class="story_date">Wed 26 Sep 2012</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/devops" title="Posts tagged 'devops'">devops</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>If you're a modern sysadmin you've probably been sipping at the devops
+koolaid and trying out one or more of the current system configuration
+management tools like puppet or chef.</p>
+
+<p>These tools are awesome - particularly for homogenous large-scale
+deployments of identical nodes.</p>
+
+<p>In practice in the enterprise, though, things get more messy. You can
+have legacy nodes that can't be puppetised due to their sensitivity and
+importance; or nodes that are sufficiently unusual that the payoff of
+putting them under configuration management doesn't justify the work;
+or just systems which you don't have full control over.</p>
+
+<p>We've been using a simple tool called extract in these kinds of
+environments, which pulls a given set of files from remote hosts and
+stores them under version control in a set of local per-host trees.</p>
+
+<p>You can think of it as the yang to puppet or chef's yin - instead of
+pushing configs onto remote nodes, it's about pulling configs <em>off</em>
+nodes, and storing them for tracking and change control.</p>
+
+<p>We've been primarily using it in a RedHat/CentOS environment, so we
+use it in conjunction with
+<a href="http://www.openfusion.net/linux/rpm_find_changes">rpm-find-changes</a>,
+which identifies all the config files under /etc that have been
+changed from their deployment versions, or are custom files not
+belonging to a package.</p>
+
+<p>Extract doesn't care where its list of files to extract comes from, so
+it should be easily customised for other environments.</p>
+
+<p>It uses a simple <code>extract.conf</code> shell-variable-style config file,
+like this:</p>
+
+<pre class="sh_sh">
+# Where extracted files are to be stored (in per-host trees)
+EXTRACT_ROOT=/data/extract
+
+# Hosts from which to extract (space separated)
+EXTRACT_HOSTS=host1 host2 host3
+
+# File containing list of files to extract (on the remote host, not locally)
+EXTRACT_FILES_REMOTE=/var/cache/rpm-find-changes/etc.txt
+</pre>
+
+<p>Extract also allows arbitrary scripts to be called at the beginning
+(setup) and end (teardown) of a run, and before and/or after each host.
+Extract ships with some example shell scripts for loading ssh keys, and
+checking extracted changes into git or bzr. These hooks are also
+configured in the <code>extract.conf</code> config e.g.:</p>
+
+<pre class="sh_sh">
+# Pre-process scripts
+# PRE_EXTRACT_SETUP - run once only, before any extracts are done
+PRE_EXTRACT_SETUP=pre_extract_load_ssh_keys
+# PRE_EXTRACT_HOST - run before each host extraction
+#PRE_EXTRACT_HOST=pre_extract_noop
+
+# Post process scripts
+# POST_EXTRACT_HOST - run after each host extraction
+POST_EXTRACT_HOST=post_extract_git
+# POST_EXTRACT_TEARDOWN - run once only, after all extracts are completed
+#POST_EXTRACT_TEARDOWN=post_extract_touch
+</pre>
+
+<p>Extract is available on <a href="https://github.com/gavincarr/extract">github</a>, and
+packages for RHEL/CentOS 5 and 6 are available from
+<a href="http://ofn.me/ofrepo">my repository</a>.</p>
+
+<p>Feedback/pull requests always welcome.</p>
+<div class="comments"><a href="/sysadmin/extract#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="hosttag" href="/sysadmin/hosttag" title="Permalink: Hosttag - Tagging for Hosts">Hosttag - Tagging for Hosts</a></h2>
+<p class="story_meta"><span class="story_date">Wed 23 Feb 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/redis" title="Posts tagged 'redis'">redis</a>, <a rel="tag" href="/tags/ruby" title="Posts tagged 'ruby'">ruby</a></p>
+<p>When you have more than a handful of hosts on your network, you need to
+start keeping track of what services are living where, what roles
+particular servers have, etc. This can be documentation-based (say on a
+wiki, or offline), or it can be implicit in a configuration management
+system. Old-school sysadmins often used dns TXT records for these kind of
+notes, on the basis that it was easy to look them up from the command
+line from anywhere.</p>
+
+<p>I've been experimenting with the idea of using lightweight tags attached
+to hostnames for this kind of data, and it's been working really nicely.
+Hosttag is just a couple of ruby command line utilities, one (<code>hosttag</code>
+or <code>ht</code>) for doing tag or host lookups, and one (<code>htset</code>/<code>htdel</code>) for
+doing adds and deletes. Both are network based, so you can do lookups
+from wherever you are, rather than having to go to somewhere centralised.</p>
+
+<p>Hosttag uses a <a href="http://redis.io/">redis</a> server to store the hostname-tag
+and tag-hostname mappings as redis sets, which makes queries lightning
+fast, and setup straightforward.</p>
+
+<p>So let's see it in action (rpms available in
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">my yum repo</a>):</p>
+
+<pre class="sh_sh">
+# Installation - first install redis somewhere, and setup a 'hosttag'
+# dns alias to the redis host (or use the `-s &lt;server&gt;` option in
+# the examples that follow). e.g. on CentOS:
+$ yum install redis rubygem-redis
+
+# Install hosttag as an rpm package (from my yum repo).
+# Also requires/installs the redis rubygem.
+$ yum install hosttag
+# gem version coming soon (gem install hosttag)
+
+# Setup some test data (sudo is required for setting and deleting)
+# Usage: htset --tag &lt;host&gt; &lt;tag1&gt; &lt;tag2&gt; &lt;tag3&gt; ...
+$ sudo htset --tag server1 dns dell ldap server centos centos5 i386 syd
+$ sudo htset --tag server2 dns dell ldap server debian debian6 x86_64 mel
+$ sudo htset --tag server3 hp nfs server centos centos6 x86_64 syd
+$ sudo htset --tag lappy laptop ubuntu maverick i386 syd
+
+# Now run some queries
+# Query by tag
+$ ht dns
+server1 server2
+$ ht i386
+lappy server1
+
+# Query by host
+$ ht server2
+debian debian6 dell dns ldap mel server x86_64
+
+# Multiple arguments
+$ ht --or centos debian
+server1 server2 server3
+$ ht --and dns ldap
+server1 server2
+
+# All hosts
+$ ht --all
+lappy server1 server2 server3
+# All tags
+$ ht --all-tags
+centos centos5 centos6 debian debian6 dell dns hp i386 laptop ldap \
+maverick mel nfs server syd ubuntu x86_64
+</pre>
+
+<p>An obvious use case is to perform actions on multiple hosts using your
+ssh loop of choice e.g.</p>
+
+<pre class="sh_sh">
+$ sshr $(ht centos) 'yum -y update'
+</pre>
+
+<p>Finally, a warning: hosttag doesn't have any security built in yet, so it
+should only be used on trusted networks.</p>
+
+<p>Source code is on <a href="https://github.com/gavincarr/hosttag">github</a> - patches
+welcome :-).</p>
+<div class="comments"><a href="/sysadmin/hosttag#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="cronologue" href="/sysadmin/cronologue" title="Permalink: Cronologue">Cronologue</a></h2>
+<p class="story_meta"><span class="story_date">Sat 04 Dec 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/cronologue" title="Posts tagged 'cronologue'">cronologue</a>, <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a></p>
+<p>Came across <a href="https://github.com/vvuksan/cronologger">cronologger</a>
+(<a href="http://vuksan.com/blog/2010/07/06/store-your-cron-output-with-cronologger/">blog post</a>)
+recently (via <a href="http://www.unixdaemon.net/tools/adventures-in-cronologger.html">Dean Wilson</a>),
+which is a simple wrapper script you use around your <code>cron(8)</code> jobs, which
+captures any stdout and stderr output and logs it to a couchdb database,
+instead of the traditional behaviour of sending it to you as email.</p>
+
+<p>It's a nice idea, particularly for jobs with important output where it
+would be nice to able to look back in time more easily than by trawling
+through a noisy inbox, or for sites with lots of cron jobs where the sheer
+volume is difficult to handle usefully as email.</p>
+
+<p>Cronologger comes with a simple web interface for displaying your cron jobs,
+but so far it's pretty rudimentary. I quickly realised that this was another
+place (cf. <a href="/blosxom/blosxom4nagios">blosxom4nagios</a>) where
+<a href="http://blosxom.sourceforge.net/">blosxom</a> could be used to provide a pretty
+useful gui with very little work.</p>
+
+<p>Thus: <a href="https://github.com/gavincarr/cronologue">cronologue</a>.</p>
+
+<p><code>cronologue(1)</code> is the wrapper, written in perl, which logs job records and
+and stdout/stderr output via standard HTTP PUTs back to a designated apache
+server, as flat text files. Parameters can be used to control whether job
+records are always created, or only when there is output produced. There's
+also a --passthru mode in which stdout and stderr streams are still output,
+allowing both email and cronologue output to be produced.</p>
+
+<p>On the server side a custom blosxom install is used to display the job records,
+which can be filtered by hostname or by date. There's also an RSS feed available.</p>
+
+<p>Obligatory screenshot:</p>
+
+<p><img src="/images/cronologue.png" width="600" height="564" alt="Cronologue GUI"></p>
+
+<p><strong>Update:</strong> I should add that RPMs for CentOS5 (but which will probably work on
+most RPM-based distros) are available from
+<a href="/linux/openfusion_rpm_repository">my yum repository</a>.</p>
+<div class="comments"><a href="/sysadmin/cronologue#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="exploring_riak" href="/sysadmin/exploring_riak" title="Permalink: Exploring Riak">Exploring Riak</a></h2>
+<p class="story_meta"><span class="story_date">Tue 16 Nov 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/riak" title="Posts tagged 'riak'">riak</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/brackup" title="Posts tagged 'brackup'">brackup</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p>Been playing with <a href="http://www.basho.com/Riak.html">Riak</a> recently, which is
+one of the modern dynamo-derived nosql databases (the other main ones being
+Cassandra and Voldemort). We're evaluating it for use as a really large
+<a href="http://code.google.com/p/brackup/">brackup</a> datastore, the primary attraction
+being the near linear scalability available by adding (relatively cheap) new
+nodes to the cluster, and decent availability options in the face of node
+failures.</p>
+
+<p>I've built riak packages for RHEL/CentOS 5, available at my
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">repository</a>,
+and added support for a riak 'target' to the
+<a href="http://search.cpan.org/dist/Brackup/">latest version (1.10)</a> of brackup
+(packages also available at my repo).</p>
+
+<p>The first thing to figure out is the maximum number of nodes you expect
+your riak cluster to get to. This you use to size the <code>ring_creation_size</code>
+setting, which is the number of partitions the hash space is divided into.
+It must be a power of 2 (64, 128, 256, etc.), and the reason it's important
+is that it cannot be easily changed after the cluster has been created.
+The rule of thumb is that for performance you want at least 10 partitions
+per node/machine, so the default <code>ring_creation_size</code> of 64 is really only
+useful up to about 6 nodes. 128 scales to 10-12, 256 to 20-25, etc. For more
+info see the <a href="https://wiki.basho.com/display/RIAK/Configuration+Files">Riak Wiki</a>.</p>
+
+<p>Here's the script I use for configuring a new node on CentOS. The main
+things to tweak here are the <code>ring_creation_size</code> you want (here I'm using
+512, for a biggish cluster), and the interface to use to get the default ip
+address (here <code>eth0</code>, or you could just hardcode 0.0.0.0 instead of <code>$ip</code>).</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+# Riak configuration script for CentOS/RHEL
+
+# Install riak (and IO::Interface, for next)
+yum -y install riak perl-IO-Interface
+
+# To set app.config:web_ip to use primary ip, do:
+perl -MIO::Interface::Simple -i \
+  -pe "BEGIN { \$ip = IO::Interface::Simple-&gt;new(q/eth0/)-&gt;address; }
+      s/127\.0\.0\.1/\$ip/" /etc/riak/app.config
+
+# To add a ring_creation_size clause to app.config, do:
+perl -i \
+  -pe 's/^((\s*)%% riak_web_ip)/$2%% ring_creation_size is the no. of partitions to divide the hash
+$2%% space into (default: 64).
+$2\{ring_creation_size, 512\},
+
+$1/' /etc/riak/app.config
+
+# To set riak vm_args:name to hostname do:
+perl -MSys::Hostname -i -pe 's/127\.0\.0\.1/hostname/e' /etc/riak/vm.args
+
+# display (bits of) config files for checking
+echo
+echo '********************'
+echo /etc/riak/app.config
+echo '********************'
+head -n30 /etc/riak/app.config
+echo
+echo '********************'
+echo /etc/riak/vm.args
+echo '********************'
+cat /etc/riak/vm.args
+</pre>
+
+<p>Save this to a file called e.g. <code>riak_configure</code>, and then to configure a couple
+of nodes you do the following (note that <code>NODE</code> is any old internal hostname you use
+to ssh to the host in question, but <code>FIRST_NODE</code> needs to use the actual <code>-name</code>
+parameter defined in <code>/etc/riak/vm.args</code> on your first node):</p>
+
+<pre class="sh_sh">
+# First node
+NODE=node1
+cat riak_configure | ssh $NODE sh
+ssh $NODE 'chkconfig riak on; service riak start'
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+
+# All nodes after the first
+FIRST_NODE=riak@node1.example.com
+NODE=node2
+cat riak_configure | ssh $NODE sh
+ssh $NODE "chkconfig riak on; service riak start &amp;&amp; riak-admin join $FIRST_NODE"
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+</pre>
+
+<p>That's it. You should now have a working riak cluster accessible on port 8098 on your
+cluster nodes.</p>
+<div class="comments"><a href="/sysadmin/exploring_riak#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="mysql_blocked_hosts" href="/sysadmin/mysql_blocked_hosts" title="Permalink: MySQL blocked hosts">MySQL blocked hosts</a></h2>
+<p class="story_meta"><span class="story_date">Wed 31 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/mysql" title="Posts tagged 'mysql'">mysql</a>, <a rel="tag" href="/tags/nagios" title="Posts tagged 'nagios'">nagios</a></p>
+<p>Here's an interesting one: one of my clients has been seeing mysql
+db connections from one of their app servers (and only one) being
+periodically locked out, with the following error message reported
+when attempting to connect:</p>
+
+<pre><code>Host _hostname_ is blocked because of many connection errors.
+Unblock with 'mysqladmin flush-hosts'.
+</code></pre>
+
+<p>There's no indication in any of the database logs of anything
+untoward, or any connection errors at all, in fact. As a workaround,
+we've bumped up the <code>max_connect_errors</code> setting on the mysql
+instance, and haven't really had time to dig much further.</p>
+
+<p>Till tonight, when I decided to figure out what was going on.</p>
+
+<p>Turns out there's plenty of other people seeing this too, although
+MySQL seems to be in "it's not a bug, it's a feature" mode - see
+<a href="http://bugs.mysql.com/bug.php?id=24761">this bug report</a>.</p>
+
+<p>That thread helped clue me in, however. Turns out that mysql counts
+<strong>any</strong> connection to the database, even ones that don't attempt to
+make an actual database connection, as a connection error, but they
+only <strong>log</strong> ones that attempt to login. So there's a nice class of
+silent errors - and in fact, a nice DOS attack against MySQL - if
+you make standard TCP connections to mysql without logging in.</p>
+
+<p>We, being clever and careful, were doing exactly that with
+<a href="http://www.nagios.org/">nagios</a> - making a simple TCP connection to
+port 3306 - in order to simply and cheaply check that mysql was
+listening on that port. Hmmmm.</p>
+
+<p>Easy enough to remedy, of course, once you figure out what's going
+on. I even had a nice nagios plugin lying around to let me do more
+sophisticated database checks -
+<a href="http://www.openfusion.com.au/labs/nagios/">check_db_query_rowcount</a> -
+so just had to replace the simple check_tcp check with that, and all
+is right with the world.</p>
+
+<p>But it's a plain and simple bug, and MySQL need to get it fixed.
+Personally I think a simple tcp connection should not count as a
+connection error at all without a login attempt (assuming it's not
+left half-open etc.). Alternatively, if you do want to count that
+as a connection error fine, but at least log some kind of error so
+the issue is discoverable and can be handled by someone.</p>
+
+<p>Silent errors are deadly.</p>
+<div class="comments"><a href="/sysadmin/mysql_blocked_hosts#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

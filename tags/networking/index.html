@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="dual_upstream_gateways_in_centos_revisited" href="/linux/dual_upstream_gateways_in_centos_revisited" title="Permalink: Simple dual upstream gateways in CentOS, revisited">Simple dual upstream gateways in CentOS, revisited</a></h2>
+<p class="story_meta"><span class="story_date">Sun 05 May 2019</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/networking" title="Posts tagged 'networking'">networking</a></p>
+<p>Recently had to setup a few servers that needed dual upstream gateways,
+and used an <a href="/linux/dual_upstream_gateways_in_centos">ancient blog post</a>
+I wrote 11 years ago (!) to get it all working. This time around I hit a
+gotcha that I hadn't noted in that post, and used a simpler method to
+define the rules, so this is an updated version of that post.</p>
+
+<p>Situation: you have two upstream gateways (<code>gw1</code> and <code>gw2</code>) on separate
+interfaces and subnets on your linux server. Your default route is via <code>gw1</code>
+(so all outward traffic, and most incoming traffic goes via that), but you
+want to be able to use <code>gw2</code> as an alternative ingress pathway, so that
+packets that have come in on <code>gw2</code> go back out that interface.</p>
+
+<p>(Everything below done as root, so <code>sudo -i</code> first if you need to.)</p>
+
+<p>1) First, define a few variables to make things easier to modify/understand:</p>
+
+<pre class="sh_sh">
+# The device/interface on the `gw2` subnet
+GW2_DEV=eth1
+# The ip address of our `gw2` router
+GW2_ROUTER_ADDR=172.16.2.254
+# Our local ip address on the `gw2` subnet i.e. $GW2_DEV's address
+GW2_LOCAL_ADDR=172.16.2.10
+</pre>
+
+<p>2) The gotcha I hit was that 'strict reverse-path filtering' in the kernel
+will drop all asymmetrically routed entirely, which will kill our response
+traffic. So the first thing to do is make sure that is either turned off
+or set to 'loose' instead of 'strict':</p>
+
+<pre class="sh_sh">
+# Check the rp_filter setting for $GW2_DEV
+# A value of '0' means rp_filtering is off, '1' means 'strict', and '2' means 'loose'
+$ cat /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+1
+# For our purposes values of either '0' or '2' will work. '2' is slightly
+# more conservative, so we'll go with that.
+echo 2 &gt; /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+$ cat /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+2
+</pre>
+
+<p>3) Define an extra routing table called <code>gw2</code> e.g.</p>
+
+<pre class="sh_sh">
+$ cat /etc/iproute2/rt_tables
+#
+# reserved values
+#
+255     local
+254     main
+253     default
+0       unspec
+#
+# local tables
+#
+102     gw2
+#
+</pre>
+
+<p>4) Add a default route via <code>gw2</code> (here 172.16.2.254) to the <code>gw2</code> routing table:</p>
+
+<pre class="sh_sh">
+$ echo "default table gw2 via $GW2_ROUTER_ADDR" &gt; /etc/sysconfig/network-scripts/route-${GW2_DEV}
+$ cat /etc/sysconfig/network-scripts/route-${GW2_DEV}
+default table gw2 via 172.16.2.254
+</pre>
+
+<p>5) Add an iproute 'rule' saying that packets that come in on our $GW2_LOCAL_ADDR
+should use routing table <code>gw2</code>:</p>
+
+<pre class="sh_sh">
+$ echo "from $GW2_LOCAL_ADDR table gw2" &gt; /etc/sysconfig/network-scripts/rule-${GW2_DEV}
+$ cat /etc/sysconfig/network-scripts/rule-${GW2_DEV}
+from 172.16.2.10 table gw2
+</pre>
+
+<p>6) Take $GW2_DEV down and back up again, and test:</p>
+
+<pre class="sh_sh">
+$ ifdown $GW2_DEV
+$ ifup $GW2_DEV
+
+# Test that incoming traffic works as expected e.g. on an external server
+$ ssh -v server-via-gw2
+</pre>
+
+<p>For more, see:</p>
+
+<ul>
+<li><a href="http://lartc.org/lartc.html">Linux Advanced Routing and Traffic Control HOWTO</a></li>
+<li><a href="http://www.policyrouting.org/PolicyRoutingBook/ONLINE/TOC.html">Policy Routing With Linux Book</a></li>
+</ul>
+<div class="comments"><a href="/linux/dual_upstream_gateways_in_centos_revisited#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="dual_upstream_gateways_in_centos" href="/linux/dual_upstream_gateways_in_centos" title="Permalink: Simple dual upstream gateways in CentOS">Simple dual upstream gateways in CentOS</a></h2>
+<p class="story_meta"><span class="story_date">Fri 23 May 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/networking" title="Posts tagged 'networking'">networking</a></p>
+<p><br></p>
+
+<p><strong>Update 2019-05-05:</strong> see <a href="/linux/dual_upstream_gateways_in_centos_take_2">this revised post</a>
+for a simpler implementation method and a gotcha to watch out for. HT to Jim
+MacLeod for suggested improvements in his comments below.</p>
+
+<p><br>
+<br></p>
+
+<p>Had to setup some simple policy-based routing on CentOS again recently, and had
+forgotten the exact steps. So here's the simplest recipe for CentOS that seems
+to work. This assumes you have two upstream gateways (gw1 and gw2), and that
+your default route is gw1, so all you're trying to do is have packets that come
+in on gw2 go back out gw2.</p>
+
+<p>1) Define an extra routing table e.g.</p>
+
+<pre><code>$ cat /etc/iproute2/rt_tables
+#
+# reserved values
+#
+255     local
+254     main
+253     default
+0       unspec
+#
+# local tables
+#
+102     gw2
+#
+</code></pre>
+
+<p>2) Add a default route via gw2 (here 172.16.2.254) to table gw2 on the
+appropriate interface (here <code>eth1</code>) e.g.</p>
+
+<pre><code>$ cat /etc/sysconfig/network-scripts/route-eth1
+default table gw2 via 172.16.2.254
+</code></pre>
+
+<p>3) Add an <code>ifup-local</code> script to add a rule to use table gw2 for <code>eth1</code> packets e.g.</p>
+
+<pre><code>$ cat /etc/sysconfig/network-scripts/ifup-local
+#!/bin/bash
+#
+# Script to add/delete routing rules for gw2 devices
+#
+
+GW2_DEVICE=eth1
+GW2_LOCAL_ADDR=172.16.2.1
+
+if [ $(basename $0) = ifdown-local ]; then
+  OP=del
+else
+  OP=add
+fi
+
+if [ "$1" = "$GW2_DEVICE" ]; then
+  ip rule $OP from $GW2_LOCAL_ADDR table gw2
+fi
+</code></pre>
+
+<p>4) Use the <code>ifup-local</code> script also as <code>ifdown-local</code>, to remove that rule</p>
+
+<pre><code>$ cd /etc/sysconfig/network-scripts
+$ ln -s ifup-local ifdown-local
+</code></pre>
+
+<p>5) Restart networking, and you're done!</p>
+
+<pre><code># service network restart
+</code></pre>
+
+<p>For more, see:</p>
+
+<ul>
+<li><a href="http://lartc.org/lartc.html">Linux Advanced Routing and Traffic Control HOWTO</a></li>
+<li><a href="http://www.policyrouting.org/PolicyRoutingBook/ONLINE/TOC.html">Policy Routing With Linux Book</a></li>
+</ul>
+<div class="comments"><a href="/linux/dual_upstream_gateways_in_centos#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

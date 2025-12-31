@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="x250_centos" href="/linux/x250_centos" title="Permalink: ThinkPad X250 on CentOS 7">ThinkPad X250 on CentOS 7</a></h2>
+<p class="story_meta"><span class="story_date">Tue 06 Oct 2015</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p>Wow, almost a year since the last post. Definitely time to reboot the blog.</p>
+
+<p>Got to replace my aging ThinkPad X201 with a lovely shiny new
+<a href="http://shop.lenovo.com/us/en/laptops/thinkpad/x-series/x250/">ThinkPad X250</a>
+over the weekend. Specs are:</p>
+
+<ul>
+<li>CPU: Intel(R) Core(TM) i5-5300U CPU @ 2.30GHz</li>
+<li>RAM: 16GB PC3-12800 DDR3L SDRAM 1600MHz SODIMM</li>
+<li>Disk: 256GB SSD (swapped out for existing Samsung SSD)</li>
+<li>Display: 12.5" 1920x1080 IPS display, 400nit, non-touch</li>
+<li>Graphics: Intel Graphics 5500</li>
+<li>Wireless: Intel 7265 AC/B/G/N Dual Band Wireless and Bluetooth 4.0</li>
+<li>Batteries: 1 3-cell internal, 1 6-cell hot-swappable</li>
+</ul>
+
+<p>A very nice piece of kit!</p>
+
+<p>Just wanted to document what works and what doesn't (so far) on my standard OS,
+CentOS 7, with RH kernel 3.10.0-229.11.1. I had to install the following
+additional packages:</p>
+
+<ul>
+<li>iwl7265-firmware (for wireless support)</li>
+<li>acpid (for the media buttons)</li>
+</ul>
+
+<p>Working so far:</p>
+
+<ul>
+<li>media buttons (Fn + F1/mute, F2/softer, F3/louder - see below for configuration)</li>
+<li>wifi button (Fn + F8 - worked out of the box)</li>
+<li>keyboard backlight (Fn + space, out of the box)</li>
+<li>sleep/resume (out of the box)</li>
+<li>touchpad hard buttons (see below)</li>
+<li>touchpad soft buttons (out of the box)</li>
+</ul>
+
+<p>Not working / unconfigured so far:</p>
+
+<ul>
+<li>brightness buttons (Fn + F5/F6)</li>
+<li>fingerprint reader (supposedly works with <code>fprintd</code>)</li>
+</ul>
+
+<p>Not working / no ACPI codes:</p>
+
+<ul>
+<li>mute microphone button (Fn + F4)</li>
+<li>application buttons (Fn + F9-F12)</li>
+</ul>
+
+<p>Uncertain/not tested yet:</p>
+
+<ul>
+<li>switch video mode (Fn + F7)</li>
+</ul>
+
+<p>To get the touchpad working I needed to use the "evdev" driver rather than the
+"Synaptics" one - I added the following as <code>/etc/X11/xorg.conf.d/90-evdev.conf</code>:</p>
+
+<pre class="sh_xorg">
+Section "InputClass"
+  Identifier "Touchpad/TrackPoint"
+  MatchProduct "PS/2 Synaptics TouchPad"
+  MatchDriver "evdev"
+  Option "EmulateWheel" "1"
+  Option "EmulateWheelButton" "2"
+  Option "Emulate3Buttons" "0"
+  Option "XAxisMapping" "6 7"
+  Option "YAxisMapping" "4 5"
+EndSection
+</pre>
+
+<p>This gives me 3 working hard buttons above the touchpad, including middle-mouse-
+button for paste.</p>
+
+<p>To get fonts scaling properly I needed to add a monitor section as
+<code>/etc/X11/xorg.conf.d/50-monitor.conf</code>, specifically for the <code>DisplaySize</code>:</p>
+
+<pre class="sh_xorg">
+Section "Monitor"
+  Identifier    "Monitor0"
+  VendorName    "Lenovo ThinkPad"
+  ModelName     "X250"
+  DisplaySize   276 155
+  Option        "DPMS"
+EndSection
+</pre>
+
+<p>and also set the dpi properly in my <code>~/.Xdefaults</code>:</p>
+
+<pre class="sh_sh">
+*.dpi: 177
+</pre>
+
+<p>This fixes font size nicely in Firefox/Chrome and terminals for me.</p>
+
+<p>I also found my mouse movement was too slow, which I fixed with:</p>
+
+<pre class="sh_sh">
+xinput set-prop 11 "Device Accel Constant Deceleration" 0.7
+</pre>
+
+<p>(which I put in my old-school <code>~/.xsession</code> file).</p>
+
+<p>Finally, getting the media keys involved installing acpid and setting up
+the appropriate magic in 3 files in <code>/etc/acpid/events</code>:</p>
+
+<pre class="sh_sh">
+# /etc/acpi/events/volumedown
+event=button/volumedown
+action=/etc/acpi/actions/volume.sh down
+
+# /etc/acpi/events/volumeup
+event=button/volumeup
+action=/etc/acpi/actions/volume.sh up
+
+# /etc/acpi/events/volumemute
+event=button/mute
+action=/etc/acpi/actions/volume.sh mute
+</pre>
+
+<p>Those files capture the ACPI events and handle them via a custom script in
+<code>/etc/acpi/actions/volume.sh</code>, which uses <code>amixer</code> from <code>alsa-utils</code>. Volume
+control worked just fine, but muting was a real pain to get working correctly
+due to what seems like a bug in amixer - <code>amixer -c1 sset Master playback toggle</code>
+doesn't toggle correctly - it mutes fine, but then doesn't unmute all
+the channels it mutes!</p>
+
+<p>I worked around it by figuring out the specific channels that <code>sset Master</code>
+was muting, and then handling them individually, but it's definitely not as clean:</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+#
+# /etc/acpi/actions/volume.sh (must be executable)
+#
+
+PATH=/usr/bin
+
+die() {
+  echo $*
+  exit 1
+}
+usage() {
+  die "usage: $(basename $0) up|down|mute"
+}
+
+test -n "$1" || usage
+
+ACTION=$1
+shift
+
+case $ACTION in
+  up)
+    amixer -q -c1 -M sset Master 5%+ unmute
+    ;;
+  down)
+    amixer -q -c1 -M sset Master 5%- unmute
+    ;;
+  mute)
+    # Ideally the next command should work, but it doesn't unmute correctly
+#   amixer -q -c1 sset Master playback toggle
+
+    # Manual version for ThinkPad X250 channels
+    # If adapting for another machine, 'amixer -C$DEV contents' is your friend (NOT 'scontents'!)
+    SOUND_IS_OFF=$(amixer -c1 cget iface=MIXER,name='Master Playback Switch' | grep 'values=off')
+    if [ -n "$SOUND_IS_OFF" ]; then
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    on
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' on
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   on
+    else
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    off
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' off
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   off
+    fi
+    ;;
+  *)
+    usage
+    ;;
+esac
+</pre>
+
+<p>So in short, really pleased with the X250 so far - the screen is lovely, battery
+life seems great, I'm enjoying the keyboard, and most things have Just
+Worked or have been pretty easily configurable with CentOS. Happy camper!</p>
+
+<p>References:</p>
+
+<ul>
+<li><a href="https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250">https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250</a></li>
+<li><a href="http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/">http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/</a></li>
+<li><a href="http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250">http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250</a></li>
+<li><a href="https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/">https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/</a></li>
+</ul>
+<div class="comments"><a href="/linux/x250_centos#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="scansnap_1300i" href="/linux/scansnap_1300i" title="Permalink: Fujitsu ScanSnap 1300i on RHEL/CentOS">Fujitsu ScanSnap 1300i on RHEL/CentOS</a></h2>
+<p class="story_meta"><span class="story_date">Sun 21 Sep 2014</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/scanning" title="Posts tagged 'scanning'">scanning</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/usb" title="Posts tagged 'usb'">usb</a></p>
+<p>Just picked up a shiny new Fujitsu ScanSnap 1300i ADF scanner to get
+more serious about less paper.</p>
+
+<p><img src="/public/images/scansnap_1300i.jpg" alt="Fujitsu ScanSnap 1300i" id="fujitsuscansnap1300i"></p>
+
+<p>I chose the 1300i on the basis of the nice small form factor, and that SANE
+<a href="http://www.sane-project.org/cgi-bin/driver.pl?manu=fujitsu&amp;model=scansnap&amp;bus=any&amp;v=&amp;p">reports</a>
+it having 'good' support with current SANE backends. I'd also been able
+to find success stories of other linux users getting the similar S1300
+working okay:</p>
+
+<ul>
+<li><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux"><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux">http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux</a></a></li>
+<li><a href="http://polyoperable.cmready.com/?p=206"><a href="http://polyoperable.cmready.com/?p=206">http://polyoperable.cmready.com/?p=206</a></a></li>
+<li><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu"><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu">https://klein2.de/39-fujitsuscansnaps1300ubuntu</a></a></li>
+</ul>
+
+<p>Here's my experience getting the S1300i up and running on CentOS 6.</p>
+
+<p>I had the following packages already installed on my CentOS 6
+workstation, so I didn't need to install any new software:</p>
+
+<ul>
+<li>sane-backends</li>
+<li>sane-backends-libs</li>
+<li>sane-frontends</li>
+<li>xsane</li>
+<li>gscan2pdf (from rpmforge)</li>
+<li>gocr (from rpmforge)</li>
+<li>tesseract (from <a href="http://ofn.me/ofrepo">my repo</a>)</li>
+</ul>
+
+<p>I plugged the S1300i in (via the dual USB cables instead of the power
+supply - nice!), turned it on (by opening the top cover) and then ran
+<code>sudo sane-find-scanner</code>. All good:</p>
+
+<pre class="sh_sh">
+found USB scanner (vendor=0x04c5 [FUJITSU], product=0x128d [ScanSnap S1300i]) at libusb:001:013
+# Your USB scanner was (probably) detected. It may or may not be supported by
+# SANE. Try scanimage -L and read the backend's manpage.
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - no scanner found.</p>
+
+<p>I downloaded the S1300 firmware Luuk had provided in his post and
+installed it into <code>/usr/share/sane/epjitsu</code>, and then updated
+<code>/etc/sane.d/epjitsu.conf</code> to reference it:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300_0C26.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - still no scanner found. Hmmm.</p>
+
+<p>Rebooted into windows, downloaded the Fujitsu ScanSnap Manager package
+and installed it. Grubbed around in C:/Windows and found the following 4
+firmware packages:</p>
+
+<ul>
+<li><a href="/public/files/300_0C00.nal">300_0C00.nal</a></li>
+<li><a href="/public/files/1100_0A00.nal">1100_0A00.nal</a></li>
+<li><a href="/public/files/1300_0C26.nal">1300_0C26.nal</a></li>
+<li><a href="/public/files/1300i_0D12.nal">1300i_0D12.nal</a></li>
+</ul>
+
+<p>Copied the firmware onto another box, and rebooted back into linux.
+Copied the 4 new firmware files into <code>/usr/share/sane/epjitsu</code> and
+updated <code>/etc/sane.d/epjitsu.conf</code> to try the 1300i firmware:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300i_0D12.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Close and re-open the S1300i (i.e. restart, just to be sure), and
+retried <code>sudo scanimage -L</code>. And lo, this time the scanner whirrs
+briefly and ... victory!</p>
+
+<pre class="sh_sh">
+$ sudo scanimage -L
+device 'epjitsu:libusb:001:014' is a FUJITSU ScanSnap S1300i scanner
+</pre>
+
+<p>I start <code>gscan2pdf</code> to try some scanning goodness. Eeerk: "No devices
+found". Hmmm. How about <code>sudo gscan2pdf</code>? Ahah, success - "FUJITSU
+ScanSnap S1300i" shows up in the Device dropdown.</p>
+
+<p>I exit, and google how to deal with the permissions problem. Looks like
+the usb device gets created by udev as root:root 0664, and I need 'rw'
+permissions for scanning:</p>
+
+<pre class="sh_sh">
+$ ls -l /dev/bus/usb/001/014
+crw-rw-r--. 1 root root 189, 13 Sep 20 20:50 /dev/bus/usb/001/014
+</pre>
+
+<p>The fix is to add a <code>scanner</code> group and local udev rule to use that
+group when creating the device path:</p>
+
+<pre class="sh_sh">
+# Add a scanner group (analagous to the existing lp, cdrom, tape, dialout groups)
+$ sudo groupadd -r scanner
+# Add myself to the scanner group
+$ sudo useradd -aG scanner gavin
+# Add a udev local rule for the S1300i
+$ sudo vim /etc/udev/rules.d/99-local.rules
+# Added:
+# Fujitsu ScanSnap S1300i
+ATTRS{idVendor}=="04c5", ATTRS{idProduct}=="128d", MODE="0664", GROUP="scanner", ENV{libsane_matched}="yes"
+</pre>
+
+<p>Then logout and log back in to pickup the change in groups, and close
+and re-open the S1300i. If all is well, I'm now in the scanner group and
+can control the scanner sans sudo:</p>
+
+<pre class="sh_sh">
+# Check I'm in the scanner group now
+$ id
+uid=900(gavin) gid=100(users) groups=100(users),10(wheel),487(scanner)
+# Check I can scanimage without sudo
+$ scanimage -L
+device 'epjitsu:libusb:001:016' is a FUJITSU ScanSnap S1300i scanner
+# Confirm the permissions on the udev path (adjusted to match the new libusb path)
+$ ls -l /dev/bus/usb/001/016
+crw-rw-r--. 1 root scanner 189, 15 Sep 20 21:30 /dev/bus/usb/001/016
+# Success!
+</pre>
+
+<p>Try <code>gscan2pdf</code> again, and this time it works fine without sudo!</p>
+
+<p>And so far gscan2pdf 1.2.5 seems to work pretty nicely. It handles both
+simplex and duplex scans, and both the cleanup phase (using <code>unpaper</code>)
+and the OCR phase (with either <code>gocr</code> or <code>tesseract</code>) work without
+problems. <code>tesseract</code> seems to perform markedly better than <code>gocr</code> so
+far, as seems pretty typical.</p>
+
+<p>So thus far I'm a pretty happy purchaser. On to a paperless
+searchable future!</p>
+<div class="comments"><a href="/linux/scansnap_1300i#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="car_stereo" href="/general/car_stereo" title="Permalink: The New Car Stereo">The New Car Stereo</a></h2>
+<p class="story_meta"><span class="story_date">Sun 10 Feb 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a>, <a rel="tag" href="/tags/mp3" title="Posts tagged 'mp3'">mp3</a>, <a rel="tag" href="/tags/ogg vorbis" title="Posts tagged 'ogg vorbis'">ogg vorbis</a></p>
+<p>Bought a new car stereo a few weeks ago to replace the broken
+CD-stacker that came with our Ford Fairmont.</p>
+
+<p>In researching the options it seemed that the mainstream
+choices these days were for stereos with auxiliary-in jacks
+at the front, so you could plug your music player in, and/or
+units that would play mp3s. Turns out that latter option
+means they will play mp3s that you've burned onto CDs, not
+off something super-high-tech like a memory stick. Hmmm.</p>
+
+<p>Well, that's not quite true. Newer units are starting to
+appear with USB slots that will play music off a USB memory
+stick, so there are actually starting to be some useful
+options available. I didn't see any that took anything like
+compact flash or SD cards however.</p>
+
+<p>They also don't seem to know anything much about codecs
+except MP3, WMA, WAV, and some AAC. Being the open source
+geek that I am, I was keen to get something that supported
+<a href="http://en.wikipedia.org/wiki/Ogg_vorbis">ogg vorbis</a>, but I
+could not find <em>any</em> information (including with my google-fu)
+on models that might support this. I did find one guy, however,
+who'd burnt a bunch of tracks in different formats to a CD
+and then just gone down and tried out all the units at his
+local hi-fi store. That sounded like a plan!</p>
+
+<p>So I ended up testing a bunch of units at my local JB Hi-Fi
+and Strathfield stores, and the good news is that about half
+of them actually played ogg vorbis just fine. I guess they're
+just using stock sound decoder chips, which these support a
+whole bunch of codecs out of the box. Sure would be nice if
+they could manage to advertise the codecs they actually
+support though.</p>
+
+<p>We ended up going with a
+<a href="http://www.kenwoodaudio.com/Australia/prodDetails.asp?Cat=Car%20Entertainment&amp;SubCat=Head%20Unit&amp;Model=KDC-MP4036U">Kenwood KDC-MP4036U</a>,
+which advertises support for "MP3/WMA/AAC Files", but
+plays at least ogg vorbis just fine as well. It's supposedly
+AU$429 RRP, but we picked it up for $180 at the big
+post-Christmas sale at
+<a href="http://www.strathfield.com.au/Products.asp?CatID=183">Strathfield</a>,
+so clearly it pays to shop around.</p>
+
+<p>So far it's working really nicely - I've got most of the
+girls' music and stories on a 4GB USB stick and get them to
+drive the music selection from the back using the remote
+control. Way more music than 6-CDs ever gave us, and
+without the hassle of a separate music player or ipod.</p>
+
+<p>All is good in the car again!</p>
+<div class="comments"><a href="/general/car_stereo#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="how_to_not_sell_stuff" href="/web/how_to_not_sell_stuff" title="Permalink: Rant&#58; How To Not Sell Stuff">Rant&amp;#58; How To Not Sell Stuff</a></h2>
+<p class="story_meta"><span class="story_date">Thu 04 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/rant" title="Posts tagged 'rant'">rant</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a></p>
+<p>Today I've been reminded that while the web revolution continues
+apace - witness Web 2.0, ajax, mashups, RESTful web services, etc. -
+much of the web hasn't yet made it to Web 1.0, let alone Web 2.0.</p>
+
+<p>Take ecommerce.</p>
+
+<p>One of this afternoon's tasks was this: order some graphics cards
+for a batch of workstations. We had a pretty good idea of the kind
+of cards we wanted - PCIe Nvidia 8600GT-based cards. The unusual
+twist today was this: ideally we wanted ones that would only take
+up a single PCIe slot, so we could use them okay even if the
+neighbouring slot was filled i.e.</p>
+
+<pre><code>select * from graphics_cards
+where chipset_vendor = 'nvidia'
+and chipset = '8600GT'
+order by width desc;
+</code></pre>
+
+<p>or something. Note that we don't even really care much about price.
+We just need some retailer to expose the data on their cards in a
+useful sortable fashion, and they would get our order.</p>
+
+<p>In practice, this is Mission Impossible.</p>
+
+<p>Mostly, merchants will just allow me to drill down to their
+graphics cards page and browse the gazillion cards they have
+available. If I'm lucky, I'll be able to get a view that only
+includes Nvidia PCIe cards. If I'm very lucky, I might even be
+able to drill down to only 8000-series cards, or even 8600GTs.</p>
+
+<p>Some merchants also allow ordering on certain columns, which
+is actually pretty useful when you're buying on price. But none
+seem to expose RAM or clockspeeds in list view, let alone card
+dimensions.</p>
+
+<p>And even when I manually drill down to the cards themselves,
+very few have much useful information there. I did find two
+sites that actually quoted the physical dimensions for some
+cards, but the in both cases the numbers they were quoting
+seemed bogus.</p>
+
+<p>Okay, so how about we try and figure it out from the
+manufacturer's websites?</p>
+
+<p>This turns out to be Mission Impossible II. The manufacturer's
+websites are all controlled by their marketing departments and
+largely consist of flash demos and brochureware. Even finding
+a particular card is an impressive feat, even if you have the
+merchant's approximation of its name. And when you do they often
+have <strong>less</strong> information than the retailers'. If there is any
+significant data available for a card, it's usually in a pdf
+datasheet or a manual, rather than available on a webpage.</p>
+
+<p>Arrrghh!</p>
+
+<p>So here are a few free suggestions for all and sundry, born
+out of today's frustration.</p>
+
+<p>For manufacturers:</p>
+
+<ul>
+<li><p>use part numbers - all products need a unique identifier,
+like books have an ISBN. That means I don't have to try and
+guess whether your 'SoFast HyperFlapdoodle 8600GT' is the
+same things as the random mislabel the merchant put on it.</p></li>
+<li><p>provide a standard url for getting to a product page given
+your part number. I know, that's pretty revolutionary, but
+maybe take a few tips from google instead of just listening
+to your marketing department e.g.
+<code><a href="http://www.supervidio.com.tw/?q=sofast-hf-8600gt-256">http://www.supervidio.com.tw/?q=sofast-hf-8600gt-256</a></code></p></li>
+<li><p>keep old product pages around, since people don't just buy
+your latest and greatest, and products take a long time to
+clear in some parts of the world</p></li>
+<li><p>include some <strong>data</strong> on your product pages, rather than
+just your brochureware. Put it way down the bottom of the
+page so your marketing people don't complain as much. For
+bonus points, mark it up with semantic microformat-type
+classes to make parsing easier.</p></li>
+<li><p>alternatively, provide dedicated data product pages, perhaps
+in xml, optimised for machine use rather than marketing.
+They don't even have to be visible via browse paths, just
+available via search urls given product ids.</p></li>
+</ul>
+
+<p>For merchants:</p>
+
+<ul>
+<li><p>include manufacturer's part numbers, even if you want to
+use your own as the primary key. It's <strong>good</strong> to let your
+customers get additional information from the manufacturer,
+of course.</p></li>
+<li><p>provide links at least to the manufacturer's home page, and
+ideally to individual product pages</p></li>
+<li><p>invest in your web interface, particularly in terms of
+filtering results. If you have 5 items that are going to
+meet my requirements, I want to be able to filter down to
+exactly and only those five, instead of having to hunt for
+them among 50. Price is usually an important determiner of
+shopping decisions, of course, but if I have two merchants
+with similar pricing, one of whom let me find exactly the
+target set I was interested in, guess who I'm going to buy
+from?</p></li>
+<li><p>do provide as much data as possible as conveniently as
+possible for shopping aggregators, particularly product
+information and stock levels. People will build useful
+interfaces on top of your data if you let them, and will
+send traffic your way for free. Pricing is important, but
+it's only one piece of the equation.</p></li>
+<li><p>simple and useful beats pretty and painful - in particular,
+don't use frames, since they break lots of standard web
+magic like bookmarking and back buttons; don't do things
+like magic javascript links that don't work in standard
+browser fashion; and don't open content in new windows for
+me - I can do that myself</p></li>
+<li><p>actively solicit feedback from your customers - very few
+people will give you feedback unless you make it very clear
+you welcome and appreciate it, and when you get it, take it
+seriously</p></li>
+</ul>
+
+<p>End of rant.</p>
+
+<p>So tell me, are there any clueful manufacturers and merchants
+out there? I don't like just hurling brickbats ...</p>
+<div class="comments"><a href="/web/how_to_not_sell_stuff#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="network-driver-images" href="/linux/network-driver-images" title="Permalink: Using Network Driver Images on RedHat/CentOS Installs">Using Network Driver Images on RedHat/CentOS Installs</a></h2>
+<p class="story_meta"><span class="story_date">Thu 30 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a>, <a rel="tag" href="/tags/tips" title="Posts tagged 'tips'">tips</a></p>
+<p>I was building a shiny new CentOS 5.0 server today with a very nice
+<a href="http://www.3ware.com/products/serial_ata2-9650.asp">3ware 9650SE raid card</a>.</p>
+
+<p>Problem #1: the RedHat anaconda installer kernel doesn't support these cards
+yet, so no hard drives were detected.</p>
+
+<p>If you are dealing with a clueful
+Linux vendor like 3ware, though, you can just go to their comprehensive
+<a href="http://www.3ware.com/KB/article.aspx?id=14546">download driver page</a>,
+grab the right driver you need for your kernel, drop the files onto a
+floppy disk, and boot with a 'dd' (for 'driverdisk') kernel parameter
+i.e. type 'linux dd' at your boot prompt.</p>
+
+<p>Problem #2: no floppy disks! So the choices were: actually exit the office
+and go and buy a floppy disk, or (since this was a kickstart anyway) figure
+out how to build and use a network driver image. Hmmm ...</p>
+
+<p>Turns out the dd kernel parameter supports networked images out of the box.
+You just specify dd=http://..., dd=ftp://..., or dd=nfs://..., giving it
+the path to your driver image. So the only missing piece was putting the
+3ware drivers onto a suitable disk image. I ended up doing the following:</p>
+
+<pre><code># Decide what name you'll give to your image e.g.
+DRIVER=3ware-c5-x86_64
+mkdir /tmp/$DRIVER
+cd /tmp/$DRIVER
+# download your driver from wherever and save as $DRIVER.zip (or whatever)
+# e.g. wget -O $DRIVER.zip <a href="http://www.3ware.com/KB/article.aspx?id=15080">http://www.3ware.com/KB/article.aspx?id=15080</a>
+#   though this doesn't work with 3ware, as you need to agree to their
+#   licence agreement
+# unpack your archive (assume zip here)
+mkdir files
+unzip -d files $DRIVER.zip
+# download a suitable base image from somewhere
+wget -O $DRIVER.img \
+  <a href="http://ftp.usf.edu/pub/freedos/files/distributions/1.0/fdboot.img">http://ftp.usf.edu/pub/freedos/files/distributions/1.0/fdboot.img</a>
+# mount your dos image
+mkdir mnt
+sudo mount $DRIVER.img mnt -o loop,rw
+sudo cp files/* mnt
+ls mnt
+sudo umount mnt
+</code></pre>
+
+<p>Then you can just copy your $DRIVER.img somewhere web- or ftp- or
+nfs-accessible, and give it the appropriate url with your dd kernel
+parameter e.g.</p>
+
+<pre><code>dd=<a href="http://web/pub/3ware/3ware-c5-x86_64.img">http://web/pub/3ware/3ware-c5-x86_64.img</a>
+</code></pre>
+
+<p>Alternatives: here's an
+<a href="http://lists.centos.org/pipermail/centos/2005-October/054638.html">interesting post</a>
+about how to this with USB keys as well, but I didn't end up going that way.</p>
+<div class="comments"><a href="/linux/network-driver-images#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="fuzzy-dual-nvidia-8xxx-cards" href="/linux/fuzzy-dual-nvidia-8xxx-cards" title="Permalink: Fuzzy Displays and Dual NVIDIA 8xxx Cards">Fuzzy Displays and Dual NVIDIA 8xxx Cards</a></h2>
+<p class="story_meta"><span class="story_date">Tue 21 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a></p>
+<p>We've been chasing a problem recently with trying to use dual
+nvidia 8000-series cards with four displays. 7000-series cards
+work just fine (we're mostly using 7900GSs), but with 8000-series
+cards (mostly 8600GTs) we're seeing an intermittent problem with
+one of the displays (and only one) going badly 'fuzzy'. It's not
+a hardware problem because it moves displays and cables and
+cards.</p>
+
+<p>Turns out it's an nvidia driver issue, and present on the latest
+100.14.11 linux drivers. Lonni from nvidia got back to us saying:</p>
+
+<blockquote>
+  <p>This is a known bug ... it is specific to G8x GPUs ... The
+    issue is still being investigated, and there is not currently
+    a resolution timeframe.</p>
+</blockquote>
+
+<p>So this is a heads-up for anyone trying to run dual 8000-series
+cards on linux and seeing this. And props to nvidia for getting
+back to us really quickly and acknowledging the problem. Hopefully
+there's a fix soonish so we can put these lovely cards to use.</p>
+<div class="comments"><a href="/linux/fuzzy-dual-nvidia-8xxx-cards#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="gigabyte-ga-m59sli-s5" href="/linux/gigabyte-ga-m59sli-s5" title="Permalink: Linux on Gigabyte GA-M59SLI-S5/S4 Motherboards">Linux on Gigabyte GA-M59SLI-S5/S4 Motherboards</a></h2>
+<p class="story_meta"><span class="story_date">Thu 09 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a></p>
+<p>We've been having a bit of trouble with these motherboards under linux
+recently. The two S4/S5 variants are basically identical
+except that the S5 has two Gbit ethernet ports where the S4 has only one,
+and the S5 has a couple of extra SATA connections - we've been using both
+variants. We chose these boards primarily because we wanted AM2 boards
+with multiple PCIe 16x slots to use with multiple displays.</p>
+
+<p>We're running on the latest BIOS, and have tested various kernels from 2.6.9
+up to about 2.6.19 so far - all evidence the same the same problems. Note
+that these are much more likely to be BIOS bugs, we think, than kernel
+problems.</p>
+
+<p>The problems we're seeing are:</p>
+
+<ul>
+<li><p>kernel panics on boot due to apic problems - we can workaround by specifying
+a 'noapic' kernel parameter at boot time</p></li>
+<li><p>problems with IRQ 7 - we get the following message in the messages log
+soon after boot:</p>
+
+<pre><code>kernel: irq 7: nobody cared (try booting with the "irqpoll" option)
+kernel:  [&lt;c044aacb&gt;] __report_bad_irq+0x2b/0x69
+kernel:  [&lt;c044acb8&gt;] note_interrupt+0x1af/0x1e7
+kernel:  [&lt;c05700ba&gt;] usb_hcd_irq+0x23/0x50
+kernel:  [&lt;c044a2ff&gt;] handle_IRQ_event+0x23/0x49
+kernel:  [&lt;c044a3d8&gt;] __do_IRQ+0xb3/0xe8
+kernel:  [&lt;c04063f4&gt;] do_IRQ+0x93/0xae
+kernel:  [&lt;c040492e&gt;] common_interrupt+0x1a/0x20
+kernel:  [&lt;c0402b98&gt;] default_idle+0x0/0x59
+kernel:  [&lt;c0402bc9&gt;] default_idle+0x31/0x59
+kernel:  [&lt;c0402c90&gt;] cpu_idle+0x9f/0xb9
+kernel:  =======================
+kernel: handlers:
+kernel: [&lt;c0570097&gt;] (usb_hcd_irq+0x0/0x50)
+kernel: Disabling IRQ #7
+</code></pre>
+
+<p>after which IRQ 7 is disabled and whatever device is using IRQ 7 seems to
+fail intermittently or just behave strangely (and "irqpoll" would just
+cause hangs early in the boot process).</p></li>
+</ul>
+
+<p>This second problem has been pretty annoying, and hard to diagnose because it
+would affect different devices on different machines depending on what bios
+settings were on and what slots devices were in. I spent a lot of time chasing
+weird nvidia video card hangs which we were blaming on the binary nvidia
+kernel module, which turned out to be this interrupt problem.</p>
+
+<p>Similarly, if it was the sound device that happened to get that interrupt,
+you'd just get choppy or garbled sound out of your sound device, when other
+machines would be working flawlessly.</p>
+
+<p>So after much pain, we've even managed to come up with a workaround: it turns
+out that IRQ 7 is the traditional LPT port interrupt - if you ensure the
+parallel port is turned on in the bios (we were religiously turning it off as
+unused!) it will grab IRQ 7 for itself and all your IRQ problems just go away.</p>
+
+<p>Hope that saves someone else some pain ...</p>
+<div class="comments"><a href="/linux/gigabyte-ga-m59sli-s5#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

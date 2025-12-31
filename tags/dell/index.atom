@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/dell/index.atom"/>
+  <updated>2013-11-17T03:25:51Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/dell/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Checking for a Dell DRAC card on linux]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dell_drac"/>
+    <id>tag:openfusion.net,2013:/linux/dell_drac</id>
+    <published>2013-05-20T00:00:00Z</published>
+    <updated>2013-05-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[Note to self: this seems to be the most reliable way of checking whether<br>
+a Dell machine has a DRAC card installed:<br>
+
+<pre class="sh_sh">
+sudo ipmitool sdr elist mcloc
+</pre>
+
+<p>If there is, you'll see some kind of DRAC card:</p>
+
+<pre class="sh_sh">
+iDRAC6           | 00h | ok  |  7.1 | Dynamic MC @ 20h
+</pre>
+
+<p>If there isn't, you'll see only a base management controller:</p>
+
+<pre class="sh_sh">
+BMC              | 00h | ok  |  7.1 | Dynamic MC @ 20h
+</pre>
+
+<p>You need ipmi setup for this (if you haven't already):</p>
+
+<pre class="sh_sh">
+# on RHEL/CentOS etc.
+yum install OpenIPMI
+service ipmi start
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Dell OMSA]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dell_omsa"/>
+    <id>tag:openfusion.net,2010:/linux/dell_omsa</id>
+    <published>2010-03-22T00:00:00Z</published>
+    <updated>2010-03-22T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Following on from my <a href="/linux/ipmi_on_centos">IPMI explorations</a>, here's the next
+chapter in my getting-down-and-dirty-with-dell-hardware-on-linux adventures.
+This time I'm setting up Dell's
+<a href="http://linux.dell.com/wiki/index.php/Repository/OMSA">OpenManage Server Administrator</a>
+software, primarily in order to explore being able to configure bios settings
+from within the OS. As before, I'm running CentOS 5, but OMSA supports any of
+RHEL4, RHEL5, SLES9, and SLES10, and various versions of Fedora Core and
+OpenSUSE.</p>
+
+<p>Here's what I did to get up and running:</p>
+
+<pre class="sh_sh">
+# Configure the Dell OMSA repository
+wget -O bootstrap.sh <a href="http://linux.dell.com/repo/hardware/latest/bootstrap.cgi">http://linux.dell.com/repo/hardware/latest/bootstrap.cgi</a>
+# Review the script to make sure you trust it, and then run it
+sh bootstrap.sh
+# OR, for CentOS5/RHEL5 x86_64 you can just install the following:
+rpm -Uvh <a href="http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/">http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/</a>\
+dell-omsa-repository-2-5.noarch.rpm
+
+# Install base version of OMSA, without gui (install srvadmin-all for more)
+yum install srvadmin-base
+
+# One of daemons requires /usr/bin/lockfile, so make sure you've got procmail installed
+yum install procmail
+
+# If you're running an x86_64 OS, there are a couple of additional 32-bit
+#   libraries you need that aren't dependencies in the RPMs
+yum install compat-libstdc++-33-3.2.3-61.i386 pam.i386
+
+# Start OMSA daemons
+for i in instsvcdrv dataeng dsm_om_shrsvc; do service $i start; done
+
+# Finally, you can update your path by doing logout/login, or just run:
+. /etc/profile.d/srvadmin-path.sh
+</pre>
+
+<p>Now to check whether you're actually functional you can try a few of the
+following (as root):</p>
+
+<pre class="sh_sh">
+omconfig about
+omreport about
+omreport system -?
+omreport chassis -?
+</pre>
+
+<p><code>omreport</code> is the OMSA CLI reporting/query tool, and <code>omconfig</code> is the
+equivalent update tool. The main documentation for the current version of
+OMSA is <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/index.htm">here</a>.
+I found the <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/CLI/pdf/OMSACLIUG.zip">CLI User's Guide</a>
+the most useful.</p>
+
+<p>Here's a sampler of interesting things to try:</p>
+
+<pre class="sh_sh">
+# Report system overview
+omreport chassis
+
+# Report system summary info (OS, CPUs, memory, PCIe slots, DRAC cards, NICs)
+omreport system summary
+
+# Report bios settings
+omreport chassis biossetup
+
+# Fan info
+omreport chassis fans
+
+# Temperature info
+omreport chassis temps
+
+# CPU info
+omreport chassis processors
+
+# Memory and memory slot info
+omreport chassis memory
+
+# Power supply info
+omreport chassis pwrsupplies
+
+# Detailed PCIe slot info
+omreport chassis slots
+
+# DRAC card info
+omreport chassis remoteaccess
+</pre>
+
+<p><code>omconfig</code> allows setting object attributes using a <code>key=value</code> syntax, which
+can get reasonably complex. See the CLI User's Guide above for details, but
+here are some examples of messing with various bios settings:</p>
+
+<pre class="sh_sh">
+# See available attributes and settings
+omconfig chassis biossetup -?
+
+# Turn the AC Power Recovery setting to On
+omconfig chassis biossetup attribute=acpwrrecovery setting=on
+
+# Change the serial communications setting (on with serial redirection via)
+omconfig chassis biossetup attribute=serialcom setting=com1
+omconfig chassis biossetup attribute=serialcom setting=com2
+
+# Change the external serial connector
+omconfig chassis biossetup attribute=extserial setting=com1
+omconfig chassis biossetup attribute=extserial setting=rad
+
+# Change the Console Redirect After Boot (crab) setting
+omconfig chassis biossetup attribute=crab setting=enabled
+omconfig chassis biossetup attribute=crab setting=disabled
+
+# Change NIC settings (turn on PXE on NIC1)
+omconfig chassis biossetup attribute=nic1 setting=enabledwithpxe
+</pre>
+
+<p>Finally, there are some interesting formatting options available to both
+omreport, for use in scripting e.g.</p>
+
+<pre class="sh_sh">
+# Custom delimiter format (default semicolon)
+omreport chassis -fmt cdv
+
+# XML format
+omreport chassis -fmt xml
+
+# To change the default cdv delimiter
+omconfig preferences cdvformat -?
+omconfig preferences cdvformat delimiter=pipe
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[IPMI on CentOS/RHEL]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/ipmi_on_centos"/>
+    <id>tag:openfusion.net,2010:/linux/ipmi_on_centos</id>
+    <published>2010-03-11T00:00:00Z</published>
+    <updated>2010-03-11T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Spent a few days deep in the bowels of a couple of datacentres last week,
+and realised I didn't know enough about Dell's DRAC base management
+controllers to use them properly. In particular, I didn't know how to
+mess with the drac settings from within the OS. So spent some of today
+researching that.</p>
+
+<p>Turns out there are a couple of routes to do this. You can use the Dell
+native tools (e.g. <code>racadm</code>) included in Dell's
+<a href="http://linux.dell.com/monitoring.shtml">OMSA product</a>, or you can use
+vendor-neutral <a href="http://en.wikipedia.org/wiki/Intelligent_Platform_Management_Interface">IPMI</a>,
+which is well-supported by Dell DRACs. I went with the latter as it's
+more cross-platform, and the tools come native with CentOS, instead of
+having to setup Dell's OMSA repositories. The Dell-native tools may give
+you more functionality, but for what I wanted to do IPMI seems to work
+just fine.</p>
+
+<p>So installation is just:</p>
+
+<pre class="sh_sh">
+yum install OpenIPMI OpenIPMI-tools
+chkconfig ipmi on
+service ipmi start
+</pre>
+
+<p>and then from the local machine you can use <code>ipmitool</code> to access and
+manipulate all kinds of useful stuff:</p>
+
+<pre class="sh_sh">
+# IPMI commands
+ipmitool help
+man ipmitool
+
+# To check firmware version
+ipmitool mc info
+# To reset the management controller
+ipmitool mc reset [ warm | cold ]
+
+# Show field-replaceable-unit details
+ipmitool fru print
+
+# Show sensor output
+ipmitool sdr list
+ipmitool sdr type list
+ipmitool sdr type Temperature
+ipmitool sdr type Fan
+ipmitool sdr type 'Power Supply'
+
+# Chassis commands
+ipmitool chassis status
+ipmitool chassis identify [&lt;interval&gt;]   # turn on front panel identify light (default 15s)
+ipmitool [chassis] power soft            # initiate a soft-shutdown via acpi
+ipmitool [chassis] power cycle           # issue a hard power off, wait 1s, power on
+ipmitool [chassis] power off             # issue a hard power off
+ipmitool [chassis] power on              # issue a hard power on
+ipmitool [chassis] power reset           # issue a hard reset
+
+# Modify boot device for next reboot
+ipmitool chassis bootdev pxe
+ipmitool chassis bootdev cdrom
+ipmitool chassis bootdev bios
+
+# Logging
+ipmitool sel info
+ipmitool sel list
+ipmitool sel elist                       # extended list (see manpage)
+ipmitool sel clear
+</pre>
+
+<p>For remote access, you need to setup user and network settings, either at boot time
+on the DRAC card itself, or from the OS via <code>ipmitool</code>:</p>
+
+<pre class="sh_sh">
+# Display/reset password for default root user (userid '2')
+ipmitool user list 1
+ipmitool user set password 2 &lt;new_password&gt;
+
+# Display/configure lan settings
+ipmitool lan print 1
+ipmitool lan set 1 ipsrc [ static | dhcp ]
+ipmitool lan set 1 ipaddr 192.168.1.101
+ipmitool lan set 1 netmask 255.255.255.0
+ipmitool lan set 1 defgw ipaddr 192.168.1.254
+</pre>
+
+<p>Once this is configured you should be able to connect using the 'lan' interface
+to ipmitool, like this:</p>
+
+<pre class="sh_sh">
+ipmitool -I lan -U root -H 192.168.1.101 chassis status
+</pre>
+
+<p>which will prompt you for your ipmi root password, or you can do the following:</p>
+
+<pre class="sh_sh">
+echo &lt;new_password&gt; &gt; ~/.racpasswd
+chmod 600 ~/.racpasswd
+</pre>
+
+<p>and then use that password file instead of manually entering it each time:</p>
+
+<pre class="sh_sh">
+ipmitool -I lan -U root -f ~/.racpasswd -H 192.168.1.101 chassis status
+</pre>
+
+<p>I'm using an 'ipmi' alias that looks like this:</p>
+
+<pre class="sh_sh">
+alias ipmi='ipmitool -I lan -U root -f ~/.racpasswd -H'
+
+# which then allows you to do the much shorter:
+ipmi 192.168.1.101 chassis status
+# OR
+ipmi &lt;hostname&gt; chassis status
+</pre>
+
+<p>Finally, if you configure serial console redirection in the bios as follows:</p>
+
+<pre class="sh_sh">
+Serial Communication -&gt; Serial Communication:       On with Console Redirection via COM2
+Serial Communication -&gt; External Serial Connector:  COM2
+Serial Communication -&gt; Redirection After Boot:     Disabled
+</pre>
+
+<p>then you can setup standard serial access in grub.conf and inittab on <code>com2/ttyS1</code>
+and get serial console access via IPMI serial-over-lan using the 'lanplus' interface:</p>
+
+<pre class="sh_sh">
+ipmitool -I lanplus -U root -f ~/.racpasswd -H 192.168.1.101 sol activate
+</pre>
+
+<p>which I typically use via a shell function:</p>
+
+<pre class="sh_sh">
+# ipmi serial-over-lan function
+isol() {
+   if [ -n "$1" ]; then
+       ipmitool -I lanplus -U root -f ~/.racpasswd -H $1 sol activate
+   else
+       echo "usage: sol &lt;sol_ip&gt;"
+   fi
+}
+
+# used like:
+isol 192.168.1.101
+isol &lt;hostname&gt;
+</pre>
+
+<p>Further reading:</p>
+
+<ul>
+<li><a href="http://www.cuddletech.com/blog/archives/archive_2008-m06.php"><a href="http://www.cuddletech.com/blog/archives/archive_2008-m06.php">http://www.cuddletech.com/blog/archives/archive_2008-m06.php</a></a></li>
+<li><a href="http://buttersideup.com/docs/howto/IPMI_on_Debian.html"><a href="http://buttersideup.com/docs/howto/IPMI_on_Debian.html">http://buttersideup.com/docs/howto/IPMI_on_Debian.html</a></a></li>
+<li><a href="http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles"><a href="http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles">http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles</a></a></li>
+<li><a href="http://openipmi.sourceforge.net/IPMI.pdf"><a href="http://openipmi.sourceforge.net/IPMI.pdf">http://openipmi.sourceforge.net/IPMI.pdf</a></a></li>
+</ul>
+]]></content>
+  </entry>
+</feed>

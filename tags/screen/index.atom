@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/screen/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/screen/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Catalyst + Screen]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/catalyst_screen"/>
+    <id>tag:openfusion.net,2008:/perl/catalyst_screen</id>
+    <published>2008-09-05T00:00:00Z</published>
+    <updated>2008-09-05T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I'm an old-school developer, doing all my hacking using terms, the command
+line, and vim, not a heavyweight IDE. Hacking perl
+<a href="http://www.catalystframework.org/">Catalyst</a> projects (and I imagine other
+MVC-type frameworks) can be slightly more challenging in this kind of
+environment because of the widely-branching directory structure. A single
+conceptual change can easily touch controller classes, model classes, view
+templates, and static javascript or css files, for instance.</p>
+
+<p>I've found <a href="http://www.gnu.org/software/screen/">GNU screen</a> to work really
+well in this environment. I use per-project screen sessions set up
+specifically for Catalyst - for my 'usercss' project, for instance, I have
+a <code>~/.screenrc-usercss</code> config that looks like this:</p>
+
+<pre class="sh_sh">
+source $HOME/.screenrc
+setenv PROJDIR ~/work/usercss
+setenv PROJ UserCSS
+screen -t home
+stuff "cd ~^Mclear^M"
+screen -t top
+stuff "cd $PROJDIR^Mclear^M"
+screen -t lib
+stuff "cd $PROJDIR/lib/$PROJ^Mclear^M"
+screen -t controller
+stuff "cd $PROJDIR/lib/Controller^Mclear^M"
+screen -t schema
+stuff "cd $PROJDIR/lib/$PROJ/Schema/Result^Mclear^M"
+screen -t htdocs
+stuff "cd $PROJDIR/root/htdocs^Mclear^M"
+screen -t static
+stuff "cd $PROJDIR/root/static^Mclear^M"
+screen -t sql
+stuff "cd $PROJDIR^Mclear^M"
+select 0
+</pre>
+
+<p>(the <code>^M</code> sequences there are actual Ctrl-M newline characters).</p>
+
+<p>So a:</p>
+
+<pre class="sh_sh">
+screen -c ~/.screenrc-usercss
+</pre>
+
+<p>will give me a set of eight labelled screen windows: home, top, lib,
+controller, schema, htdocs, static, and sql. I usually run a couple of
+these in separate terms, like this:</p>
+
+<p><a href="/images/catalyst_screen_1.png"><img src="/images/catalyst_screen_small_1.png" alt="dual-screen screenshot" width="640" height="400" /></a></p>
+
+<p>To make this completely brainless, I also have the following bash function
+defined in my <code>~/.bashrc</code> file:</p>
+
+<pre class="sh_sh">
+sc ()
+{
+  SC_SESSION=$(screen -ls | egrep -e "\.$1.*Detached" | \
+    awk '{ print $1 }' | head -1);
+  if [ -n "$SC_SESSION" ]; then
+    xtitle $1;
+    screen -R $SC_SESSION;
+  elif [ -f ~/.screenrc-$1 ]; then
+    xtitle $1;
+    screen -S $1 -c ~/.screenrc-$1
+  else
+    echo "Unknown session type '$1'!"
+  fi
+}
+</pre>
+
+<p>which lets me just do <code>sc usercss</code>, which reattaches to the first detached
+'usercss' screen session, if one is available, or starts up a new one.</p>
+
+<p>Fast, flexible, lightweight. Choose any 3.</p>
+]]></content>
+  </entry>
+</feed>

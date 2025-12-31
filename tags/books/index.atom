@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/books/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/books/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Orpheus Lost]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/books/orpheus_lost"/>
+    <id>tag:openfusion.net,2007:/books/orpheus_lost</id>
+    <published>2007-08-27T00:00:00Z</published>
+    <updated>2007-08-27T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Finished Janette Turner Hospital's latest novel, <em>Orpheus Lost</em>, on
+Saturday, and am still thinking about it two days later. It's a great read -
+an imaginative reworking of the Orpheus myth against a backdrop of current-day
+terrorism. It has lovely quirky characters, beautiful but highly readable prose,
+and a story that is told from multiple points of view, but manages to stay
+coherent and whole.</p>
+
+<p>And like her earlier <em>Due Preparations for the Plague</em>, rather than
+slowing down towards the end, <em>Orpheus Lost</em> seems to actually accelerate,
+finishing with an emotional punch that left me satisfied but also slightly
+shell-shocked. So it's a compelling read, but it's not light material, with
+happiness and tragedy portrayed as flipsides of the same love, particularly in a
+complicated and neurotic world. Orpheus was a tragedy, after all.</p>
+
+<p>Highly recommended.</p>
+]]></content>
+  </entry>
+</feed>

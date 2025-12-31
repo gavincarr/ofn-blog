@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+<a href="/linux/index2" class="older">&laquo; Older posts</a>
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="gnu_sort_nasties" href="/linux/gnu_sort_nasties" title="Permalink: GNU sort traps with field separators">GNU sort traps with field separators</a></h2>
+<p class="story_meta"><span class="story_date">Sat 06 Nov 2021</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p><a href="https://en.wikipedia.org/wiki/Sort_(Unix)">GNU sort</a> is an excellent
+utility that is a mainstay of the linux command line. It has all kinds
+of tricks up its sleeves, including support for uniquifying records,
+stable sorts, files larger than memory, parallelisation, controlled
+memory usage, etc. Go read the
+<a href="https://www.gnu.org/software/coreutils/manual/html_node/sort-invocation.html">man page</a>
+for all the gory details.</p>
+
+<p>It also supports sorting with field separators, but unfortunately this
+support has some nasty traps for the unwary. Hence this post.</p>
+
+<p>First, GNU sort cannot do general sorts of CSV-style datasets, because
+it doesn't understand CSV-features like quoting rules, quote-escaping,
+separator-escaping, etc. If you have very simple CSV files that don't
+do any escaping and you can avoid quotes altogether (or <em>always</em> use
+them), you might be able to use GNU sort - but it can get difficult
+fast.</p>
+
+<p>Here I'm only interested in very simple delimited files - no quotes
+or escaping at all, Even here, though, there are some nasty traps to
+watch out for.</p>
+
+<p>Here's a super-simple example file with just two lines and three fields,
+called <code>dsort.csv</code>:</p>
+
+<pre class="sh_sh">
+$ cat dsort.csv
+a,b,c
+a,b+c,c
+</pre>
+
+<p>If we do a vanilla sort on this file, we get the following (I'm also
+running it through <code>md5sum</code> to highlight when the output changes):</p>
+
+<pre class="sh_sh">
+$ sort dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>The longer line sorts before the shorter line because the '+' sign
+collates before the second comma in the short line - this is sorting
+on the whole line, not on the individual fields.</p>
+
+<p>Okay, so if I want do an individual field sort, I can just use the <code>-t</code>
+option, right? You would think so, but unfortunately:</p>
+
+<pre class="sh_sh">
+$ sort -t, dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>Huh? Why doesn't that work the short line first, like we'd expect?
+Maybe it's not sorting on all the fields or something? Do I need to
+explicitly include all fields? Let's see:</p>
+
+<pre class="sh_sh">
+$ sort -t, -k1,3 dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>Huh? What the heck is going on here?</p>
+
+<p>It turns out this unintuitive behaviour is because of the way sort
+interprets the the <code>-k</code> option - <code>-kM,N</code> (where <code>M != N</code>) doesn't mean 
+'sort by field M, then field M+1,... then by field N', it means instead
+'join all fields from M to N (with the field separator?), and sort by
+that'. Ugh!</p>
+
+<p>So I just need to specify the fields individually? Unfortunately, even
+that's not enough:</p>
+
+<pre class="sh_sh">
+$ sort -t, -k1 -k2 -k3 dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>This is because the first option here - <code>-k1</code> is interpreted as <code>-k1,3</code>
+(since the last field is '3'), because the default 'end-field' is the
+last. Double-ugh!</p>
+
+<p>So the takeaway is: if you want an individual-field sort you have to
+specify every field individually, <em>AND</em> you have to use <code>-kN,N</code> syntax,
+like so:</p>
+
+<pre class="sh_sh">
+$ sort -t, -k1,1 -k2,2 -k3,3 dsort.csv | tee /dev/stderr | md5sum
+a,b,c
+a,b+c,c
+493ce7ca60040fa184f1bf7db7758516  -
+</pre>
+
+<p>Yay, finally what we're after!</p>
+
+<p>Also, unfortunately, there doesn't seem to be a generic way of
+specifying 'all fields' or 'up to the last field' or 'M-N' fields -
+you have to specify them all individually. It's verbose and ugly, but
+it works.</p>
+
+<p>And for some good news, you can use sort suffixes on those individual
+options (like <code>n</code> for numerics, <code>r</code> for reverse sorts, etc.) just fine.</p>
+
+<p>Happy sorting!</p>
+<div class="comments"><a href="/linux/gnu_sort_nasties#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="dual_upstream_gateways_in_centos_revisited" href="/linux/dual_upstream_gateways_in_centos_revisited" title="Permalink: Simple dual upstream gateways in CentOS, revisited">Simple dual upstream gateways in CentOS, revisited</a></h2>
+<p class="story_meta"><span class="story_date">Sun 05 May 2019</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/networking" title="Posts tagged 'networking'">networking</a></p>
+<p>Recently had to setup a few servers that needed dual upstream gateways,
+and used an <a href="/linux/dual_upstream_gateways_in_centos">ancient blog post</a>
+I wrote 11 years ago (!) to get it all working. This time around I hit a
+gotcha that I hadn't noted in that post, and used a simpler method to
+define the rules, so this is an updated version of that post.</p>
+
+<p>Situation: you have two upstream gateways (<code>gw1</code> and <code>gw2</code>) on separate
+interfaces and subnets on your linux server. Your default route is via <code>gw1</code>
+(so all outward traffic, and most incoming traffic goes via that), but you
+want to be able to use <code>gw2</code> as an alternative ingress pathway, so that
+packets that have come in on <code>gw2</code> go back out that interface.</p>
+
+<p>(Everything below done as root, so <code>sudo -i</code> first if you need to.)</p>
+
+<p>1) First, define a few variables to make things easier to modify/understand:</p>
+
+<pre class="sh_sh">
+# The device/interface on the `gw2` subnet
+GW2_DEV=eth1
+# The ip address of our `gw2` router
+GW2_ROUTER_ADDR=172.16.2.254
+# Our local ip address on the `gw2` subnet i.e. $GW2_DEV's address
+GW2_LOCAL_ADDR=172.16.2.10
+</pre>
+
+<p>2) The gotcha I hit was that 'strict reverse-path filtering' in the kernel
+will drop all asymmetrically routed entirely, which will kill our response
+traffic. So the first thing to do is make sure that is either turned off
+or set to 'loose' instead of 'strict':</p>
+
+<pre class="sh_sh">
+# Check the rp_filter setting for $GW2_DEV
+# A value of '0' means rp_filtering is off, '1' means 'strict', and '2' means 'loose'
+$ cat /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+1
+# For our purposes values of either '0' or '2' will work. '2' is slightly
+# more conservative, so we'll go with that.
+echo 2 &gt; /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+$ cat /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+2
+</pre>
+
+<p>3) Define an extra routing table called <code>gw2</code> e.g.</p>
+
+<pre class="sh_sh">
+$ cat /etc/iproute2/rt_tables
+#
+# reserved values
+#
+255     local
+254     main
+253     default
+0       unspec
+#
+# local tables
+#
+102     gw2
+#
+</pre>
+
+<p>4) Add a default route via <code>gw2</code> (here 172.16.2.254) to the <code>gw2</code> routing table:</p>
+
+<pre class="sh_sh">
+$ echo "default table gw2 via $GW2_ROUTER_ADDR" &gt; /etc/sysconfig/network-scripts/route-${GW2_DEV}
+$ cat /etc/sysconfig/network-scripts/route-${GW2_DEV}
+default table gw2 via 172.16.2.254
+</pre>
+
+<p>5) Add an iproute 'rule' saying that packets that come in on our $GW2_LOCAL_ADDR
+should use routing table <code>gw2</code>:</p>
+
+<pre class="sh_sh">
+$ echo "from $GW2_LOCAL_ADDR table gw2" &gt; /etc/sysconfig/network-scripts/rule-${GW2_DEV}
+$ cat /etc/sysconfig/network-scripts/rule-${GW2_DEV}
+from 172.16.2.10 table gw2
+</pre>
+
+<p>6) Take $GW2_DEV down and back up again, and test:</p>
+
+<pre class="sh_sh">
+$ ifdown $GW2_DEV
+$ ifup $GW2_DEV
+
+# Test that incoming traffic works as expected e.g. on an external server
+$ ssh -v server-via-gw2
+</pre>
+
+<p>For more, see:</p>
+
+<ul>
+<li><a href="http://lartc.org/lartc.html">Linux Advanced Routing and Traffic Control HOWTO</a></li>
+<li><a href="http://www.policyrouting.org/PolicyRoutingBook/ONLINE/TOC.html">Policy Routing With Linux Book</a></li>
+</ul>
+<div class="comments"><a href="/linux/dual_upstream_gateways_in_centos_revisited#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="incron_tips_and_traps" href="/linux/incron_tips_and_traps" title="Permalink: incron tips and traps">incron tips and traps</a></h2>
+<p class="story_meta"><span class="story_date">Fri 31 Aug 2018</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>(<em>Updated April 2020</em>: added new no. 7 after being newly bitten...)</p>
+
+<p><a href="http://inotify.aiken.cz/?section=incron&amp;page=about&amp;lang=en">incron</a>
+is a useful little cron-like utility that lets you run arbitrary jobs
+(like <code>cron</code>), but instead of being triggered at certain times, your
+jobs are triggered by changes to files or directories.</p>
+
+<p>It uses the linux kernel <a href="https://en.wikipedia.org/wiki/Inotify">inotify</a>
+facility (hence the name), and so it isn't cross-platform, but on linux
+it can be really useful for monitoring file changes or uploads, reporting
+or forwarding based on status files, simple synchronisation schemes, etc.</p>
+
+<p>Again like <code>cron</code>, <code>incron</code> supports the notion of job 'tables' where
+commands are configured, and users can have manage their own tables
+using an <code>incrontab</code> command, while root can manage multiple system
+tables.</p>
+
+<p>So it's a really useful linux utility, but it's also fairly old (the
+last release, v0.5.10, is from 2012), doesn't appear to be under
+active development any more, and it has a few frustrating quirks that
+can make using it unnecessarily difficult.</p>
+
+<p>So this post is intended to highlight a few of the 'gotchas' I've
+experienced using <code>incron</code>:</p>
+
+<ol>
+<li><p>You can't monitor recursively i.e. if you create a watch on a
+directory incron will only be triggered on events in <em>that</em>
+directory itself, not in any subdirectories below it. This isn't
+really an incron issue since it's a limitation of the underlying 
+<code>inotify</code> mechanism, but it's definitely something you'll want
+to be aware of going in.</p></li>
+<li><p>The <code>incron</code> interface is enough like <code>cron</code> (<code>incrontab -l</code>,
+<code>incrontab -e</code>, <code>man 5 incrontab</code>, etc.) that you might think
+that all your nice crontab features are available. Unfortunately
+that's not the case - most significantly, you can't have comments
+in incron tables (<code>incron</code> will try and parse your comment lines and
+fail), and you can't set environment variables to be available for
+your commands. (This includes PATH, so you might need to explicitly
+set a PATH inside your incron scripts if you need non-standard
+locations. The default PATH is documented as
+<code>/usr/local/bin:/usr/bin:/bin:/usr/X11R6/bin</code>.)</p></li>
+<li><p>That means that <code>cron</code> <code>MAILTO</code> support is not available, and in
+general there's no easy way of getting access to the stdout or
+stderr of your jobs. You can't even use shell redirects in your
+command to capture the output (e.g. <code>echo $@/$# &gt;&gt; /tmp/incron.log</code>
+doesn't work). If you're debugging, the best you can do is add a
+layer of indirection by using a wrapper script that does the
+redirection you need (e.g. <code>echo $1 2&amp;&gt;1 &gt;&gt; /tmp/incron.log</code>)
+and calling the wrapper script in your incrontab with the incron
+arguments (e.g. <code>debug.sh $@/$#</code>). This all makes debugging
+misbehaving commands pretty painful. The main place to check if
+your commands are running is the cron log (<code>/var/log/cron</code>) on
+RHEL/CentOS, and syslog (<code>/var/log/syslog</code>) on Ubuntu/Debian.</p></li>
+<li><p>incron is also very picky about whitespace in your incrontab.
+If you put more than one space (or a tab) between the inotify
+masks and your command, you'll get an error in your cron log
+saying <code>cannot exec process: No such file or directory</code>, because
+incron will have included everything after the first space as part
+of your command e.g. <code>(gavin) CMD ( echo /home/gavin/tmp/foo)</code>
+(note the evil space before the <code>echo</code>).</p></li>
+<li><p>It's often difficult (and non-intuitive) to figure out what inotify
+events you want to trigger on in your incrontab masks. For instance,
+does 'IN_CREATE' get fired when you replace an existing file with a
+new version? What events are fired when you do a <code>mv</code> or a <code>cp</code>?
+If you're wanting to trigger on an incoming remote file copy, should
+you use 'IN_CREATE' or 'IN_CLOSE_WRITE'? In general, you don't want to guess,
+you actually want to <em>test</em> and see what events actually get fired on
+the operations you're interested in. The easiest way to do this is
+use <code>inotifywait</code> from the <code>inotify-tools</code> package, and run it using
+<code>inotifywait -m &lt;dir&gt;</code>, which will report to you all the inotify
+events that get triggered on that directory (hit <code>&lt;Ctrl-C&gt;</code> to exit).</p></li>
+<li><p>The "If you're wanting to trigger on an incoming remote file copy,
+should you use 'IN_CREATE' or 'IN_CLOSE_WRITE'?" above was a trick
+question - it turns out it depends <em>how</em> you're doing the copy! If
+you're just going a simple copy in-place (e.g. with <code>scp</code>), then
+(assuming you want the completed file) you're going to want to trigger
+on 'IN_CLOSE_WRITE', since that's signalling all writing is complete and
+the full file will be available. If you're using a vanilla <code>rsync</code>,
+though, that's not going to work, as rsync does a clever
+write-to-a-hidden-file trick, and then moves the hidden file to
+the destination name atomically. So in that case you're going to want
+to trigger on 'IN_MOVED_TO', which will give you the destination
+filename once the rsync is completed. So again, make sure you test
+thoroughly before you deploy.</p></li>
+<li><p>Though cron works fine with symlinks to crontab files (in e.g.
+<code>/etc/cron.d</code>, incron doesn't support this in <code>/etc/incron.d</code> -
+symlinks just seem to be quietly ignored. (Maybe this is for
+security, but it's not documented, afaict.)</p></li>
+</ol>
+
+<p>Have I missed any? Any other nasties bitten you using <code>incron</code>?</p>
+<div class="comments"><a href="/linux/incron_tips_and_traps#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="mirror_upgrade" href="/linux/mirror_upgrade" title="Permalink: Linux Software RAID Mirror In-Place Upgrade">Linux Software RAID Mirror In-Place Upgrade</a></h2>
+<p class="story_meta"><span class="story_date">Mon 27 Nov 2017</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/mdadm" title="Posts tagged 'mdadm'">mdadm</a>, <a rel="tag" href="/tags/lvm" title="Posts tagged 'lvm'">lvm</a></p>
+<p>Ran out of space on an old CentOS 6.8 server in the weekend, and so had
+to upgrade the main data mirror from a pair of Hitachi 2TB HDDs to a pair
+of 4TB WD Reds I had lying around.</p>
+
+<p>The volume was using <code>mdadm</code>, aka Linux Software RAID, and is a simple mirror
+(RAID1), with <code>LVM</code> volumes on top of the mirror. The safest upgrade path is
+to build a new mirror on the new disks and sync the data across, but there
+weren't any free SATA ports on the motherboard, so instead I opted to do an
+in-place upgrade. I haven't done this for a good few years, and hit a couple
+of wrinkles on the way, so here are the notes from the journey.</p>
+
+<p>Below, the physical disk partitions are <code>/dev/sdb1</code> and <code>/dev/sdd1</code>, the
+mirror is <code>/dev/md1</code>, and the LVM volume group is <code>extra</code>.</p>
+
+<p><strong>1.</strong> Backup your data (or check you have known good rock-solid backups in
+place), because this is a complex process with plenty that could go wrong.
+You want an exit strategy.</p>
+
+<p><strong>2.</strong> Break the mirror, failing and removing one of the old disks</p>
+
+<pre class="sh_sh">
+mdadm --manage /dev/md1 --fail /dev/sdb1
+mdadm --manage /dev/md1 --remove /dev/sdb1
+</pre>
+
+<p><strong>3.</strong> Shutdown the server, remove the disk you've just failed, and insert your
+replacement. Boot up again.</p>
+
+<p><strong>4.</strong> Since these are brand new disks, we need to partition them. And since
+these are 4TB disks, we need to use <code>parted</code> rather than the older <code>fdisk</code>.</p>
+
+<pre class="sh_sh">
+parted /dev/sdb
+print
+mklabel gl
+# Create a partition, skipping the 1st MB at beginning and end
+mkpart primary 1 -1
+unit s
+print
+# Not sure if this flag is required, but whatever
+set 1 raid on
+quit
+</pre>
+
+<p><strong>5.</strong> Then add the new partition back into the mirror. Although this is much
+bigger, it will just sync up at the old size, which is what we want for now.</p>
+
+<pre class="sh_sh">
+mdadm --manage /dev/md1 --add /dev/sdb1
+# This will take a few hours to resync, so let's keep an eye on progress
+watch -n5 cat /proc/mdstat
+</pre>
+
+<p><strong>6.</strong> Once all resynched, rinse and repeat with the other disk - fail and remove
+<code>/dev/sdd1</code>, shutdown and swap the new disk in, boot up again, partition the new
+disk, and add the new partition into the mirror.</p>
+
+<p><strong>7.</strong> Once all resynched again, you'll be back where you started - a nice stable
+mirror of your original size, but with shiny new hardware underneath. Now we
+can grow the mirror to take advantage of all this new space we've got.</p>
+
+<pre class="sh_sh">
+mdadm --grow /dev/md1 --size=max
+mdadm: component size of /dev/md0 has been set to 2147479552K
+</pre>
+
+<p>Ooops! That size doesn't look right, that's 2TB, but these are 4TB disks?!
+Turns out there's a 2TB limit on <code>mdadm</code> metadata version <code>0.90</code>, which this
+mirror is using, as documented on <a href="https://raid.wiki.kernel.org/index.php/RAID_superblock_formats#The_version-0.90_Superblock_Format">https://raid.wiki.kernel.org/index.php/RAID_superblock_formats#The_version-0.90_Superblock_Format</a>.</p>
+
+<pre class="sh_sh">
+mdadm --detail /dev/md1
+/dev/md1:
+        Version : 0.90
+  Creation Time : Thu Aug 26 21:03:47 2010
+    Raid Level : raid1
+    Array Size : 2147483648 (2048.00 GiB 2199.02 GB)
+  Used Dev Size : -1
+  Raid Devices : 2
+  Total Devices : 2
+Preferred Minor : 1
+    Persistence : Superblock is persistent
+
+    Update Time : Mon Nov 27 11:49:44 2017
+          State : clean 
+Active Devices : 2
+Working Devices : 2
+Failed Devices : 0
+  Spare Devices : 0
+
+          UUID : f76c75fb:7506bc25:dab805d9:e8e5d879
+        Events : 0.1438
+
+    Number   Major   Minor   RaidDevice State
+      0       8       17        0      active sync   /dev/sdb1
+      1       8       49        1      active sync   /dev/sdd1
+</pre>
+
+<p>Unfortunately, <code>mdadm</code> doesn't support upgrading the metadata version. But
+there is a workaround documented on that wiki page, so let's try that:</p>
+
+<pre class="sh_sh">
+mdadm --detail /dev/md1
+# (as above)
+# Stop/remove the mirror
+mdadm --stop /dev/md1
+mdadm: Cannot get exclusive access to /dev/md1:Perhaps a running process, mounted filesystem or active volume group?
+# Okay, deactivate our volume group first
+vgchange --activate n extra
+# Retry stop
+mdadm --stop /dev/md1
+mdadm: stopped /dev/md1
+# Recreate the mirror with 1.0 metadata (you can't go to 1.1 or 1.2, because they're located differently)
+# Note that you should specify all your parameters in case the defaults have changed
+mdadm --create /dev/md1 -l1 -n2 --metadata=1.0 --assume-clean --size=2147483648 /dev/sdb1 /dev/sdd1
+</pre>
+
+<p>That outputs:</p>
+
+<pre class="sh_sh">
+mdadm: /dev/sdb1 appears to be part of a raid array:
+      level=raid1 devices=2 ctime=Thu Aug 26 21:03:47 2010
+mdadm: /dev/sdd1 appears to be part of a raid array:
+      level=raid1 devices=2 ctime=Thu Aug 26 21:03:47 2010
+mdadm: largest drive (/dev/sdb1) exceeds size (2147483648K) by more than 1%
+Continue creating array? y
+mdadm: array /dev/md1 started.
+</pre>
+
+<p>Success! Now let's reactivate that volume group again:</p>
+
+<pre class="sh_sh">
+vgchange --activate y extra
+3 logical volume(s) in volume group "extra" now active
+</pre>
+
+<p>Another wrinkle is that recreating the mirror will have changed the array UUID,
+so we need to update the old UUID in <code>/etc/mdadm.conf</code>:</p>
+
+<pre class="sh_sh">
+# Double-check metadata version, and record volume UUID
+mdadm --detail /dev/md1
+# Update the /dev/md1 entry UUID in /etc/mdadm.conf
+$EDITOR /etc/mdadm.conf
+</pre>
+
+<p>So now, let's try that <code>mdadm --grow</code> command again:</p>
+
+<pre class="sh_sh">
+mdadm --grow /dev/md1 --size=max
+mdadm: component size of /dev/md1 has been set to 3907016564K
+# Much better! This will take a while to synch up again now:
+watch -n5 cat /proc/mdstat
+</pre>
+
+<p><strong>8.</strong> (You can wait for this to finish resynching first, but it's optional.)
+Now we need to let LVM know that the physical volume underneath it has changed size:</p>
+
+<pre class="sh_sh">
+# Check our starting point
+pvdisplay /dev/mda1
+--- Physical volume ---
+PV Name               /dev/md1
+VG Name               extra
+PV Size               1.82 TiB / not usable 14.50 MiB
+Allocatable           yes 
+PE Size               64.00 MiB
+Total PE              29808
+Free PE               1072
+Allocated PE          28736
+PV UUID               mzLeMW-USCr-WmkC-552k-FqNk-96N0-bPh8ip
+# Resize the LVM physical volume
+pvresize /dev/md1
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for system
+Cannot process volume group system
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for extra
+Cannot process volume group extra
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm1
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_pool
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm2
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for system
+Cannot process volume group system
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for extra
+Cannot process volume group extra
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm1
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_pool
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm2
+Cannot process standalone physical volumes
+Failed to find physical volume "/dev/md1".
+0 physical volume(s) resized / 0 physical volume(s) not resized
+</pre>
+
+<p>Oops - that doesn't look good. But it turns out it's just a weird
+locking type default. If we tell <code>pvresize</code> it can use local filesystem
+write locks we should be good (cf. <code>/etc/lvm/lvm.conf</code>):</p>
+
+<pre class="sh_sh">
+# Let's try that again...
+pvresize --config 'global {locking_type=1}' /dev/md1
+Physical volume "/dev/md1" changed
+1 physical volume(s) resized / 0 physical volume(s) not resized
+# Double-check the PV Size
+pvdisplay /dev/mda1
+--- Physical volume ---
+PV Name               /dev/md1
+VG Name               extra
+PV Size               3.64 TiB / not usable 21.68 MiB
+Allocatable           yes 
+PE Size               64.00 MiB
+Total PE              59616
+Free PE               30880
+Allocated PE          28736
+PV UUID               mzLeMW-USCr-WmkC-552k-FqNk-96N0-bPh8ip
+</pre>
+
+<p>Success!</p>
+
+<p>Finally, you can now resize your logical volumes using <code>lvresize</code> as you
+usually would.</p>
+<div class="comments"><a href="/linux/mirror_upgrade#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="iconv_slurp_misfeature" href="/linux/iconv_slurp_misfeature" title="Permalink: The iconv slurp misfeature">The iconv slurp misfeature</a></h2>
+<p class="story_meta"><span class="story_date">Fri 08 Jul 2016</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>Since I got bitten by this recently, let me blog a quick warning here:
+glibc <code>iconv</code> - a utility for character set conversions, like iso8859-1 or
+windows-1252 to utf-8 - has a nasty misfeature/bug: if you give it data on
+stdin it will slurp the entire file into memory before it does a single
+character conversion.</p>
+
+<p>Which is fine if you're running small input files. If you're trying to
+convert a 10G file on a VPS with 2G of RAM, however ... not so good!</p>
+
+<p>This looks to be a
+<a href="https://sourceware.org/bugzilla/show_bug.cgi?id=6050">known issue</a>, with
+patches submitted to fix it in August 2015, but I'm not sure if they've
+been merged, or into which version of glibc. Certainly RHEL/CentOS 7 (with
+glibc 2.17) and Ubuntu 14.04 (with glibc 2.19) are both affected.</p>
+
+<p>Once you know about the issue, it's easy enough to workaround - there's an
+<a href="https://github.com/mla/iconv-chunks">iconv-chunks</a> wrapper on github that
+breaks the input into chunks before feeding it to iconv, or you can do much
+the same thing using the lovely <a href="http://www.gnu.org/software/parallel/">GNU parallel</a>
+e.g.</p>
+
+<pre class="sh_sh">
+gunzip -c monster.csv.gz | parallel --pipe -k iconv -f windows-1252 -t utf8
+</pre>
+
+<p>Nasty OOM avoided!</p>
+<div class="comments"><a href="/linux/iconv_slurp_misfeature#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="x250_centos" href="/linux/x250_centos" title="Permalink: ThinkPad X250 on CentOS 7">ThinkPad X250 on CentOS 7</a></h2>
+<p class="story_meta"><span class="story_date">Tue 06 Oct 2015</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p>Wow, almost a year since the last post. Definitely time to reboot the blog.</p>
+
+<p>Got to replace my aging ThinkPad X201 with a lovely shiny new
+<a href="http://shop.lenovo.com/us/en/laptops/thinkpad/x-series/x250/">ThinkPad X250</a>
+over the weekend. Specs are:</p>
+
+<ul>
+<li>CPU: Intel(R) Core(TM) i5-5300U CPU @ 2.30GHz</li>
+<li>RAM: 16GB PC3-12800 DDR3L SDRAM 1600MHz SODIMM</li>
+<li>Disk: 256GB SSD (swapped out for existing Samsung SSD)</li>
+<li>Display: 12.5" 1920x1080 IPS display, 400nit, non-touch</li>
+<li>Graphics: Intel Graphics 5500</li>
+<li>Wireless: Intel 7265 AC/B/G/N Dual Band Wireless and Bluetooth 4.0</li>
+<li>Batteries: 1 3-cell internal, 1 6-cell hot-swappable</li>
+</ul>
+
+<p>A very nice piece of kit!</p>
+
+<p>Just wanted to document what works and what doesn't (so far) on my standard OS,
+CentOS 7, with RH kernel 3.10.0-229.11.1. I had to install the following
+additional packages:</p>
+
+<ul>
+<li>iwl7265-firmware (for wireless support)</li>
+<li>acpid (for the media buttons)</li>
+</ul>
+
+<p>Working so far:</p>
+
+<ul>
+<li>media buttons (Fn + F1/mute, F2/softer, F3/louder - see below for configuration)</li>
+<li>wifi button (Fn + F8 - worked out of the box)</li>
+<li>keyboard backlight (Fn + space, out of the box)</li>
+<li>sleep/resume (out of the box)</li>
+<li>touchpad hard buttons (see below)</li>
+<li>touchpad soft buttons (out of the box)</li>
+</ul>
+
+<p>Not working / unconfigured so far:</p>
+
+<ul>
+<li>brightness buttons (Fn + F5/F6)</li>
+<li>fingerprint reader (supposedly works with <code>fprintd</code>)</li>
+</ul>
+
+<p>Not working / no ACPI codes:</p>
+
+<ul>
+<li>mute microphone button (Fn + F4)</li>
+<li>application buttons (Fn + F9-F12)</li>
+</ul>
+
+<p>Uncertain/not tested yet:</p>
+
+<ul>
+<li>switch video mode (Fn + F7)</li>
+</ul>
+
+<p>To get the touchpad working I needed to use the "evdev" driver rather than the
+"Synaptics" one - I added the following as <code>/etc/X11/xorg.conf.d/90-evdev.conf</code>:</p>
+
+<pre class="sh_xorg">
+Section "InputClass"
+  Identifier "Touchpad/TrackPoint"
+  MatchProduct "PS/2 Synaptics TouchPad"
+  MatchDriver "evdev"
+  Option "EmulateWheel" "1"
+  Option "EmulateWheelButton" "2"
+  Option "Emulate3Buttons" "0"
+  Option "XAxisMapping" "6 7"
+  Option "YAxisMapping" "4 5"
+EndSection
+</pre>
+
+<p>This gives me 3 working hard buttons above the touchpad, including middle-mouse-
+button for paste.</p>
+
+<p>To get fonts scaling properly I needed to add a monitor section as
+<code>/etc/X11/xorg.conf.d/50-monitor.conf</code>, specifically for the <code>DisplaySize</code>:</p>
+
+<pre class="sh_xorg">
+Section "Monitor"
+  Identifier    "Monitor0"
+  VendorName    "Lenovo ThinkPad"
+  ModelName     "X250"
+  DisplaySize   276 155
+  Option        "DPMS"
+EndSection
+</pre>
+
+<p>and also set the dpi properly in my <code>~/.Xdefaults</code>:</p>
+
+<pre class="sh_sh">
+*.dpi: 177
+</pre>
+
+<p>This fixes font size nicely in Firefox/Chrome and terminals for me.</p>
+
+<p>I also found my mouse movement was too slow, which I fixed with:</p>
+
+<pre class="sh_sh">
+xinput set-prop 11 "Device Accel Constant Deceleration" 0.7
+</pre>
+
+<p>(which I put in my old-school <code>~/.xsession</code> file).</p>
+
+<p>Finally, getting the media keys involved installing acpid and setting up
+the appropriate magic in 3 files in <code>/etc/acpid/events</code>:</p>
+
+<pre class="sh_sh">
+# /etc/acpi/events/volumedown
+event=button/volumedown
+action=/etc/acpi/actions/volume.sh down
+
+# /etc/acpi/events/volumeup
+event=button/volumeup
+action=/etc/acpi/actions/volume.sh up
+
+# /etc/acpi/events/volumemute
+event=button/mute
+action=/etc/acpi/actions/volume.sh mute
+</pre>
+
+<p>Those files capture the ACPI events and handle them via a custom script in
+<code>/etc/acpi/actions/volume.sh</code>, which uses <code>amixer</code> from <code>alsa-utils</code>. Volume
+control worked just fine, but muting was a real pain to get working correctly
+due to what seems like a bug in amixer - <code>amixer -c1 sset Master playback toggle</code>
+doesn't toggle correctly - it mutes fine, but then doesn't unmute all
+the channels it mutes!</p>
+
+<p>I worked around it by figuring out the specific channels that <code>sset Master</code>
+was muting, and then handling them individually, but it's definitely not as clean:</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+#
+# /etc/acpi/actions/volume.sh (must be executable)
+#
+
+PATH=/usr/bin
+
+die() {
+  echo $*
+  exit 1
+}
+usage() {
+  die "usage: $(basename $0) up|down|mute"
+}
+
+test -n "$1" || usage
+
+ACTION=$1
+shift
+
+case $ACTION in
+  up)
+    amixer -q -c1 -M sset Master 5%+ unmute
+    ;;
+  down)
+    amixer -q -c1 -M sset Master 5%- unmute
+    ;;
+  mute)
+    # Ideally the next command should work, but it doesn't unmute correctly
+#   amixer -q -c1 sset Master playback toggle
+
+    # Manual version for ThinkPad X250 channels
+    # If adapting for another machine, 'amixer -C$DEV contents' is your friend (NOT 'scontents'!)
+    SOUND_IS_OFF=$(amixer -c1 cget iface=MIXER,name='Master Playback Switch' | grep 'values=off')
+    if [ -n "$SOUND_IS_OFF" ]; then
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    on
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' on
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   on
+    else
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    off
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' off
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   off
+    fi
+    ;;
+  *)
+    usage
+    ;;
+esac
+</pre>
+
+<p>So in short, really pleased with the X250 so far - the screen is lovely, battery
+life seems great, I'm enjoying the keyboard, and most things have Just
+Worked or have been pretty easily configurable with CentOS. Happy camper!</p>
+
+<p>References:</p>
+
+<ul>
+<li><a href="https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250">https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250</a></li>
+<li><a href="http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/">http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/</a></li>
+<li><a href="http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250">http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250</a></li>
+<li><a href="https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/">https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/</a></li>
+</ul>
+<div class="comments"><a href="/linux/x250_centos#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="scansnap_1300i" href="/linux/scansnap_1300i" title="Permalink: Fujitsu ScanSnap 1300i on RHEL/CentOS">Fujitsu ScanSnap 1300i on RHEL/CentOS</a></h2>
+<p class="story_meta"><span class="story_date">Sun 21 Sep 2014</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/scanning" title="Posts tagged 'scanning'">scanning</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/usb" title="Posts tagged 'usb'">usb</a></p>
+<p>Just picked up a shiny new Fujitsu ScanSnap 1300i ADF scanner to get
+more serious about less paper.</p>
+
+<p><img src="/public/images/scansnap_1300i.jpg" alt="Fujitsu ScanSnap 1300i" id="fujitsuscansnap1300i"></p>
+
+<p>I chose the 1300i on the basis of the nice small form factor, and that SANE
+<a href="http://www.sane-project.org/cgi-bin/driver.pl?manu=fujitsu&amp;model=scansnap&amp;bus=any&amp;v=&amp;p">reports</a>
+it having 'good' support with current SANE backends. I'd also been able
+to find success stories of other linux users getting the similar S1300
+working okay:</p>
+
+<ul>
+<li><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux"><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux">http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux</a></a></li>
+<li><a href="http://polyoperable.cmready.com/?p=206"><a href="http://polyoperable.cmready.com/?p=206">http://polyoperable.cmready.com/?p=206</a></a></li>
+<li><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu"><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu">https://klein2.de/39-fujitsuscansnaps1300ubuntu</a></a></li>
+</ul>
+
+<p>Here's my experience getting the S1300i up and running on CentOS 6.</p>
+
+<p>I had the following packages already installed on my CentOS 6
+workstation, so I didn't need to install any new software:</p>
+
+<ul>
+<li>sane-backends</li>
+<li>sane-backends-libs</li>
+<li>sane-frontends</li>
+<li>xsane</li>
+<li>gscan2pdf (from rpmforge)</li>
+<li>gocr (from rpmforge)</li>
+<li>tesseract (from <a href="http://ofn.me/ofrepo">my repo</a>)</li>
+</ul>
+
+<p>I plugged the S1300i in (via the dual USB cables instead of the power
+supply - nice!), turned it on (by opening the top cover) and then ran
+<code>sudo sane-find-scanner</code>. All good:</p>
+
+<pre class="sh_sh">
+found USB scanner (vendor=0x04c5 [FUJITSU], product=0x128d [ScanSnap S1300i]) at libusb:001:013
+# Your USB scanner was (probably) detected. It may or may not be supported by
+# SANE. Try scanimage -L and read the backend's manpage.
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - no scanner found.</p>
+
+<p>I downloaded the S1300 firmware Luuk had provided in his post and
+installed it into <code>/usr/share/sane/epjitsu</code>, and then updated
+<code>/etc/sane.d/epjitsu.conf</code> to reference it:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300_0C26.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - still no scanner found. Hmmm.</p>
+
+<p>Rebooted into windows, downloaded the Fujitsu ScanSnap Manager package
+and installed it. Grubbed around in C:/Windows and found the following 4
+firmware packages:</p>
+
+<ul>
+<li><a href="/public/files/300_0C00.nal">300_0C00.nal</a></li>
+<li><a href="/public/files/1100_0A00.nal">1100_0A00.nal</a></li>
+<li><a href="/public/files/1300_0C26.nal">1300_0C26.nal</a></li>
+<li><a href="/public/files/1300i_0D12.nal">1300i_0D12.nal</a></li>
+</ul>
+
+<p>Copied the firmware onto another box, and rebooted back into linux.
+Copied the 4 new firmware files into <code>/usr/share/sane/epjitsu</code> and
+updated <code>/etc/sane.d/epjitsu.conf</code> to try the 1300i firmware:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300i_0D12.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Close and re-open the S1300i (i.e. restart, just to be sure), and
+retried <code>sudo scanimage -L</code>. And lo, this time the scanner whirrs
+briefly and ... victory!</p>
+
+<pre class="sh_sh">
+$ sudo scanimage -L
+device 'epjitsu:libusb:001:014' is a FUJITSU ScanSnap S1300i scanner
+</pre>
+
+<p>I start <code>gscan2pdf</code> to try some scanning goodness. Eeerk: "No devices
+found". Hmmm. How about <code>sudo gscan2pdf</code>? Ahah, success - "FUJITSU
+ScanSnap S1300i" shows up in the Device dropdown.</p>
+
+<p>I exit, and google how to deal with the permissions problem. Looks like
+the usb device gets created by udev as root:root 0664, and I need 'rw'
+permissions for scanning:</p>
+
+<pre class="sh_sh">
+$ ls -l /dev/bus/usb/001/014
+crw-rw-r--. 1 root root 189, 13 Sep 20 20:50 /dev/bus/usb/001/014
+</pre>
+
+<p>The fix is to add a <code>scanner</code> group and local udev rule to use that
+group when creating the device path:</p>
+
+<pre class="sh_sh">
+# Add a scanner group (analagous to the existing lp, cdrom, tape, dialout groups)
+$ sudo groupadd -r scanner
+# Add myself to the scanner group
+$ sudo useradd -aG scanner gavin
+# Add a udev local rule for the S1300i
+$ sudo vim /etc/udev/rules.d/99-local.rules
+# Added:
+# Fujitsu ScanSnap S1300i
+ATTRS{idVendor}=="04c5", ATTRS{idProduct}=="128d", MODE="0664", GROUP="scanner", ENV{libsane_matched}="yes"
+</pre>
+
+<p>Then logout and log back in to pickup the change in groups, and close
+and re-open the S1300i. If all is well, I'm now in the scanner group and
+can control the scanner sans sudo:</p>
+
+<pre class="sh_sh">
+# Check I'm in the scanner group now
+$ id
+uid=900(gavin) gid=100(users) groups=100(users),10(wheel),487(scanner)
+# Check I can scanimage without sudo
+$ scanimage -L
+device 'epjitsu:libusb:001:016' is a FUJITSU ScanSnap S1300i scanner
+# Confirm the permissions on the udev path (adjusted to match the new libusb path)
+$ ls -l /dev/bus/usb/001/016
+crw-rw-r--. 1 root scanner 189, 15 Sep 20 21:30 /dev/bus/usb/001/016
+# Success!
+</pre>
+
+<p>Try <code>gscan2pdf</code> again, and this time it works fine without sudo!</p>
+
+<p>And so far gscan2pdf 1.2.5 seems to work pretty nicely. It handles both
+simplex and duplex scans, and both the cleanup phase (using <code>unpaper</code>)
+and the OCR phase (with either <code>gocr</code> or <code>tesseract</code>) work without
+problems. <code>tesseract</code> seems to perform markedly better than <code>gocr</code> so
+far, as seems pretty typical.</p>
+
+<p>So thus far I'm a pretty happy purchaser. On to a paperless
+searchable future!</p>
+<div class="comments"><a href="/linux/scansnap_1300i#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="dell_drac" href="/linux/dell_drac" title="Permalink: Checking for a Dell DRAC card on linux">Checking for a Dell DRAC card on linux</a></h2>
+<p class="story_meta"><span class="story_date">Mon 20 May 2013</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/dell" title="Posts tagged 'dell'">dell</a>, <a rel="tag" href="/tags/drac" title="Posts tagged 'drac'">drac</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+Note to self: this seems to be the most reliable way of checking whether<br>
+a Dell machine has a DRAC card installed:<br>
+
+<pre class="sh_sh">
+sudo ipmitool sdr elist mcloc
+</pre>
+
+<p>If there is, you'll see some kind of DRAC card:</p>
+
+<pre class="sh_sh">
+iDRAC6           | 00h | ok  |  7.1 | Dynamic MC @ 20h
+</pre>
+
+<p>If there isn't, you'll see only a base management controller:</p>
+
+<pre class="sh_sh">
+BMC              | 00h | ok  |  7.1 | Dynamic MC @ 20h
+</pre>
+
+<p>You need ipmi setup for this (if you haven't already):</p>
+
+<pre class="sh_sh">
+# on RHEL/CentOS etc.
+yum install OpenIPMI
+service ipmi start
+</pre>
+<div class="comments"><a href="/linux/dell_drac#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="yum_error_performing_checksum" href="/linux/yum_error_performing_checksum" title="Permalink: Yum Error Performing Checksum">Yum Error Performing Checksum</a></h2>
+<p class="story_meta"><span class="story_date">Tue 08 May 2012</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/yum" title="Posts tagged 'yum'">yum</a></p>
+<p>Ok, this has bitten me enough times now that I'm going to blog it so I
+don't forget it again.</p>
+
+<p>Symptom: you're doing a yum update on a centos5 or rhel5 box, using rpms
+from a repository on a centos6 or rhel6 server (or anywhere else with
+a more modern <code>createrepo</code> available), and you get errors like this:</p>
+
+<pre><code><a href="http://example.com/repodata/filelists.sqlite.bz2:">http://example.com/repodata/filelists.sqlite.bz2:</a> [Errno -3] Error performing checksum
+<a href="http://example.com/repodata/primary.sqlite.bz2:">http://example.com/repodata/primary.sqlite.bz2:</a> [Errno -3] Error performing checksum
+</code></pre>
+
+<p>What this really means that yum is too stupid to calculate the sha256
+checksum correctly (and also too stupid to give you a sensible error
+message like "Sorry, primary.sqlite.bz2 is using a sha256 checksum,
+but I don't know how to calculate that").</p>
+
+<p>The fix is simple:</p>
+
+<pre><code>yum install python-hashlib
+</code></pre>
+
+<p>from either rpmforge or epel, which makes the necessary libraries
+available for yum to calculate the new checksums correctly. Sorted.</p>
+<div class="comments"><a href="/linux/yum_error_performing_checksum#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="low_tech_pubsub_pattern" href="/linux/low_tech_pubsub_pattern" title="Permalink: A Low Tech Pub-Sub Pattern">A Low Tech Pub-Sub Pattern</a></h2>
+<p class="story_meta"><span class="story_date">Tue 13 Mar 2012</span></p>
+<p>I've been enjoying playing around with <a href="http://www.zeromq.org/">ZeroMQ</a>
+lately, and exploring some of the ways it changes the way you approach
+system architecture.</p>
+
+<p>One of the revelations for me has been how powerful the pub-sub (Publish-
+Subscribe) pattern is. An architecture that makes it straightforward for
+multiple consumers to process a given piece of data promotes lots of
+small simple consumers, each performing a single task, instead of a
+complex monolithic processor.</p>
+
+<p>This is both simpler and more complex, since you end up with more
+pieces, but each piece is radically simpler. It's also more flexible and
+more scalable, since you can move components around individually, and it
+allows greater language and library flexibility, since you can write
+individual components in completely different languages.</p>
+
+<p>What's also interesting is that the benefits of this pattern don't
+necessarily require an advanced toolkit like ZeroMQ, particularly for
+low-volume applications. Here's a sketch of a low-tech pub-sub pattern
+that uses files as the pub-sub inflection point, and
+<a href="http://inotify.aiken.cz/">incron</a>, the 'inotify cron' daemon, as our
+dispatcher.</p>
+
+<p>Recipe:</p>
+
+<ol>
+<li><p>Install <code>incron</code>, the inotify cron daemon, to monitor our data directory
+for changes. On RHEL/CentOS this is available from the rpmforge or EPEL
+repositories: <code>yum install incron</code>.</p></li>
+<li><p>Capture data to files in our data directory in some useful format
+e.g. json, yaml, text, whatever.</p></li>
+<li><p>Setup an <code>incrontab</code> entry for each consumer monitoring CREATE operations
+on our data directory e.g.</p>
+
+<pre><code>/data/directory IN_CREATE /path/to/consumer1 $@/$#
+/data/directory IN_CREATE /path/to/consumer2 $@/$#
+/data/directory IN_CREATE /path/to/consumer3 $@/$#
+</code></pre>
+
+<p>The <code>$@/$#</code> magic passes the full file path to your consumer - see <code>man 5
+incrontab</code> for details and further options.</p></li>
+</ol>
+
+<p>Done. Working pub-sub with minimal moving parts.</p>
+<div class="comments"><a href="/linux/low_tech_pubsub_pattern#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="aoe_on_rhel_centos" href="/linux/aoe_on_rhel_centos" title="Permalink: AoE on RHEL/CentOS">AoE on RHEL/CentOS</a></h2>
+<p class="story_meta"><span class="story_date">Fri 13 Jan 2012</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/aoe" title="Posts tagged 'aoe'">aoe</a>, <a rel="tag" href="/tags/coraid" title="Posts tagged 'coraid'">coraid</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a></p>
+<p><strong>Updated 2012-07-24:</strong> packages updated to aoe-80 and aoetools-34,
+respectively.</p>
+
+<p><br></p>
+
+<p>I'm a big fan of <a href="http://www.coraid.com/">Coraid</a> and their relatively
+low-cost <a href="http://www.coraid.com/products/san_storage">storage units</a>.
+I've been using them for 5+ years now, and they've always been pretty
+well engineered, reliable, and performant.</p>
+
+<p>They talk <a href="http://en.wikipedia.org/wiki/ATA_over_Ethernet">ATA-over-Ethernet (AoE)</a>,
+which is a very simple non-routable protocol for transmitting ATA
+commands directly via Ethernet frames, without the overhead of higher
+level layers like IP and TCP. So they're a lighter protocol than
+something like iSCSI, and so theoretically higher performance.</p>
+
+<p>One issue with them on linux is that the in-kernel 'aoe' driver is
+typically pretty old. Coraid's
+<a href="http://support.coraid.com/support/linux/">latest aoe driver</a> is version
+78, for instance, while the RHEL6 kernel (2.6.32) comes with aoe v47,
+and the RHEL5 kernel (2.6.18) comes with aoe v22. So updating to the
+latest version is highly recommended, but also a bit of a pain, because
+if you do it manually it has to be recompiled for each new kernel
+update.</p>
+
+<p>The modern way to handle this is to use a
+<a href="http://elrepo.org/tiki/FAQ">kernel-ABI tracking kmod</a>, which gives you
+a driver that will work across multiple kernel updates for a given EL
+generation, without having to recompile each time.</p>
+
+<p>So I've created a kmod-aoe package that seems to work nicely here. It's
+downloadable below, or you can install it from my
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">yum repository</a>.
+The kmod depends on the 'aoetools' package, which supplies the command
+line utilities for managing your AoE devices.</p>
+
+<p>kmod-aoe (v80):</p>
+
+<ul>
+<li>SRPM: <a href="http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm"><a href="http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm">http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm</a></a></li>
+<li>CentOS5-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm</a></a></li>
+<li>CentOS6-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm</a></a></li>
+</ul>
+
+<p>aoetools (v34):</p>
+
+<ul>
+<li>SRPM: <a href="http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm"><a href="http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm">http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm</a></a></li>
+<li>CentOS5-i386 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm">http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm</a></a></li>
+<li>CentOS5-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm</a></a></li>
+<li>CentOS6-i386 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm">http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm</a></a></li>
+<li>CentOS6-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm</a></a></li>
+</ul>
+
+<p>There's an init script in the aoetools package that loads the kernel module,
+activates any configured LVM volume groups, and mounts any filesystems.
+All configuration is done via <code>/etc/sysconfig/aoe</code>.</p>
+<div class="comments"><a href="/linux/aoe_on_rhel_centos#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="openldap_tips_and_tricks" href="/linux/openldap_tips_and_tricks" title="Permalink: OpenLDAP Tips and Tricks">OpenLDAP Tips and Tricks</a></h2>
+<p class="story_meta"><span class="story_date">Fri 28 Oct 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/ldap" title="Posts tagged 'ldap'">ldap</a>, <a rel="tag" href="/tags/openldap" title="Posts tagged 'openldap'">openldap</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>Having spent too much of this week debugging problems around migrating
+ldap servers from RHEL5 to RHEL6, here are some miscellaneous notes
+to self:</p>
+
+<ol>
+<li><p>The service is named <code>ldap</code> on RHEL5, and <code>slapd</code> on RHEL6 e.g.
+you do <code>service ldap start</code> on RHEL5, but <code>service slapd start</code>
+on RHEL6</p></li>
+<li><p>On RHEL6, you want all of the following packages installed on your clients:</p>
+
+<pre><code>yum install openldap-clients pam_ldap nss-pam-ldapd
+</code></pre></li>
+<li><p>This seems to be the magic incantation that works for me (with real SSL
+certificates, though):</p>
+
+<pre><code>authconfig --enableldap --enableldapauth \
+  --ldapserver ldap.example.com \
+  --ldapbasedn="dc=example,dc=com" \
+  --update
+</code></pre></li>
+<li><p>Be aware that there are <em>multiple</em> ldap configuration files involved now.
+All of the following end up with ldap config entries in them and need to
+be checked:</p>
+
+<ul>
+<li>/etc/openldap/ldap.conf</li>
+<li>/etc/pam_ldap.conf</li>
+<li>/etc/nslcd.conf</li>
+<li>/etc/sssd/sssd.conf</li>
+</ul>
+
+<p>Note too that <code>/etc/openldap/ldap.conf</code> uses uppercased directives (e.g. <code>URI</code>)
+that get lowercased in the other files (<code>URI</code> -> <code>uri</code>). Additionally, some
+directives are confusingly renamed as well - e.g. <code>TLA_CACERT</code> in
+<code>/etc/openldap/ldap.conf</code> becomes <code>tla_cacertfile</code> in most of the others.
+:-(</p></li>
+<li><p>If you want to do SSL or TLS, you should know that the default behaviour
+is for ldap clients to verify certificates, and give misleading bind errors
+if they can't validate them. This means:</p>
+
+<ul>
+<li><p>if you're using self-signed certificates, add <code>TLS_REQCERT allow</code> to
+<code>/etc/openldap/ldap.conf</code> on your clients, which means allow certificates
+the clients can't validate</p></li>
+<li><p>if you're using CA-signed certificates, and want to verify them, add
+your CA PEM certificate to a directory of your choice (e.g.
+<code>/etc/openldap/certs</code>, or <code>/etc/pki/tls/certs</code>, for instance), and point
+to it using <code>TLA_CACERT</code> in <code>/etc/openldap/ldap.conf</code>, and
+<code>tla_cacertfile</code> in <code>/etc/ldap.conf</code>.</p></li>
+</ul></li>
+<li><p>RHEL6 uses a new-fangled <code>/etc/openldap/slapd.d</code> directory for the old
+<code>/etc/openldap/slapd.conf</code> config data, and the
+<a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Guide</a>
+tells you to how to convert from one to the other. But if you simply
+rename the default <code>slapd.d</code> directory, slapd will use the old-style
+<code>slapd.conf</code> file quite happily, which is much easier to read/modify/debug,
+at least while you're getting things working.</p></li>
+<li><p>If you run into problems on the server, there are lots of helpful utilities
+included with the <code>openldap-servers</code> package. Check out the manpages for
+<code>slaptest(8)</code>, <code>slapcat(8)</code>, <code>slapacl(8)</code>, <code>slapadd(8)</code>, etc.</p></li>
+</ol>
+
+<p>Further reading:</p>
+
+<ul>
+<li><a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Planning Guide</a></li>
+<li><a href="http://people.redhat.com/alikins/ldap/ldap.html"><a href="http://people.redhat.com/alikins/ldap/ldap.html">http://people.redhat.com/alikins/ldap/ldap.html</a></a></li>
+<li><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate"><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate">http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate</a></a></li>
+</ul>
+<div class="comments"><a href="/linux/openldap_tips_and_tricks#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="rpm_find_changes" href="/linux/rpm_find_changes" title="Permalink: rpm-find-changes">rpm-find-changes</a></h2>
+<p class="story_meta"><span class="story_date">Tue 18 Oct 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a></p>
+<p>rpm-find-changes is a little script I wrote a while ago for rpm-based
+systems (RedHat, CentOS, Mandriva, etc.). It finds files in a filesystem
+tree that are not owned by any rpm package (orphans), or are modified
+from the version distributed with their rpm. In other words, any file
+that has been introduced or changed from it's distributed version.</p>
+
+<p>It's intended to help identify candidates for backup, or just for
+tracking interesting changes. I run it nightly on /etc on most of my
+machines, producing a list of files that I copy off the machine (using
+another tool, which I'll blog about later) and store in a git
+repository.</p>
+
+<p>I've also used it for tracking changes to critical configuration trees
+across multiple machines, to make sure everything is kept in sync, and
+to be able to track changes over time.</p>
+
+<p>Available on github:
+<a href="https://github.com/gavincarr/rpm-find-changes"><a href="https://github.com/gavincarr/rpm-find-changes">https://github.com/gavincarr/rpm-find-changes</a></a></p>
+<div class="comments"><a href="/linux/rpm_find_changes#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="google-hangouts-on-centos" href="/linux/google-hangouts-on-centos" title="Permalink: Google Hangout on CentOS 6">Google Hangout on CentOS 6</a></h2>
+<p class="story_meta"><span class="story_date">Mon 08 Aug 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/googleplus" title="Posts tagged 'googleplus'">googleplus</a>, <a rel="tag" href="/tags/hangout" title="Posts tagged 'hangout'">hangout</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p>Kudos to Google for providing linux plugins for their
+<a href="http://google.com/">Google Plus</a>+
+Hangouts (a multi-way video chat system), for both debian-based and
+rpm-based systems. The library requirements don't seem to be
+documented anywhere though, so here's the magic incantation required
+for installation on CentOS6 x86_64:</p>
+
+<pre class="sh_sh">
+yum install libstdc++.i686 gtk2.i686 \
+  libXrandr.i686 libXcomposite.i686 libXfixes.i686 \
+  pulseaudio-libs.i686 alsa-lib.i686
+</pre>
+<div class="comments"><a href="/linux/google-hangouts-on-centos#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="poor_mans_ntp" href="/linux/poor_mans_ntp" title="Permalink: Poor Man's NTP">Poor Man's NTP</a></h2>
+<p class="story_meta"><span class="story_date">Wed 29 Jun 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/date" title="Posts tagged 'date'">date</a>, <a rel="tag" href="/tags/hacks" title="Posts tagged 'hacks'">hacks</a>, <a rel="tag" href="/tags/ntp" title="Posts tagged 'ntp'">ntp</a></p>
+<p>One of today's annoyances was a third-party complaining about clock
+skew on a server at their site that they're testing against. No, they
+don't have a local ntp server, and no, they couldn't allow us to
+connect out to a designated ntp server externally. All we have is an
+ssh forward in.</p>
+
+<p>They wanted me to manually set the clock on the server whenever they
+noticed it was out of synch! Real professionals.</p>
+
+<p>I thought about tunneling an ntp stream out, but that requires
+udp-to-tcp fudging at each end, or using ssh's Tunnel facility, which
+requires root at both ends.</p>
+
+<p>In the end, I settled for the low-tech approach - a once a day cron
+job that resets the time based on a local clock. Ugly, but good enough:</p>
+
+<pre class="sh_sh">
+ssh root@server date --utc $(date --utc "+%m%d%H%M%Y.%S")
+</pre>
+<div class="comments"><a href="/linux/poor_mans_ntp#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="rhel6-gdm-session-workaround" href="/linux/rhel6-gdm-session-workaround" title="Permalink: RHEL6 GDM Sessions Workaround">RHEL6 GDM Sessions Workaround</a></h2>
+<p class="story_meta"><span class="story_date">Fri 14 Jan 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/rhel6" title="Posts tagged 'rhel6'">rhel6</a>, <a rel="tag" href="/tags/centos6" title="Posts tagged 'centos6'">centos6</a>, <a rel="tag" href="/tags/gdm" title="Posts tagged 'gdm'">gdm</a></p>
+<p><strong>Update:</strong> <em>ilaiho</em> has provided a better solution in the comments,
+which is to install the <code>xorg-x11-xinit-session</code> package, which adds
+a "User script" session option. This will invoke your (executable)
+<code>~/.xsession</code> or <code>~/.Xclients</code> configs, if selected, and works well,
+so I'd recommend you go that route instead of using this patch now.</p>
+
+<p><br></p>
+
+<p>The GDM Greeter in RHEL6 seems to have lost the ability to select
+'session types' (or window managers), which apparently means you're
+stuck using Gnome, even if you have other better options installed.
+One workaround is to install KDM instead, and set <code>DISPLAYMANAGER=KDE</code>
+in your <code>/etc/sysconfig/desktop</code> config, as KDM does still support
+selectable session types.</p>
+
+<p>Since I've become a big fan of
+<a href="http://en.wikipedia.org/wiki/Tiling_window_managers">tiling window managers</a>
+in general, and <a href="http://en.wikipedia.org/wiki/Ion_%28window_manager%29">ion</a>
+in particular, this was pretty annoying, so I wasted a few hours
+today working through the /etc/X11 scripts and figuring out how
+they hung together on RHEL6.</p>
+
+<p>So for any other gnome-haters out there who don't want to have to
+go to KDM, here's a patch to <code>/etc/X11/xinit/Xsession</code> that ignores
+the default 'gnome-session' set by GDM, which allows proper window
+manager selection either by user <code>.xsession</code> or <code>.Xclients</code> files,
+or by the <code>/etc/sysconfig/desktop</code> DISPLAY setting.</p>
+
+<pre class="sh_diff">
+diff --git a/xinit/Xsession b/xinit/Xsession
+index e12e0ee..ab94d28 100755
+--- a/xinit/Xsession
++++ b/xinit/Xsession
+@@ -30,6 +30,14 @@ SWITCHDESKPATH=/usr/share/switchdesk
+ # Xsession and xinitrc scripts which has been factored out to avoid duplication
+ . /etc/X11/xinit/xinitrc-common
+
++# RHEL6 GDM doesn't seem to support selectable sessions, and always requests a
++# gnome-session. So we unset this default here, to allow things like user
++# .xsession or .Xclients files to be checked, and /etc/sysconfig/desktop
++# settings (via /etc/X11/xinit/Xclients) honoured.
++if [ -n "$GDMSESSION" -a $# -eq 1 -a "$1" = gnome-session ]; then
++  shift
++fi
++
+ # This Xsession.d implementation, is intended to obsolte and replace the
+ # various mechanisms present in the 'case' statement which follows, and to
+ # eventually be able to easily remove all hard coded window manager specific
+
+</pre>
+
+<p>Apply as root:</p>
+
+<pre class="sh_sh">
+cd /etc/X11
+patch -p1 &lt; /tmp/xsession.patch
+</pre>
+<div class="comments"><a href="/linux/rhel6-gdm-session-workaround#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="rebuild_inventory" href="/linux/rebuild_inventory" title="Permalink: Rebuild Inventory">Rebuild Inventory</a></h2>
+<p class="story_meta"><span class="story_date">Sun 09 Jan 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>Here's what I use to take a quick inventory of a machine before a rebuild,
+both to act as a reference during the rebuild itself, and in case something
+goes pear-shaped. The whole chunk after <code>script</code> up to <code>exit</code> is
+cut-and-pastable.</p>
+
+<pre class="sh_sh">
+# as root, where you want your inventory file
+script $(hostname).inventory
+export PS1='\h:\w\$ '               # reset prompt to avoid ctrl chars
+fdisk -l /dev/sd?                   # list partition tables
+cat /proc/mdstat                    # list raid devices
+pvs                                 # list lvm stuff
+vgs
+lvs
+df -h                               # list mounts
+ip addr                             # list network interfaces
+ip route                            # list network routes
+cat /etc/resolv.conf                # show resolv.conf
+exit
+
+# Cleanup control characters in the inventory
+perl -i -pe 's/\r//g; s/\033\]\d+;//g; s/\033\[\d+m//g; s/\007/\//g' \
+  $(hostname).inventory
+
+# And then copy it somewhere else in case of problems ;-)
+scp $(hostname).inventory somewhere:
+</pre>
+
+<p>Anything else useful I've missed?</p>
+<div class="comments"><a href="/linux/rebuild_inventory#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="remote_rebuild_centos_style" href="/linux/remote_rebuild_centos_style" title="Permalink: Remote Rebuild, CentOS-style">Remote Rebuild, CentOS-style</a></h2>
+<p class="story_meta"><span class="story_date">Fri 08 Oct 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/pxe" title="Posts tagged 'pxe'">pxe</a></p>
+<p><em>Problem:</em> you've got a remote server that's significantly hosed, either
+through a screwup somewhere or a power outage that did nasty things to
+your root filesystem or something. You have no available remote hands,
+and/or no boot media anyway.</p>
+
+<p><em>Preconditions:</em> You have another server you can access on the same
+network segment, and remote access to the broken server, either through
+a DRAC or iLO type card, or through some kind of serial console server
+(like a Cyclades/Avocent box).</p>
+
+<p><em>Solution:</em> in extremis, you can do a remote rebuild. Here's the simplest
+recipe I've come up with. I'm rebuilding using centos5-x86_64 version
+5.5; adjust as necessary.</p>
+
+<p><strong>Note:</strong> <code>dnsmasq</code>, <code>mrepo</code> and <code>syslinux</code> are not core CentOS packages,
+so you need to enable the <a href="http://rpmrepo.org/RPMforge">rpmforge</a>
+repository to follow this recipe. This just involves:</p>
+
+<pre class="sh_sh">
+wget <a href="http://packages.sw.be/rpmforge-release/rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm">http://packages.sw.be/rpmforge-release/rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm</a>
+rpm -Uvh rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm
+</pre>
+
+<p>1. On your working box (which you're now going to press into service as a
+build server), install and configure <a href="http://www.thekelleys.org.uk/dnsmasq/">dnsmasq</a>
+to provide <code>dhcp</code> and <code>tftp</code> services:</p>
+
+<pre class="sh_sh">
+# Install dnsmasq
+yum install dnsmasq
+
+# Add the following lines to the bottom of your /etc/dnsmasq.conf file
+# Note that we don't use the following ip address, but the directive
+# itself is required for dnsmasq to turn dhcp functionality on
+dhcp-range=ignore,192.168.1.99,192.168.1.99
+# Here use the broken server's mac addr, hostname, and ip address
+dhcp-host=00:d0:68:09:19:80,broken.example.com,192.168.1.5,net:centos5x
+# Point the centos5x tag at the tftpboot environment you're going to setup
+dhcp-boot=net:centos5x,/centos5x-x86_64/pxelinux.0
+# And enable tftp
+enable-tftp
+tftp-root = /tftpboot
+#log-dhcp
+
+# Then start up dnsmasq
+service dnsmasq start
+</pre>
+
+<p>2. Install and configure <a href="http://dag.wieers.com/home-made/mrepo/">mrepo</a>
+to provide your CentOS build environment:</p>
+
+<pre class="sh_sh">
+# Install mrepo and syslinux
+yum install mrepo syslinux
+
+# Setup a minimal /etc/mrepo.conf e.g.
+cat &gt; /etc/mrepo.conf
+[main]
+srcdir = /var/mrepo
+wwwdir = /var/www/mrepo
+confdir = /etc/mrepo.conf.d
+arch = x86_64
+mailto = root@example.com
+smtp-server = localhost
+pxelinux = /usr/lib/syslinux/pxelinux.0
+tftpdir = /tftpboot
+
+[centos5]
+release = 5
+arch = x86_64
+metadata = repomd repoview
+name = Centos-$release $arch
+#iso = CentOS-$release.5-$arch-bin-DVD-?of2.iso
+#iso = CentOS-$release.5-$arch-bin-?of8.iso
+^D
+# (uncomment one of the iso lines above, either the DVD or the CD one)
+
+# Download the set of DVD or CD ISOs for the CentOS version you want
+# There are fewer DVD ISOs, but you need to use bittorrent to download
+mkdir -p /var/mrepo/iso
+cd /var/mrepo/iso
+elinks <a href="http://isoredirect.centos.org/centos/5.5/isos/x86_64/">http://isoredirect.centos.org/centos/5.5/isos/x86_64/</a>
+
+# Once your ISOs are available in /var/mrepo/iso, and the 'iso' line
+# in /etc/mrepo.conf updated appropriately, run mrepo itself
+mrepo -gvv
+</pre>
+
+<p>3. Finally, finish setting up your tftp environment. mrepo should have copied
+appropriate <code>pxelinux.0</code>, <code>initrd.img</code>, and <code>vmlinuz</code> files into your
+<code>/tftpboot/centos5-x86_64</code> directory, so all you need to supply is an
+appropriate grub boot config:</p>
+
+<pre class="sh_sh">
+cd /tftpboot/centos5-x86_64
+ls
+mkdir -p pxelinux.cfg
+
+# Setup a default grub config (adjust the serial/console and repo params as needed)
+cat &gt; pxelinux.cfg/default
+default linux
+serial 0,9600n8
+label linux
+  root (nd)
+  kernel vmlinuz
+  append initrd=initrd.img console=ttyS0,9600 repo=<a href="http://192.168.1.1/mrepo/centos5-x86_64">http://192.168.1.1/mrepo/centos5-x86_64</a>
+^D
+</pre>
+
+<p>Now get your server to do a PXE boot (via a boot option or the bios or whatever),
+and hopefully your broken server will find your dhcp/tftp environment and boot up
+in install mode, and away you go.</p>
+
+<p>If you have problems with the boot, try checking your <code>/var/log/messages</code> file on the
+boot server for hints.</p>
+<div class="comments"><a href="/linux/remote_rebuild_centos_style#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="dell_omsa" href="/linux/dell_omsa" title="Permalink: Dell OMSA">Dell OMSA</a></h2>
+<p class="story_meta"><span class="story_date">Mon 22 Mar 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/dell" title="Posts tagged 'dell'">dell</a>, <a rel="tag" href="/tags/omsa" title="Posts tagged 'omsa'">omsa</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>Following on from my <a href="/linux/ipmi_on_centos">IPMI explorations</a>, here's the next
+chapter in my getting-down-and-dirty-with-dell-hardware-on-linux adventures.
+This time I'm setting up Dell's
+<a href="http://linux.dell.com/wiki/index.php/Repository/OMSA">OpenManage Server Administrator</a>
+software, primarily in order to explore being able to configure bios settings
+from within the OS. As before, I'm running CentOS 5, but OMSA supports any of
+RHEL4, RHEL5, SLES9, and SLES10, and various versions of Fedora Core and
+OpenSUSE.</p>
+
+<p>Here's what I did to get up and running:</p>
+
+<pre class="sh_sh">
+# Configure the Dell OMSA repository
+wget -O bootstrap.sh <a href="http://linux.dell.com/repo/hardware/latest/bootstrap.cgi">http://linux.dell.com/repo/hardware/latest/bootstrap.cgi</a>
+# Review the script to make sure you trust it, and then run it
+sh bootstrap.sh
+# OR, for CentOS5/RHEL5 x86_64 you can just install the following:
+rpm -Uvh <a href="http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/">http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/</a>\
+dell-omsa-repository-2-5.noarch.rpm
+
+# Install base version of OMSA, without gui (install srvadmin-all for more)
+yum install srvadmin-base
+
+# One of daemons requires /usr/bin/lockfile, so make sure you've got procmail installed
+yum install procmail
+
+# If you're running an x86_64 OS, there are a couple of additional 32-bit
+#   libraries you need that aren't dependencies in the RPMs
+yum install compat-libstdc++-33-3.2.3-61.i386 pam.i386
+
+# Start OMSA daemons
+for i in instsvcdrv dataeng dsm_om_shrsvc; do service $i start; done
+
+# Finally, you can update your path by doing logout/login, or just run:
+. /etc/profile.d/srvadmin-path.sh
+</pre>
+
+<p>Now to check whether you're actually functional you can try a few of the
+following (as root):</p>
+
+<pre class="sh_sh">
+omconfig about
+omreport about
+omreport system -?
+omreport chassis -?
+</pre>
+
+<p><code>omreport</code> is the OMSA CLI reporting/query tool, and <code>omconfig</code> is the
+equivalent update tool. The main documentation for the current version of
+OMSA is <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/index.htm">here</a>.
+I found the <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/CLI/pdf/OMSACLIUG.zip">CLI User's Guide</a>
+the most useful.</p>
+
+<p>Here's a sampler of interesting things to try:</p>
+
+<pre class="sh_sh">
+# Report system overview
+omreport chassis
+
+# Report system summary info (OS, CPUs, memory, PCIe slots, DRAC cards, NICs)
+omreport system summary
+
+# Report bios settings
+omreport chassis biossetup
+
+# Fan info
+omreport chassis fans
+
+# Temperature info
+omreport chassis temps
+
+# CPU info
+omreport chassis processors
+
+# Memory and memory slot info
+omreport chassis memory
+
+# Power supply info
+omreport chassis pwrsupplies
+
+# Detailed PCIe slot info
+omreport chassis slots
+
+# DRAC card info
+omreport chassis remoteaccess
+</pre>
+
+<p><code>omconfig</code> allows setting object attributes using a <code>key=value</code> syntax, which
+can get reasonably complex. See the CLI User's Guide above for details, but
+here are some examples of messing with various bios settings:</p>
+
+<pre class="sh_sh">
+# See available attributes and settings
+omconfig chassis biossetup -?
+
+# Turn the AC Power Recovery setting to On
+omconfig chassis biossetup attribute=acpwrrecovery setting=on
+
+# Change the serial communications setting (on with serial redirection via)
+omconfig chassis biossetup attribute=serialcom setting=com1
+omconfig chassis biossetup attribute=serialcom setting=com2
+
+# Change the external serial connector
+omconfig chassis biossetup attribute=extserial setting=com1
+omconfig chassis biossetup attribute=extserial setting=rad
+
+# Change the Console Redirect After Boot (crab) setting
+omconfig chassis biossetup attribute=crab setting=enabled
+omconfig chassis biossetup attribute=crab setting=disabled
+
+# Change NIC settings (turn on PXE on NIC1)
+omconfig chassis biossetup attribute=nic1 setting=enabledwithpxe
+</pre>
+
+<p>Finally, there are some interesting formatting options available to both
+omreport, for use in scripting e.g.</p>
+
+<pre class="sh_sh">
+# Custom delimiter format (default semicolon)
+omreport chassis -fmt cdv
+
+# XML format
+omreport chassis -fmt xml
+
+# To change the default cdv delimiter
+omconfig preferences cdvformat -?
+omconfig preferences cdvformat delimiter=pipe
+</pre>
+<div class="comments"><a href="/linux/dell_omsa#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="ipmi_on_centos" href="/linux/ipmi_on_centos" title="Permalink: IPMI on CentOS/RHEL">IPMI on CentOS/RHEL</a></h2>
+<p class="story_meta"><span class="story_date">Thu 11 Mar 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/ipmi" title="Posts tagged 'ipmi'">ipmi</a>, <a rel="tag" href="/tags/dell" title="Posts tagged 'dell'">dell</a></p>
+<p>Spent a few days deep in the bowels of a couple of datacentres last week,
+and realised I didn't know enough about Dell's DRAC base management
+controllers to use them properly. In particular, I didn't know how to
+mess with the drac settings from within the OS. So spent some of today
+researching that.</p>
+
+<p>Turns out there are a couple of routes to do this. You can use the Dell
+native tools (e.g. <code>racadm</code>) included in Dell's
+<a href="http://linux.dell.com/monitoring.shtml">OMSA product</a>, or you can use
+vendor-neutral <a href="http://en.wikipedia.org/wiki/Intelligent_Platform_Management_Interface">IPMI</a>,
+which is well-supported by Dell DRACs. I went with the latter as it's
+more cross-platform, and the tools come native with CentOS, instead of
+having to setup Dell's OMSA repositories. The Dell-native tools may give
+you more functionality, but for what I wanted to do IPMI seems to work
+just fine.</p>
+
+<p>So installation is just:</p>
+
+<pre class="sh_sh">
+yum install OpenIPMI OpenIPMI-tools
+chkconfig ipmi on
+service ipmi start
+</pre>
+
+<p>and then from the local machine you can use <code>ipmitool</code> to access and
+manipulate all kinds of useful stuff:</p>
+
+<pre class="sh_sh">
+# IPMI commands
+ipmitool help
+man ipmitool
+
+# To check firmware version
+ipmitool mc info
+# To reset the management controller
+ipmitool mc reset [ warm | cold ]
+
+# Show field-replaceable-unit details
+ipmitool fru print
+
+# Show sensor output
+ipmitool sdr list
+ipmitool sdr type list
+ipmitool sdr type Temperature
+ipmitool sdr type Fan
+ipmitool sdr type 'Power Supply'
+
+# Chassis commands
+ipmitool chassis status
+ipmitool chassis identify [&lt;interval&gt;]   # turn on front panel identify light (default 15s)
+ipmitool [chassis] power soft            # initiate a soft-shutdown via acpi
+ipmitool [chassis] power cycle           # issue a hard power off, wait 1s, power on
+ipmitool [chassis] power off             # issue a hard power off
+ipmitool [chassis] power on              # issue a hard power on
+ipmitool [chassis] power reset           # issue a hard reset
+
+# Modify boot device for next reboot
+ipmitool chassis bootdev pxe
+ipmitool chassis bootdev cdrom
+ipmitool chassis bootdev bios
+
+# Logging
+ipmitool sel info
+ipmitool sel list
+ipmitool sel elist                       # extended list (see manpage)
+ipmitool sel clear
+</pre>
+
+<p>For remote access, you need to setup user and network settings, either at boot time
+on the DRAC card itself, or from the OS via <code>ipmitool</code>:</p>
+
+<pre class="sh_sh">
+# Display/reset password for default root user (userid '2')
+ipmitool user list 1
+ipmitool user set password 2 &lt;new_password&gt;
+
+# Display/configure lan settings
+ipmitool lan print 1
+ipmitool lan set 1 ipsrc [ static | dhcp ]
+ipmitool lan set 1 ipaddr 192.168.1.101
+ipmitool lan set 1 netmask 255.255.255.0
+ipmitool lan set 1 defgw ipaddr 192.168.1.254
+</pre>
+
+<p>Once this is configured you should be able to connect using the 'lan' interface
+to ipmitool, like this:</p>
+
+<pre class="sh_sh">
+ipmitool -I lan -U root -H 192.168.1.101 chassis status
+</pre>
+
+<p>which will prompt you for your ipmi root password, or you can do the following:</p>
+
+<pre class="sh_sh">
+echo &lt;new_password&gt; &gt; ~/.racpasswd
+chmod 600 ~/.racpasswd
+</pre>
+
+<p>and then use that password file instead of manually entering it each time:</p>
+
+<pre class="sh_sh">
+ipmitool -I lan -U root -f ~/.racpasswd -H 192.168.1.101 chassis status
+</pre>
+
+<p>I'm using an 'ipmi' alias that looks like this:</p>
+
+<pre class="sh_sh">
+alias ipmi='ipmitool -I lan -U root -f ~/.racpasswd -H'
+
+# which then allows you to do the much shorter:
+ipmi 192.168.1.101 chassis status
+# OR
+ipmi &lt;hostname&gt; chassis status
+</pre>
+
+<p>Finally, if you configure serial console redirection in the bios as follows:</p>
+
+<pre class="sh_sh">
+Serial Communication -&gt; Serial Communication:       On with Console Redirection via COM2
+Serial Communication -&gt; External Serial Connector:  COM2
+Serial Communication -&gt; Redirection After Boot:     Disabled
+</pre>
+
+<p>then you can setup standard serial access in grub.conf and inittab on <code>com2/ttyS1</code>
+and get serial console access via IPMI serial-over-lan using the 'lanplus' interface:</p>
+
+<pre class="sh_sh">
+ipmitool -I lanplus -U root -f ~/.racpasswd -H 192.168.1.101 sol activate
+</pre>
+
+<p>which I typically use via a shell function:</p>
+
+<pre class="sh_sh">
+# ipmi serial-over-lan function
+isol() {
+   if [ -n "$1" ]; then
+       ipmitool -I lanplus -U root -f ~/.racpasswd -H $1 sol activate
+   else
+       echo "usage: sol &lt;sol_ip&gt;"
+   fi
+}
+
+# used like:
+isol 192.168.1.101
+isol &lt;hostname&gt;
+</pre>
+
+<p>Further reading:</p>
+
+<ul>
+<li><a href="http://www.cuddletech.com/blog/archives/archive_2008-m06.php"><a href="http://www.cuddletech.com/blog/archives/archive_2008-m06.php">http://www.cuddletech.com/blog/archives/archive_2008-m06.php</a></a></li>
+<li><a href="http://buttersideup.com/docs/howto/IPMI_on_Debian.html"><a href="http://buttersideup.com/docs/howto/IPMI_on_Debian.html">http://buttersideup.com/docs/howto/IPMI_on_Debian.html</a></a></li>
+<li><a href="http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles"><a href="http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles">http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles</a></a></li>
+<li><a href="http://openipmi.sourceforge.net/IPMI.pdf"><a href="http://openipmi.sourceforge.net/IPMI.pdf">http://openipmi.sourceforge.net/IPMI.pdf</a></a></li>
+</ul>
+<div class="comments"><a href="/linux/ipmi_on_centos#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+<a href="/linux/index2" class="older">&laquo; Older posts</a>
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

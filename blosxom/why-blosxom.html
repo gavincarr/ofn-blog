@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="why-blosxom" href="/blosxom/why-blosxom" title="Permalink: Why Blosxom?">Why Blosxom?</a></h2>
+<p class="story_meta"><span class="story_date">Wed 08 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a></p>
+<p>I'm using <a href="http://blosxom.sf.net/">blosxom</a> for this blog. I'd played with
+it a while ago and really liked its simplicity and ethos, but never got it
+working quite the way I wanted. When returning to the blogging world recently
+I went and looked a few of the popular alternatives -
+<a href="http://typosphere.org/">Typo</a>, <a href="http://wordpress.org/">Wordpress</a>,
+<a href="http://www.movabletype.org/">Movable Type</a> - and didn't find anything that
+really grabbed me.</p>
+
+<p>Yes, all three are slicker, more modern, and have a lot more functionality
+out-of-the-box than blosxom, as far as I can tell. So why am I back with
+blosxom?</p>
+
+<p>For me, blosxom has two killer features:</p>
+
+<ul>
+<li><p>you can write your blog entries offline, using a real editor, and using
+nice sane rich-text formats like
+<a href="http://daringfireball.net/projects/markdown/">Markdown</a></p></li>
+<li><p>it is simple and pluggable, by design, which makes it immensely hackable</p></li>
+</ul>
+
+<p>In fact, blosxom isn't really full-blown blogging software at all, especially
+as it's presently packaged and distributed. Instead it's a lightweight pluggable
+toolkit with which to build a blog. If you're after something that Just Works,
+it's probably a bad choice; if you're after something you can play with and
+bend to your will, it's really nice.</p>
+
+<p>Blosxom's also suffered a bit from not having had much development love over
+the last few years. Be nice to see blosxom get a bit more support for the
+modern blogging world - have to see if I can help stir things up a bit ...</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

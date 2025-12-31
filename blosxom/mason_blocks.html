@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="mason_blocks" href="/blosxom/mason_blocks" title="Permalink: 'mason_blocks' blosxom plugin">'mason_blocks' blosxom plugin</a></h2>
+<p class="story_meta"><span class="story_date">Mon 10 Sep 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a></p>
+<p>I've just released my first <a href="http://blosxom.sourceforge.net/">blosxom</a>
+plugin into the wild. 'mason_blocks' is a blosxom plugin implementing
+simple conditional and comment blocks using
+<a href="http://www.masonhq.com">HTML::Mason</a>-style syntax, for use in
+blosxom flavour and template files.</p>
+
+<p>Examples:</p>
+
+<pre><code># Mason-style conditionals
+% if ($pagetype::pagetype ne 'story') {
+&lt;a href="$permalink::story#comments"&gt;Comments ($feedback::count)&lt;/a&gt;
+% } else {
+&lt;a href="$permalink::story#leave_comment"&gt;Leave a comment&lt;/a&gt;
+% }
+
+# Mason-style comments
+%# Only show a comments section if there are comments
+% if ($feedback::count &gt; 0) {
+$feedback::comments
+% }
+
+# Mason-style block comments
+</code></pre>
+
+<p>I wrote it when I couldn't get the interpolate_fancy plugin to work properly
+with nested tags, and because I wanted proper perl conditions and if-else
+support. mason_blocks provides all the conditional functionality of
+interpolate_fancy, but not other stuff like 'actions'.</p>
+
+<p>mason_blocks is available from the
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom plugins CVS repository</a>.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

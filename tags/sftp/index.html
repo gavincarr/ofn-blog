@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="transfer_host" href="/sysadmin/transfer_host" title="Permalink: Setting up a file transfer host">Setting up a file transfer host</a></h2>
+<p class="story_meta"><span class="story_date">Fri 09 Feb 2018</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/sftp" title="Posts tagged 'sftp'">sftp</a></p>
+<p>Had to setup a new file transfer host recently, with the following requirements:</p>
+
+<ul>
+<li>individual login accounts required (for customers, no anonymous access)</li>
+<li>support for (secure) downloads, ideally via a browser (no special software required)</li>
+<li>support for (secure) uploads, ideally via sftp (most of our customers are familiar with ftp)</li>
+</ul>
+
+<p>Our target was RHEL/CentOS 7, but this should transfer to other linuxes pretty
+readily.</p>
+
+<p>Here's the schema we ended up settling on, which seems to give us a good mix of
+security and flexibility.</p>
+
+<ul>
+<li>use apache with HTTPS and PAM with local accounts, one per customer, and <code>nologin</code>
+shell accounts</li>
+<li>users have their own groups (group=<code>$USER</code>), and also belong to the <code>sftp</code> group</li>
+<li>we use the <code>users</code> group for internal company accounts, but NOT for customers</li>
+<li>customer data directories live in /data</li>
+<li>we use a 3-layer hierarchy for security: <code>/data/chroot_$USER/$USER</code>
+are created with a <code>nologin</code> shell</li>
+<li>the <code>/data/chroot_$USER</code> directory must be owned by <code>root:$USER</code>, with
+permissions <code>750</code>, and is used for an sftp chroot directory (not writeable
+by the user)</li>
+<li>the next-level <code>/data/chroot_$USER/$USER</code> directory should be owned by <code>$USER:users</code>,
+with permissions <code>2770</code> (where <code>users</code> is our internal company user group, so both
+the customer and our internal users can write here)</li>
+<li>we also add an ACL to <code>/data/chroot_$USER</code> to allow the company-internal <code>users</code>
+group read/search access (but not write)</li>
+</ul>
+
+<p>We just use openssh <code>internal-sftp</code> to provide sftp access, with the following config:</p>
+
+<pre class="sh_sh">
+Subsystem sftp internal-sftp
+Match Group sftp
+  ChrootDirectory /data/chroot_%u
+  X11Forwarding no
+  AllowTcpForwarding no
+  ForceCommand internal-sftp -d /%u
+</pre>
+
+<p>So we chroot sftp connections to <code>/data/chroot_$USER</code> and then (via the <code>ForceCommand</code>)
+chdir to <code>/data/chroot_$USER/$USER</code>, so they start off in the writeable part of their
+tree. (If they bother to <code>pwd</code>, they see that they're in <code>/$USER</code>, and they can chdir
+up a level, but there's nothing else there except their <code>$USER</code> directory, and they
+can't write to the chroot.)</p>
+
+<p>Here's a slightly simplified version of the <code>newuser</code> script we use:</p>
+
+<pre class="sh_sh">
+die() {
+  echo $*
+  exit 1
+}
+
+test -n "$1" || die "usage: $(basename $0) &lt;username&gt;"
+
+USERNAME=$1
+
+# Create the user and home directories
+mkdir -p /data/chroot_$USERNAME/$USERNAME
+useradd --user-group -G sftp -d /data/chroot_$USERNAME/$USERNAME -s /sbin/nologin $USERNAME
+
+# Set home directory permissions
+chown root:$USERNAME /data/chroot_$USERNAME
+chmod 750 /data/chroot_$USERNAME
+setfacl -m group:users:rx /data/chroot_$USERNAME
+chown $USERNAME:users /data/chroot_$USERNAME/$USERNAME
+chmod 2770 /data/chroot_$USERNAME/$USERNAME
+
+# Set user password manually
+passwd $USERNAME
+</pre>
+
+<p>And we add an apache config file like the following to <code>/etc/httpd/user.d</code>:</p>
+
+<pre class="sh_sh">
+Alias /CUSTOMER /data/chroot_CUSTOMER/CUSTOMER
+&lt;Directory /data/chroot_CUSTOMER/CUSTOMER&gt;
+Options +Indexes
+Include "conf/auth.conf"
+Require user CUSTOMER
+&lt;/Directory&gt;
+</pre>
+
+<p>(with <code>CUSTOMER</code> changed to the local username), and where <code>conf/auth.conf</code> has
+the authentication configuration against our local PAM users and allows internal
+company users access.</p>
+
+<p>So far so good, but how do we restrict customers to their own <code>/CUSTOMER</code> tree?</p>
+
+<p>That's pretty easy too - we just disallow customers from accessing our apache document
+root, and redirect them to a magic '/user' endpoint using an <code>ErrorDocument 403</code>
+directive:</p>
+
+<pre class="sh_sh">
+&lt;Directory /var/www/html&gt;
+Options +Indexes +FollowSymLinks
+Include "conf/auth.conf"
+# Any user not in auth.conf, redirect to /user
+ErrorDocument 403 "/user"
+&lt;/Directory&gt;
+</pre>
+
+<p>with <code>/user</code> defined as follows:</p>
+
+<pre class="sh_sh">
+# Magic /user endpoint, redirecting to /$USERNAME
+&lt;Location /user&gt;
+Include "conf/auth.conf"
+Require valid-user
+RewriteEngine On
+RewriteCond %{LA-U:REMOTE_USER} ^[a-z].*
+RewriteRule ^\/(.*)$ /%{LA-U:REMOTE_USER}/ [R]
+&lt;/Location&gt;
+</pre>
+
+<p>The combination of these two says that any valid user <em>NOT</em> in auth.conf should
+be redirected to their own <code>/CUSTOMER</code> endpoint, so each customer user lands
+there, and can't get anywhere else.</p>
+
+<p>Works well, no additional software is required over vanilla apache and openssh,
+and it still feels relatively simple, while meeting our security requirements.</p>
+<div class="comments"><a href="/sysadmin/transfer_host#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="mocking_rpms" href="/linux/mocking_rpms" title="Permalink: Mocking RPMs on CentOS">Mocking RPMs on CentOS</a></h2>
+<p class="story_meta"><span class="story_date">Fri 26 Feb 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/rpm" title="Posts tagged 'rpm'">rpm</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p><a href="http://fedoraproject.org/wiki/Projects/Mock">Mock</a> is a Fedora project that allows
+you to build RPM packages within a chroot environment, allowing you to build
+packages for other systems than the one you're running on (e.g. building CentOS 4
+32-bit RPMs on a CentOS 5 64-bit host), and ensuring that all the required build
+dependencies are specified correctly in the RPM spec file.</p>
+
+<p>It's also pretty under-documented, so these are my notes on things I've figured out
+over the last week setting up a decent mock environment on CentOS 5.</p>
+
+<p>First, I'm using mock 1.0.2 from the EPEL repository, rather than older 0.6.13
+available from CentOS Extras. There are apparently backward-compatibility problems
+with versions of mock > 0.6, but as I'm mostly building C5 packages I decided to go
+with the newer version. So installation is just:</p>
+
+<pre class="sh_sh">
+# Install mock and python-ctypes packages (the latter for better setarch support)
+$ sudo yum --enablerepo=epel install mock python-ctypes
+
+# Add yourself to the 'mock' group that will have now been created
+$ sudo usermod -G mock gavin
+</pre>
+
+<p>The mock package creates an <code>/etc/mock</code> directory with configs for various OS
+versions (mostly Fedoras). The first thing you want to tweak there is the
+<code>site-defaults.cfg</code> file which sets up various defaults for all your builds. Mine now
+looks like this:</p>
+
+<pre class="sh_sh">
+# /etc/mock/site-defaults.cfg
+
+# Set this to true if you've installed python-ctypes
+config_opts['internal_setarch'] = True
+
+# Turn off ccache since it was causing errors I haven't bothered debugging
+config_opts['plugin_conf']['ccache_enable'] = False
+
+# (Optional) Fake the build hostname to report
+config_opts['use_host_resolv'] = False
+config_opts['files']['etc/hosts'] = """
+127.0.0.1 buildbox.openfusion.com.au nox.openfusion.com.au localhost
+"""
+config_opts['files']['etc/resolv.conf'] = """
+nameserver 127.0.0.1
+"""
+
+# Setup various rpm macros to use
+config_opts['macros']['%packager'] = 'Gavin Carr &lt;gavin@openfusion.com.au&gt;'
+config_opts['macros']['%debug_package'] = '%{nil}'
+</pre>
+
+<p>You can use the <code>epel-5-{i386,x86_64}.cfg</code> configs as-is if you like; I copied them
+to <code>centos-5-{i386,x86_64}.cfg</code> versions and removed the epel 'extras', 'testing',
+and 'local' repositories from the <code>yum.conf</code> section, since I typically want to build
+using only 'core' and 'update' packages.</p>
+
+<p>You can then run a test by doing:</p>
+
+<pre class="sh_sh">
+# e.g. initialise a centos-5-i386 chroot environment
+$ CONFIG=centos-5-i386
+$ mock -r $CONFIG --init
+</pre>
+
+<p>which will setup an initial chroot environment using the given config. If that
+seemed to work (you weren't inundated with error messages), you can try a build:</p>
+
+<pre class="sh_sh">
+# Rebuild the given source RPM within the chroot environment
+# usage: mock -r &lt;mock_config&gt; --rebuild /path/to/SRPM e.g.
+$ mock -r $CONFIG --rebuild ~/rpmbuild/SRPMS/clix-0.3.4-1.of.src.rpm
+</pre>
+
+<p>If the build succeeds, it drops your packages into the <code>/var/lib/mock/$CONFIG/result</code>
+directory:</p>
+
+<pre class="sh_sh">
+$ ls -1 /var/lib/mock/$CONFIG/result
+build.log
+clix-0.3.4-1.of.noarch.rpm
+clix-0.3.4-1.of.src.rpm
+root.log
+state.log
+</pre>
+
+<p>If it fails, you can check mock output, the <code>*.log</code> files above for more info, and/or
+rerun mock with the <code>-v</code> flag for more verbose messaging.</p>
+
+<p>A couple of final notes:</p>
+
+<ul>
+<li><p>the chroot environments are cached, but rebuilding them and checking for updates
+can be pretty network intensive, so you might want to consider setting up a local
+repository to pull from. <a href="http://freshmeat.net/projects/mrepo">mrepo</a> (available
+from rpmforge) is pretty good for that.</p></li>
+<li><p>there don't seem to be any hooks in mock to allow you to sign packages you've
+built, so if you do want signed packages you need to sign them afterwards via a
+<code>rpm --resign $RPMS</code>.</p></li>
+</ul>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

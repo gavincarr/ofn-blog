@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="paying_bills" href="/web/paying_bills" title="Permalink: Paying Bills">Paying Bills</a></h2>
+<p class="story_meta"><span class="story_date">Wed 05 Mar 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/billing" title="Posts tagged 'billing'">billing</a>, <a rel="tag" href="/tags/finance" title="Posts tagged 'finance'">finance</a>, <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a></p>
+<p>Was thinking in the weekend about places where I waste time, areas of
+inefficiency in my extremely well-ordered life (<em>cough splutter</em>).</p>
+
+<p>One of the more obvious was bill handling. I receive paper bills during
+the month from the likes of Energy Australia, Sydney Water, David Jones,
+our local council for rates, etc. These all go into a pending file in the
+filing cabinet, in date order, and I then periodically check that file
+during the month and pay any bills that are coming due. If I get busy or
+forgetful I may miss a due date and pay a bill late. If a bill gets lost
+in the post I may not pay it at all. And the process is all dependent on
+me polling my billing file at some reasonable frequency.</p>
+
+<p>There are variants to this process too. Some of my friends do all their
+bills once a month, and just queue the payments in their bank accounts
+for future payment on or near the due date. That's a lower workload
+system than mine, but for some (mostly illogical) reason I find myself
+not really trusting future-dated bill payments in the same way as
+immediate ones.</p>
+
+<p>There's also a free (for users) service available in Australia called
+<a href="http://www.bpay.com.au/consumers/bpay_view/receivebills.aspx">BPay View</a>
+which allows you to receive your bills electronically directly into your
+internet banking account, and pay them from there. This is nice in that
+it removes the paper and data entry pieces of the problem, but it's
+still a pull model - I still have to remember to check the BPay View
+page periodically - and it's limited to vendors that have signed up for
+the program.</p>
+
+<p>As I see it, there are two main areas of friction in this process:</p>
+
+<ol>
+<li><p>using a pull model i.e. the process all being dependent on me
+remembering to check my bill status periodically and pay those that
+are coming due. My mental world is quite cluttered enough without
+having to remember administrivia like bills.</p></li>
+<li><p>the automation friction around paper-based or PDF-based bills,
+and the consequent data entry requirements, the scope for user
+errors, etc.</p></li>
+</ol>
+
+<p>BPay View mostly solves the second of these, but it's a solution that's
+closely coupled with your Internet Banking provider. This has security
+benefits, but it also limits you to your Internet Banking platform. For
+me, the first of these is a bigger issue, so I'd probably prefer a
+solution that was decoupled from my internet banking, and accept a few
+more issues with #2.</p>
+
+<p>So here's what I want:</p>
+
+<ul>
+<li><p>a billing service that receives bills from vendors on my behalf
+and enters them into its system. Ideally this is via email (or even
+a web service) and an XML bill attachment; in the real world it
+probably still involves paper bills and data entry for the short to
+medium term.</p></li>
+<li><p>a flexible notification system that pushes alerts to me when bills
+are due based on per-vendor criteria I configure. This should
+include at least options like email, IM, SMS, twitter, etc.
+Notifications could be fire-once or fire-until-acknowledged, as the
+user chooses.</p></li>
+<li><p>for bonus points, an easy method of transferring bills into my
+internet banking. The dumb solution is probably just a per-bill
+view from which I can cut and paste fields; smarter solutions
+would be great, but are probably dependent on the internet
+banking side. Or maybe we do some kind of per-vendor pay online
+magic, if it's possible to figure out the security side of not
+storing credit card info. Hmmm.</p></li>
+</ul>
+
+<p>That sounds pretty tractable. Anyone know anything like this?</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/omsa/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/omsa/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Dell OMSA]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dell_omsa"/>
+    <id>tag:openfusion.net,2010:/linux/dell_omsa</id>
+    <published>2010-03-22T00:00:00Z</published>
+    <updated>2010-03-22T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Following on from my <a href="/linux/ipmi_on_centos">IPMI explorations</a>, here's the next
+chapter in my getting-down-and-dirty-with-dell-hardware-on-linux adventures.
+This time I'm setting up Dell's
+<a href="http://linux.dell.com/wiki/index.php/Repository/OMSA">OpenManage Server Administrator</a>
+software, primarily in order to explore being able to configure bios settings
+from within the OS. As before, I'm running CentOS 5, but OMSA supports any of
+RHEL4, RHEL5, SLES9, and SLES10, and various versions of Fedora Core and
+OpenSUSE.</p>
+
+<p>Here's what I did to get up and running:</p>
+
+<pre class="sh_sh">
+# Configure the Dell OMSA repository
+wget -O bootstrap.sh <a href="http://linux.dell.com/repo/hardware/latest/bootstrap.cgi">http://linux.dell.com/repo/hardware/latest/bootstrap.cgi</a>
+# Review the script to make sure you trust it, and then run it
+sh bootstrap.sh
+# OR, for CentOS5/RHEL5 x86_64 you can just install the following:
+rpm -Uvh <a href="http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/">http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/</a>\
+dell-omsa-repository-2-5.noarch.rpm
+
+# Install base version of OMSA, without gui (install srvadmin-all for more)
+yum install srvadmin-base
+
+# One of daemons requires /usr/bin/lockfile, so make sure you've got procmail installed
+yum install procmail
+
+# If you're running an x86_64 OS, there are a couple of additional 32-bit
+#   libraries you need that aren't dependencies in the RPMs
+yum install compat-libstdc++-33-3.2.3-61.i386 pam.i386
+
+# Start OMSA daemons
+for i in instsvcdrv dataeng dsm_om_shrsvc; do service $i start; done
+
+# Finally, you can update your path by doing logout/login, or just run:
+. /etc/profile.d/srvadmin-path.sh
+</pre>
+
+<p>Now to check whether you're actually functional you can try a few of the
+following (as root):</p>
+
+<pre class="sh_sh">
+omconfig about
+omreport about
+omreport system -?
+omreport chassis -?
+</pre>
+
+<p><code>omreport</code> is the OMSA CLI reporting/query tool, and <code>omconfig</code> is the
+equivalent update tool. The main documentation for the current version of
+OMSA is <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/index.htm">here</a>.
+I found the <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/CLI/pdf/OMSACLIUG.zip">CLI User's Guide</a>
+the most useful.</p>
+
+<p>Here's a sampler of interesting things to try:</p>
+
+<pre class="sh_sh">
+# Report system overview
+omreport chassis
+
+# Report system summary info (OS, CPUs, memory, PCIe slots, DRAC cards, NICs)
+omreport system summary
+
+# Report bios settings
+omreport chassis biossetup
+
+# Fan info
+omreport chassis fans
+
+# Temperature info
+omreport chassis temps
+
+# CPU info
+omreport chassis processors
+
+# Memory and memory slot info
+omreport chassis memory
+
+# Power supply info
+omreport chassis pwrsupplies
+
+# Detailed PCIe slot info
+omreport chassis slots
+
+# DRAC card info
+omreport chassis remoteaccess
+</pre>
+
+<p><code>omconfig</code> allows setting object attributes using a <code>key=value</code> syntax, which
+can get reasonably complex. See the CLI User's Guide above for details, but
+here are some examples of messing with various bios settings:</p>
+
+<pre class="sh_sh">
+# See available attributes and settings
+omconfig chassis biossetup -?
+
+# Turn the AC Power Recovery setting to On
+omconfig chassis biossetup attribute=acpwrrecovery setting=on
+
+# Change the serial communications setting (on with serial redirection via)
+omconfig chassis biossetup attribute=serialcom setting=com1
+omconfig chassis biossetup attribute=serialcom setting=com2
+
+# Change the external serial connector
+omconfig chassis biossetup attribute=extserial setting=com1
+omconfig chassis biossetup attribute=extserial setting=rad
+
+# Change the Console Redirect After Boot (crab) setting
+omconfig chassis biossetup attribute=crab setting=enabled
+omconfig chassis biossetup attribute=crab setting=disabled
+
+# Change NIC settings (turn on PXE on NIC1)
+omconfig chassis biossetup attribute=nic1 setting=enabledwithpxe
+</pre>
+
+<p>Finally, there are some interesting formatting options available to both
+omreport, for use in scripting e.g.</p>
+
+<pre class="sh_sh">
+# Custom delimiter format (default semicolon)
+omreport chassis -fmt cdv
+
+# XML format
+omreport chassis -fmt xml
+
+# To change the default cdv delimiter
+omconfig preferences cdvformat -?
+omconfig preferences cdvformat delimiter=pipe
+</pre>
+]]></content>
+  </entry>
+</feed>

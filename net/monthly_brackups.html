@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="monthly_brackups" href="/net/monthly_brackups" title="Permalink: Backup Regimes with Brackup">Backup Regimes with Brackup</a></h2>
+<p class="story_meta"><span class="story_date">Wed 20 Jan 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/backups" title="Posts tagged 'backups'">backups</a>, <a rel="tag" href="/tags/brackup" title="Posts tagged 'brackup'">brackup</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>After using <a href="http://code.google.com/p/brackup/">brackup</a> for a while you find
+you have a big list of backups sitting on your server, and start to think
+about cleaning up some of the older ones. The standard brackup tool for this
+is <code>brackup-target</code>, and the <code>prune</code> and <code>gc</code> (garbage collection)
+subcommands.</p>
+
+<p>Typical usage is something like this:</p>
+
+<pre class="sh_sh">
+# List the backups for a particular target on the server e.g.
+TARGET=myserver_images
+brackup-target $TARGET list-backups
+Backup File                      Backup Date                      Size (B)
+-----------                      -----------                      --------
+images-1262106544                Thu 31 Dec 2009 03:32:49          1263128
+images-1260632447                Sun 13 Dec 2009 08:19:13          1168281
+images-1250042378                Wed 25 Nov 2009 06:25:06           977464
+images-1239323644                Mon 09 Nov 2009 00:30:34           846523
+images-1239577352                Thu 29 Oct 2009 13:03:02           846523
+...
+
+# Decide how many backups you want to keep, and prune (delete) the rest
+brackup-target --keep-backups 15 $TARGET prune
+
+# Prune just removes the brackup files on the server, so now you need to
+# run a garbage collect to delete any 'chunks' that are now orphaned
+brackup-target --interactive $TARGET gc
+</pre>
+
+<p>This simple scheme - "keep the last N backups" - works pretty nicely for
+backups you do relatively infrequently. If you do more frequent backups,
+however, you might find yourself wanting to be able to implement more
+sophisticated retention policies. Traditional backup regimes often involve
+policies like this:</p>
+
+<ul>
+<li>keep the last 2 weeks of daily backups</li>
+<li>keep the last 8 weekly backups</li>
+<li>keep monthly backups forever</li>
+</ul>
+
+<p>It's not necessarily obvious how to do something like this with brackup, but
+it's actually pretty straightforward. The trick is to define multiple
+'sources' in your brackup.conf, one for each backup 'level' you want to use.
+For instance, to implement the regime above, you might define the following:</p>
+
+<pre class="sh_sh">
+# Daily backups
+[SOURCE:images]
+path = /data/images
+...
+
+# Weekly backups
+[SOURCE:images-weekly]
+path = /data/images
+...
+
+# Monthly backups
+[SOURCE:images-monthly]
+path = /data/images
+...
+</pre>
+
+<p>You'd then use the <code>images-monthly</code> source once a month, the <code>images-weekly</code>
+source once a week, and the <code>images</code> source the rest of the time. Your list
+of backups would then look something like this:</p>
+
+<pre class="sh_sh">
+Backup File                      Backup Date                      Size (B)
+-----------                      -----------                      --------
+images-1234567899                Sat 05 Dec 2009 03:32:49          1263128
+images-1234567898                Fri 04 Dec 2009 03:19:13          1168281
+images-1234567897                Thu 03 Dec 2009 03:19:13          1168281
+images-1234567896                Wed 02 Dec 2009 03:19:13          1168281
+images-monthly-1234567895        Tue 01 Dec 2009 03:19:13          1168281
+images-1234567894                Mon 30 Nov 2009 03:19:13          1168281
+images-weekly-1234567893         Sun 29 Nov 2009 03:19:13          1168281
+images-1234567892                Sat 28 Nov 2009 03:25:06           977464
+...
+</pre>
+
+<p>And when you <code>prune</code>, you want to specify a --source argument, and specify
+separate --keep-backups settings for each level e.g. for the above:</p>
+
+<pre class="sh_sh">
+# Keep 2 weeks worth of daily backups
+brackup-target --source images --keep-backups 12 $TARGET prune
+
+# Keep 8 weeks worth of weekly backups
+brackup-target --source images-weekly --keep-backups 8 $TARGET prune
+
+# Keep all monthly backups, so we don't prune them at all
+
+# And then garbage collect as normal
+brackup-target --interactive $TARGET gc
+</pre>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

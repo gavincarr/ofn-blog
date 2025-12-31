@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="quick_linux_box_overview" href="/linux/quick_linux_box_overview" title="Permalink: Quick Linux Box Hardware Overview">Quick Linux Box Hardware Overview</a></h2>
+<p class="story_meta"><span class="story_date">Tue 31 Mar 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/tips" title="Posts tagged 'tips'">tips</a></p>
+Note to self: here's how to get a quick overview of the hardware on a<br>
+linux box:<br>
+
+<pre class="sh_sh">
+perl -F"\s*:\s*" -ane "chomp \$F[1];
+  print qq/\$F[1] / if \$F[0] =~ m/^(model name|cpu MHz)/;
+  print qq/\n/ if \$F[0] eq qq/\n/" /proc/cpuinfo
+grep MemTotal /proc/meminfo
+grep SwapTotal /proc/meminfo
+fdisk -l /dev/[sh]d? 2&gt;/dev/null | grep Disk
+</pre>
+
+<p>Particularly useful if you're auditing a bunch of machines (via an ssh
+loop or clusterssh or something) and want a quick 5000-foot view of
+what's there.</p>
+<div class="comments"><a href="/linux/quick_linux_box_overview#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="core_modules" href="/perl/core_modules" title="Permalink: Finding Core Perl Modules">Finding Core Perl Modules</a></h2>
+<p class="story_meta"><span class="story_date">Thu 27 Mar 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a>, <a rel="tag" href="/tags/tips" title="Posts tagged 'tips'">tips</a></p>
+<p>I wasted 15 minutes the other day trying to remember how to do this,
+so here it is for the future: to find out if and when a perl module
+got added to the core, you want Richard Clamp's excellent
+<a href="http://search.cpan.org/dist/Module-CoreList/">Module::CoreList</a>.</p>
+
+<p>Recent versions have a 'corelist' frontend command, so I typically
+use that e.g.</p>
+
+<pre class="sh_sh">
+$ corelist File::Basename
+File::Basename  was first released with perl 5
+
+$ corelist warnings
+warnings  was first released with perl 5.006
+
+$ corelist /^File::Spec/
+File::Spec  was first released with perl 5.00405
+File::Spec::Cygwin  was first released with perl 5.006002
+File::Spec::Epoc  was first released with perl 5.006001
+File::Spec::Functions  was first released with perl 5.00504
+File::Spec::Mac  was first released with perl 5.00405
+File::Spec::OS2  was first released with perl 5.00405
+File::Spec::Unix  was first released with perl 5.00405
+File::Spec::VMS  was first released with perl 5.00405
+File::Spec::Win32  was first released with perl 5.00405
+
+$ corelist URI::Escape
+URI::Escape  was not in CORE (or so I think)
+</pre>
+<div class="comments"><a href="/perl/core_modules#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="broken_links" href="/tips/broken_links" title="Permalink: Finding/Delete Broken Symlinks">Finding/Delete Broken Symlinks</a></h2>
+<p class="story_meta"><span class="story_date">Mon 03 Mar 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/tips" title="Posts tagged 'tips'">tips</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a></p>
+<p>Find goodness (with a recent-ish find for the '-delete'):</p>
+
+<pre><code>find -L . -type l
+find -L . -type l -delete
+</code></pre>
+<div class="comments"><a href="/tips/broken_links#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="multiple-blosxoms" href="/blosxom/multiple-blosxoms" title="Permalink: Multiple Blosxom Instances">Multiple Blosxom Instances</a></h2>
+<p class="story_meta"><span class="story_date">Mon 22 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/tips" title="Posts tagged 'tips'">tips</a></p>
+<p>The <a href="http://blosxom.sourceforge.net/">blosxom SourceForge</a> developers
+have been foolish enough to give me a commit bit, so I've been doing
+some work lately on better separating code and configuration, primarily
+with a view to making blosxom easier to package.</p>
+
+<p>One of the consequences of these changes is that it's now reasonably
+easy to run multiple blosxom instances on the same host from a single
+blosxom.cgi executable.</p>
+
+<p>A typical cgi apache blosxom.conf might look something like this:</p>
+
+<pre><code>SetEnv BLOSXOM_CONFIG_DIR /etc/blosxom
+Alias /blog /usr/share/blosxom/cgi
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(.*)$ /blog/blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+</code></pre>
+
+<p>The only slightly tricky thing here is the use of mod_rewrite to allow
+the <code>blosxom.cgi</code> part to be omitted, so we can use URLs like:</p>
+
+<pre><code><a href="http://www.example.com/blog/foo/bar">http://www.example.com/blog/foo/bar</a>
+</code></pre>
+
+<p>instead of:</p>
+
+<pre><code><a href="http://www.example.com/blog/blosxom.cgi/foo/bar">http://www.example.com/blog/blosxom.cgi/foo/bar</a>
+</code></pre>
+
+<p>That's nice, but completely optional.</p>
+
+<p>The <code>SetEnv BLOSXOM_CONFIG_DIR</code> setting is the important bit for running
+multiple instances - it allows you to specify a location blosxom should
+look for all its configuration settings. If we can set this multiple
+times to different paths we get multiple blosxom instances quite
+straightforwardly.</p>
+
+<p>With separate virtual hosts this is easy - just put the <code>SetEnv
+BLOSXOM_CONFIG_DIR</code> inside your virtual host declaration and it gets
+scoped properly and everything just works e.g.</p>
+
+<pre><code>&lt;VirtualHost *:80&gt;
+ServerName bookmarks.example.com
+DocumentRoot /usr/share/blosxom/cgi
+AddHandler cgi-script .cgi
+SetEnv BLOSXOM_CONFIG_DIR '/home/gavin/bloglets/bookmarks/config'
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(.*)$ /blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+&lt;/VirtualHost&gt;
+</code></pre>
+
+<p>It's not quite that easy if you want two instances on same virtual host
+e.g. /blog for your blog proper, and /bookmarks for your link blog. You
+don't want the <code>SetEnv</code> to be global anymore, and you can't put it inside
+the <code>&lt;Directory&gt;</code> section either since you can't repeat that with a single
+directory.</p>
+
+<p>One solution - the hack - would be to just make another copy your
+blosxom.cgi somewhere else, and use that to give you two separate
+directory sections.</p>
+
+<p>The better solution, though, is to use an additional <code>&lt;Location&gt;</code>
+section for each of your instances. The only extra wrinkle with this is
+if you're using those optional rewrite rules, in which case you have to
+duplicate and further qualify them as well, since the rewrite rule itself
+is namespaced i.e.</p>
+
+<pre><code>Alias /blog /usr/share/blosxom/cgi
+Alias /bookmarks /usr/share/blosxom/cgi
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_URI} ^/blog
+  RewriteRule ^(.*)$ /blog/blosxom.cgi/$1 [L,QSA]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_URI} ^/bookmarks
+  RewriteRule ^(.*)$ /bookmarks/blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+&lt;Location /blog&gt;
+  SetEnv BLOSXOM_CONFIG_DIR /home/gavin/blog/config
+&lt;/Location&gt;
+&lt;Location /bookmarks&gt;
+  SetEnv BLOSXOM_CONFIG_DIR /home/gavin/bloglets/bookmarks/config
+&lt;/Location&gt;
+</code></pre>
+
+<p>Because one blosxom just ain't enough ...</p>
+<div class="comments"><a href="/blosxom/multiple-blosxoms#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="network-driver-images" href="/linux/network-driver-images" title="Permalink: Using Network Driver Images on RedHat/CentOS Installs">Using Network Driver Images on RedHat/CentOS Installs</a></h2>
+<p class="story_meta"><span class="story_date">Thu 30 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a>, <a rel="tag" href="/tags/tips" title="Posts tagged 'tips'">tips</a></p>
+<p>I was building a shiny new CentOS 5.0 server today with a very nice
+<a href="http://www.3ware.com/products/serial_ata2-9650.asp">3ware 9650SE raid card</a>.</p>
+
+<p>Problem #1: the RedHat anaconda installer kernel doesn't support these cards
+yet, so no hard drives were detected.</p>
+
+<p>If you are dealing with a clueful
+Linux vendor like 3ware, though, you can just go to their comprehensive
+<a href="http://www.3ware.com/KB/article.aspx?id=14546">download driver page</a>,
+grab the right driver you need for your kernel, drop the files onto a
+floppy disk, and boot with a 'dd' (for 'driverdisk') kernel parameter
+i.e. type 'linux dd' at your boot prompt.</p>
+
+<p>Problem #2: no floppy disks! So the choices were: actually exit the office
+and go and buy a floppy disk, or (since this was a kickstart anyway) figure
+out how to build and use a network driver image. Hmmm ...</p>
+
+<p>Turns out the dd kernel parameter supports networked images out of the box.
+You just specify dd=http://..., dd=ftp://..., or dd=nfs://..., giving it
+the path to your driver image. So the only missing piece was putting the
+3ware drivers onto a suitable disk image. I ended up doing the following:</p>
+
+<pre><code># Decide what name you'll give to your image e.g.
+DRIVER=3ware-c5-x86_64
+mkdir /tmp/$DRIVER
+cd /tmp/$DRIVER
+# download your driver from wherever and save as $DRIVER.zip (or whatever)
+# e.g. wget -O $DRIVER.zip <a href="http://www.3ware.com/KB/article.aspx?id=15080">http://www.3ware.com/KB/article.aspx?id=15080</a>
+#   though this doesn't work with 3ware, as you need to agree to their
+#   licence agreement
+# unpack your archive (assume zip here)
+mkdir files
+unzip -d files $DRIVER.zip
+# download a suitable base image from somewhere
+wget -O $DRIVER.img \
+  <a href="http://ftp.usf.edu/pub/freedos/files/distributions/1.0/fdboot.img">http://ftp.usf.edu/pub/freedos/files/distributions/1.0/fdboot.img</a>
+# mount your dos image
+mkdir mnt
+sudo mount $DRIVER.img mnt -o loop,rw
+sudo cp files/* mnt
+ls mnt
+sudo umount mnt
+</code></pre>
+
+<p>Then you can just copy your $DRIVER.img somewhere web- or ftp- or
+nfs-accessible, and give it the appropriate url with your dd kernel
+parameter e.g.</p>
+
+<pre><code>dd=<a href="http://web/pub/3ware/3ware-c5-x86_64.img">http://web/pub/3ware/3ware-c5-x86_64.img</a>
+</code></pre>
+
+<p>Alternatives: here's an
+<a href="http://lists.centos.org/pipermail/centos/2005-October/054638.html">interesting post</a>
+about how to this with USB keys as well, but I didn't end up going that way.</p>
+<div class="comments"><a href="/linux/network-driver-images#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

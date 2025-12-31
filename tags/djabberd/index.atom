@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/djabberd/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/djabberd/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[DJabberd Bookmarks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/net/djabberd"/>
+    <id>tag:openfusion.net,2007:/net/djabberd</id>
+    <published>2007-12-28T00:00:00Z</published>
+    <updated>2007-12-28T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Just started some serious playing with <a href="http://www.danga.com/djabberd/">djabberd</a>,
+<a href="http://www.danga.com/">Danga's</a> pluggable XMPP/Jabber server.</p>
+
+<p>At this stage it's almost more a toolkit than an out-of-the-box jabber server,
+but it's pretty fun. I'm running the
+<a href="http://code.sixapart.com/svn/djabberd/trunk/">subversion trunk</a> version,
+running than the older version on CPAN.</p>
+
+<p>Documentation is pretty sparse though, so thought I'd collate the resources I've
+found useful so far:</p>
+
+<ul>
+<li><a href="http://brad.livejournal.com/2200148.html">Brad's Fitzpatrick's initial DJabberd post</a></li>
+<li><a href="http://brad.livejournal.com/2225369.html">a later Brad post</a></li>
+<li><a href="http://graveyard.martinjansen.com/2006/08/06/djabberd.html">a Martin Jansen blog post on djabberd</a></li>
+<li><a href="http://osterman.com/wordpress/2007/08/11/djabberd-debian-howto">an Erik Osterman blog post on djabberd</a></li>
+<li><a href="http://www.mail-archive.com/djabberd@lists.danga.com/">a djabberd list archive</a></li>
+</ul>
+
+<p>So far I've got an RPM for CentOS 5 of the svn trunk code, and am running it
+in test mode at a couple of places. I've got LDAP auth, rosters, and vcards
+working well, and am still working on offline storage, multi-user chat, and
+bot integration. I'll post the RPM and some example configs when I'm a little
+further along.</p>
+]]></content>
+  </entry>
+</feed>

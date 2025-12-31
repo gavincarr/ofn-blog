@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="openldap_tips_and_tricks" href="/linux/openldap_tips_and_tricks" title="Permalink: OpenLDAP Tips and Tricks">OpenLDAP Tips and Tricks</a></h2>
+<p class="story_meta"><span class="story_date">Fri 28 Oct 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/ldap" title="Posts tagged 'ldap'">ldap</a>, <a rel="tag" href="/tags/openldap" title="Posts tagged 'openldap'">openldap</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>Having spent too much of this week debugging problems around migrating
+ldap servers from RHEL5 to RHEL6, here are some miscellaneous notes
+to self:</p>
+
+<ol>
+<li><p>The service is named <code>ldap</code> on RHEL5, and <code>slapd</code> on RHEL6 e.g.
+you do <code>service ldap start</code> on RHEL5, but <code>service slapd start</code>
+on RHEL6</p></li>
+<li><p>On RHEL6, you want all of the following packages installed on your clients:</p>
+
+<pre><code>yum install openldap-clients pam_ldap nss-pam-ldapd
+</code></pre></li>
+<li><p>This seems to be the magic incantation that works for me (with real SSL
+certificates, though):</p>
+
+<pre><code>authconfig --enableldap --enableldapauth \
+  --ldapserver ldap.example.com \
+  --ldapbasedn="dc=example,dc=com" \
+  --update
+</code></pre></li>
+<li><p>Be aware that there are <em>multiple</em> ldap configuration files involved now.
+All of the following end up with ldap config entries in them and need to
+be checked:</p>
+
+<ul>
+<li>/etc/openldap/ldap.conf</li>
+<li>/etc/pam_ldap.conf</li>
+<li>/etc/nslcd.conf</li>
+<li>/etc/sssd/sssd.conf</li>
+</ul>
+
+<p>Note too that <code>/etc/openldap/ldap.conf</code> uses uppercased directives (e.g. <code>URI</code>)
+that get lowercased in the other files (<code>URI</code> -> <code>uri</code>). Additionally, some
+directives are confusingly renamed as well - e.g. <code>TLA_CACERT</code> in
+<code>/etc/openldap/ldap.conf</code> becomes <code>tla_cacertfile</code> in most of the others.
+:-(</p></li>
+<li><p>If you want to do SSL or TLS, you should know that the default behaviour
+is for ldap clients to verify certificates, and give misleading bind errors
+if they can't validate them. This means:</p>
+
+<ul>
+<li><p>if you're using self-signed certificates, add <code>TLS_REQCERT allow</code> to
+<code>/etc/openldap/ldap.conf</code> on your clients, which means allow certificates
+the clients can't validate</p></li>
+<li><p>if you're using CA-signed certificates, and want to verify them, add
+your CA PEM certificate to a directory of your choice (e.g.
+<code>/etc/openldap/certs</code>, or <code>/etc/pki/tls/certs</code>, for instance), and point
+to it using <code>TLA_CACERT</code> in <code>/etc/openldap/ldap.conf</code>, and
+<code>tla_cacertfile</code> in <code>/etc/ldap.conf</code>.</p></li>
+</ul></li>
+<li><p>RHEL6 uses a new-fangled <code>/etc/openldap/slapd.d</code> directory for the old
+<code>/etc/openldap/slapd.conf</code> config data, and the
+<a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Guide</a>
+tells you to how to convert from one to the other. But if you simply
+rename the default <code>slapd.d</code> directory, slapd will use the old-style
+<code>slapd.conf</code> file quite happily, which is much easier to read/modify/debug,
+at least while you're getting things working.</p></li>
+<li><p>If you run into problems on the server, there are lots of helpful utilities
+included with the <code>openldap-servers</code> package. Check out the manpages for
+<code>slaptest(8)</code>, <code>slapcat(8)</code>, <code>slapacl(8)</code>, <code>slapadd(8)</code>, etc.</p></li>
+</ol>
+
+<p>Further reading:</p>
+
+<ul>
+<li><a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Planning Guide</a></li>
+<li><a href="http://people.redhat.com/alikins/ldap/ldap.html"><a href="http://people.redhat.com/alikins/ldap/ldap.html">http://people.redhat.com/alikins/ldap/ldap.html</a></a></li>
+<li><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate"><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate">http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate</a></a></li>
+</ul>
+<div class="comments"><a href="/linux/openldap_tips_and_tricks#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

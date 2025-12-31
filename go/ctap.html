@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="ctap" href="/go/ctap" title="Permalink: ctap (or: reasons I like Go and modern tooling)">ctap (or: reasons I like Go and modern tooling)</a></h2>
+<p class="story_meta"><span class="story_date">Sun 26 Sep 2021</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/golang" title="Posts tagged 'golang'">golang</a>, <a rel="tag" href="/tags/software engineering" title="Posts tagged 'software engineering'">software engineering</a></p>
+<p>So this weekend I scratched a long-standing itch and whipped up
+a little utility for colourising
+output. It's called <code>ctap</code> and is now available on
+<a href="https://github.com/gavincarr/ctap/">Github</a>.</p>
+
+<p>I have a bunch of processes that spit out TAP output at various
+points as tests are run on outputs, and having the output
+coloured for fast scanning is a surprisingly significant UX
+improvement.</p>
+
+<p>I've been a happy user of the javascript
+<a href="https://github.com/substack/tap-colorize">tap-colorize</a>
+utility for quite a while, and it does the job nicely.
+Unfortunately, it's not packaged (afaict) on either CentOS or
+Ubuntu, which means you typically have to install from source
+via <code>npm</code>, which is fine on a laptop, but a PITA on a server.</p>
+
+<p>And though I'm pretty comfortable building
+I've always found node packages to be more bother than they're
+worth.</p>
+
+<p>Which brings us back to ctap this weekend. Given how simple the
+TAP protocol is, I figured building an MVP colouriser couldn't
+more than an hour or two - and so it turned out.</p>
+
+<p>But what's really nice is all the modern tooling that provides
+you with impressive boosts as you go these days. On this project
+that included:</p>
+
+<ul>
+<li><p>nice unit tests using Go's standard test tools</p></li>
+<li><p><a href="https://goreportcard.com/report/github.com/gavincarr/ctap">code quality checks</a>
+using e.g. <code>go vet</code>, <a href="https://github.com/golang/lint">golint</a>,
+<a href="https://github.com/fzipp/gocyclo">gocyclo</a>, and
+<a href="https://goreportcard.com/">greportcard</a></p></li>
+<li><p><a href="https://github.com/gavincarr/ctap/releases/latest">super-easy release builds</a>
+using <a href="https://github.com/goreleaser/goreleaser">GoReleaser</a>,
+which cross-compiles packages for Linux (Ubuntu and RedHat),
+as well as Macintosh and Windows packages, and binary/source
+tarballs</p></li>
+<li><p><a href="https://github.com/gavincarr/ctap/actions?query=workflow%3Atest">automatic test runs</a>
+on every commit using Github Actions, again covering Linux
+and Macintosh and Windows environments, and multiple versions
+of go</p></li>
+</ul>
+
+<p>These are fun times to be a software engineer!</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

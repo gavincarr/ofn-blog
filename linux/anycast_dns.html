@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="anycast_dns" href="/linux/anycast_dns" title="Permalink: Anycast DNS">Anycast DNS</a></h2>
+<p class="story_meta"><span class="story_date">Fri 01 Jan 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/anycast" title="Posts tagged 'anycast'">anycast</a>, <a rel="tag" href="/tags/dns" title="Posts tagged 'dns'">dns</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>(Okay, brand new year - must be time to get back on the blogging wagon ...)</p>
+
+<p><a href="http://www.linuxjournal.com/">Linux Journal</a> recently had a really good article
+by Philip Martin on <a href="http://m.linuxjournal.com/article/10376">Anycast DNS</a>. It's
+well worth a read - I just want to point it out and record a cutdown version of
+how I've been setting it up recently.</p>
+
+<p>As the super-quick intro, anycast is the idea of providing a network service
+at multiple points in a network, and then routing requests to the 'nearest'
+service provider for any particular client. There's a one-to-many relationship
+between an ip address and the hosts that are providing services on that address.</p>
+
+<p>In the LJ article above, this means you provide a service on a /32 host address,
+and then use a(n) (interior) dynamic routing protocol to advertise that address
+to your internal routers. If you're a non-cisco linux shop, that means using
+quagga/ospf.</p>
+
+<p>The classic anycast service is dns, since it's stateless and benefits from the
+high availability and low latency benefits of a distributed anycast service.</p>
+
+<p>So here's my quick-and-dirty notes on setting up an anycast dns server on
+CentOS/RHEL using <code>dnsmasq</code> for dns, and quagga <code>zebra/ospfd</code> for the routing.</p>
+
+<ol>
+<li><p>First, setup your anycast ip address (e.g. 192.168.255.1/32) on a random
+virtual loopback interface e.g. lo:0. On CentOS/RHEL, this means you want
+to setup a <code>/etc/sysconfig/network-scripts/ifcfg-lo:0</code> file containing:</p>
+
+<pre class="sh_sh">
+DEVICE=lo:0
+IPADDR=192.168.255.1
+NETMASK=255.255.255.255
+ONBOOT=yes
+</pre></li>
+<li><p>Setup your dns server to listen to (at least) your anycast dns interface.
+With dnsmasq, I use an <code>/etc/dnsmasq.conf</code> config like:</p>
+
+<pre class="sh_sh">
+interface=lo:0
+domain=example.com
+local=/example.com/
+resolv.conf=/etc/resolv.conf.upstream
+expand-hosts
+domain-needed
+bogus-priv
+</pre></li>
+<li><p>Use quagga's <code>zebra/ospfd</code> to advertise this host address to your internal
+routers. I use a completely vanilla <code>zebra.conf</code>, and an <code>/etc/quagga/ospfd.conf</code>
+config like:</p>
+
+<pre class="sh_sh">
+hostname myhost
+password mypassword
+log syslog
+!
+router ospf
+  ! Local segments (adjust for your network config and ospf areas)
+  network 192.168.1.0/24 area 0
+  ! Anycast address redistribution
+  redistribute connected metric-type 1
+  distribute-list ANYCAST out connected
+!
+access-list ANYCAST permit 192.168.255.1/32
+</pre></li>
+</ol>
+
+<p>That's it. Now (as root) start everything up:</p>
+
+<pre class="sh_sh">
+ifup lo:0
+for s in dnsmasq zebra ospfd; do
+  service $s start
+  chkconfig $s on
+done
+tail -50f /var/log/messages
+</pre>
+
+<p>And then check on your router that the anycast dns address is getting advertised
+and picked up by your router. If you're using cisco, you're probably know how to
+do that; if you're using linux and quagga, the useful <code>vtysh</code> commands are:</p>
+
+<pre class="sh_sh">
+show ip ospf interface &lt;interface&gt;
+show ip ospf neighbor
+show ip ospf database
+show ip ospf route
+show ip route
+</pre>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

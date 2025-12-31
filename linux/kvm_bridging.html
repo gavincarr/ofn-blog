@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="kvm_bridging" href="/linux/kvm_bridging" title="Permalink: Simple KVM Bridging">Simple KVM Bridging</a></h2>
+<p class="story_meta"><span class="story_date">Fri 24 Oct 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/kvm" title="Posts tagged 'kvm'">kvm</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/virtualisation" title="Posts tagged 'virtualisation'">virtualisation</a></p>
+<p>Following on from my post yesterday on "Basic KVM on CentOS 5", here's
+how to setup simple bridging to allow incoming network connections to
+your VM (and to get other standard network functionality like pings
+working). This is a simplified/tweaked version of
+<a href="http://www.linux-kvm.com/content/tip-how-get-maximum-network-performance-using-paravirtual-drivers-and-bridged-networking">Hadyn Solomon's bridging instructions</a>.</p>
+
+<p>Note this this is all done on your <strong>HOST</strong> machine, not your guest.</p>
+
+<p>For CentOS:</p>
+
+<pre class="sh_sh">
+# Install bridge-utils
+yum install bridge-utils
+
+# Add a bridge interface config file
+vi /etc/sysconfig/network-scripts/ifcfg-br0
+# DHCP version
+ONBOOT=yes
+TYPE=Bridge
+DEVICE=br0
+BOOTPROTO=dhcp
+# OR, static version
+ONBOOT=yes
+TYPE=Bridge
+DEVICE=br0
+BOOTPROTO=static
+IPADDR=xx.xx.xx.xx
+NETMASK=255.255.255.0
+
+# Make your primary interface part of this bridge e.g.
+vi /etc/sysconfig/network-scripts/ifcfg-eth0
+# Add:
+BRIDGE=br0
+# Optional: comment out BOOTPROTO/IPADDR lines, since they're
+# no longer being used (the br0 takes precedence)
+
+# Add a script to connect your guest instance to the bridge on guest boot
+vi /etc/qemu-ifup
+#!/bin/bash
+BRIDGE=$(/sbin/ip route list | awk '/^default / { print $NF }')
+/sbin/ifconfig $1 0.0.0.0 up
+/usr/sbin/brctl addif $BRIDGE $1
+# END OF SCRIPT
+# Silence a qemu warning by creating a noop qemu-ifdown script
+vi /etc/qemu-ifdown
+#!/bin/bash
+# END OF SCRIPT
+chmod +x /etc/qemu-if*
+
+# Test - bridged networking uses a 'tap' networking device
+NAME=c5-1
+qemu-kvm -hda $NAME.img -name $NAME -m ${MEM:-512} -net nic -net tap &amp;
+</pre>
+
+<p>Done. This should give you VMs that are full network members, able to be
+pinged and accessed just like a regular host. Bear in mind that this means
+you'll want to setup firewalls etc. if you're not in a controlled
+environment.</p>
+
+<p>Notes:</p>
+
+<ul>
+<li>If you want to run more than one VM on your LAN, you need to set the
+guest MAC address explicitly, since otherwise qemu uses a static default
+that will conflict with any other similar VM on the LAN. e.g. do something
+like:</li>
+</ul>
+
+<pre class="sh_sh"># HOST_ID, identifying your host machine (2-digit hex)
+HOST_ID=91
+# INSTANCE, identifying the guest on this host (2-digit hex)
+INSTANCE=01
+# Startup, but with explicit macaddr
+NAME=c5-1
+qemu-kvm -hda $NAME.img -name $NAME -m ${MEM:-512} \
+  -net nic,macaddr=00:16:3e:${HOST_ID}:${INSTANCE}:00 -net tap &
+</pre>
+
+<ul>
+<li>This doesn't use the paravirtual ('virtio') drivers that Hadyn mentions,
+as these aren't available until kernel 2.6.25, so they're not available
+to CentOS linux guests without a kernel upgrade.</li>
+</ul>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="x250_centos" href="/linux/x250_centos" title="Permalink: ThinkPad X250 on CentOS 7">ThinkPad X250 on CentOS 7</a></h2>
+<p class="story_meta"><span class="story_date">Tue 06 Oct 2015</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p>Wow, almost a year since the last post. Definitely time to reboot the blog.</p>
+
+<p>Got to replace my aging ThinkPad X201 with a lovely shiny new
+<a href="http://shop.lenovo.com/us/en/laptops/thinkpad/x-series/x250/">ThinkPad X250</a>
+over the weekend. Specs are:</p>
+
+<ul>
+<li>CPU: Intel(R) Core(TM) i5-5300U CPU @ 2.30GHz</li>
+<li>RAM: 16GB PC3-12800 DDR3L SDRAM 1600MHz SODIMM</li>
+<li>Disk: 256GB SSD (swapped out for existing Samsung SSD)</li>
+<li>Display: 12.5" 1920x1080 IPS display, 400nit, non-touch</li>
+<li>Graphics: Intel Graphics 5500</li>
+<li>Wireless: Intel 7265 AC/B/G/N Dual Band Wireless and Bluetooth 4.0</li>
+<li>Batteries: 1 3-cell internal, 1 6-cell hot-swappable</li>
+</ul>
+
+<p>A very nice piece of kit!</p>
+
+<p>Just wanted to document what works and what doesn't (so far) on my standard OS,
+CentOS 7, with RH kernel 3.10.0-229.11.1. I had to install the following
+additional packages:</p>
+
+<ul>
+<li>iwl7265-firmware (for wireless support)</li>
+<li>acpid (for the media buttons)</li>
+</ul>
+
+<p>Working so far:</p>
+
+<ul>
+<li>media buttons (Fn + F1/mute, F2/softer, F3/louder - see below for configuration)</li>
+<li>wifi button (Fn + F8 - worked out of the box)</li>
+<li>keyboard backlight (Fn + space, out of the box)</li>
+<li>sleep/resume (out of the box)</li>
+<li>touchpad hard buttons (see below)</li>
+<li>touchpad soft buttons (out of the box)</li>
+</ul>
+
+<p>Not working / unconfigured so far:</p>
+
+<ul>
+<li>brightness buttons (Fn + F5/F6)</li>
+<li>fingerprint reader (supposedly works with <code>fprintd</code>)</li>
+</ul>
+
+<p>Not working / no ACPI codes:</p>
+
+<ul>
+<li>mute microphone button (Fn + F4)</li>
+<li>application buttons (Fn + F9-F12)</li>
+</ul>
+
+<p>Uncertain/not tested yet:</p>
+
+<ul>
+<li>switch video mode (Fn + F7)</li>
+</ul>
+
+<p>To get the touchpad working I needed to use the "evdev" driver rather than the
+"Synaptics" one - I added the following as <code>/etc/X11/xorg.conf.d/90-evdev.conf</code>:</p>
+
+<pre class="sh_xorg">
+Section "InputClass"
+  Identifier "Touchpad/TrackPoint"
+  MatchProduct "PS/2 Synaptics TouchPad"
+  MatchDriver "evdev"
+  Option "EmulateWheel" "1"
+  Option "EmulateWheelButton" "2"
+  Option "Emulate3Buttons" "0"
+  Option "XAxisMapping" "6 7"
+  Option "YAxisMapping" "4 5"
+EndSection
+</pre>
+
+<p>This gives me 3 working hard buttons above the touchpad, including middle-mouse-
+button for paste.</p>
+
+<p>To get fonts scaling properly I needed to add a monitor section as
+<code>/etc/X11/xorg.conf.d/50-monitor.conf</code>, specifically for the <code>DisplaySize</code>:</p>
+
+<pre class="sh_xorg">
+Section "Monitor"
+  Identifier    "Monitor0"
+  VendorName    "Lenovo ThinkPad"
+  ModelName     "X250"
+  DisplaySize   276 155
+  Option        "DPMS"
+EndSection
+</pre>
+
+<p>and also set the dpi properly in my <code>~/.Xdefaults</code>:</p>
+
+<pre class="sh_sh">
+*.dpi: 177
+</pre>
+
+<p>This fixes font size nicely in Firefox/Chrome and terminals for me.</p>
+
+<p>I also found my mouse movement was too slow, which I fixed with:</p>
+
+<pre class="sh_sh">
+xinput set-prop 11 "Device Accel Constant Deceleration" 0.7
+</pre>
+
+<p>(which I put in my old-school <code>~/.xsession</code> file).</p>
+
+<p>Finally, getting the media keys involved installing acpid and setting up
+the appropriate magic in 3 files in <code>/etc/acpid/events</code>:</p>
+
+<pre class="sh_sh">
+# /etc/acpi/events/volumedown
+event=button/volumedown
+action=/etc/acpi/actions/volume.sh down
+
+# /etc/acpi/events/volumeup
+event=button/volumeup
+action=/etc/acpi/actions/volume.sh up
+
+# /etc/acpi/events/volumemute
+event=button/mute
+action=/etc/acpi/actions/volume.sh mute
+</pre>
+
+<p>Those files capture the ACPI events and handle them via a custom script in
+<code>/etc/acpi/actions/volume.sh</code>, which uses <code>amixer</code> from <code>alsa-utils</code>. Volume
+control worked just fine, but muting was a real pain to get working correctly
+due to what seems like a bug in amixer - <code>amixer -c1 sset Master playback toggle</code>
+doesn't toggle correctly - it mutes fine, but then doesn't unmute all
+the channels it mutes!</p>
+
+<p>I worked around it by figuring out the specific channels that <code>sset Master</code>
+was muting, and then handling them individually, but it's definitely not as clean:</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+#
+# /etc/acpi/actions/volume.sh (must be executable)
+#
+
+PATH=/usr/bin
+
+die() {
+  echo $*
+  exit 1
+}
+usage() {
+  die "usage: $(basename $0) up|down|mute"
+}
+
+test -n "$1" || usage
+
+ACTION=$1
+shift
+
+case $ACTION in
+  up)
+    amixer -q -c1 -M sset Master 5%+ unmute
+    ;;
+  down)
+    amixer -q -c1 -M sset Master 5%- unmute
+    ;;
+  mute)
+    # Ideally the next command should work, but it doesn't unmute correctly
+#   amixer -q -c1 sset Master playback toggle
+
+    # Manual version for ThinkPad X250 channels
+    # If adapting for another machine, 'amixer -C$DEV contents' is your friend (NOT 'scontents'!)
+    SOUND_IS_OFF=$(amixer -c1 cget iface=MIXER,name='Master Playback Switch' | grep 'values=off')
+    if [ -n "$SOUND_IS_OFF" ]; then
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    on
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' on
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   on
+    else
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    off
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' off
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   off
+    fi
+    ;;
+  *)
+    usage
+    ;;
+esac
+</pre>
+
+<p>So in short, really pleased with the X250 so far - the screen is lovely, battery
+life seems great, I'm enjoying the keyboard, and most things have Just
+Worked or have been pretty easily configurable with CentOS. Happy camper!</p>
+
+<p>References:</p>
+
+<ul>
+<li><a href="https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250">https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250</a></li>
+<li><a href="http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/">http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/</a></li>
+<li><a href="http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250">http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250</a></li>
+<li><a href="https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/">https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/</a></li>
+</ul>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

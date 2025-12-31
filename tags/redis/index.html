@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="hosttag" href="/sysadmin/hosttag" title="Permalink: Hosttag - Tagging for Hosts">Hosttag - Tagging for Hosts</a></h2>
+<p class="story_meta"><span class="story_date">Wed 23 Feb 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/redis" title="Posts tagged 'redis'">redis</a>, <a rel="tag" href="/tags/ruby" title="Posts tagged 'ruby'">ruby</a></p>
+<p>When you have more than a handful of hosts on your network, you need to
+start keeping track of what services are living where, what roles
+particular servers have, etc. This can be documentation-based (say on a
+wiki, or offline), or it can be implicit in a configuration management
+system. Old-school sysadmins often used dns TXT records for these kind of
+notes, on the basis that it was easy to look them up from the command
+line from anywhere.</p>
+
+<p>I've been experimenting with the idea of using lightweight tags attached
+to hostnames for this kind of data, and it's been working really nicely.
+Hosttag is just a couple of ruby command line utilities, one (<code>hosttag</code>
+or <code>ht</code>) for doing tag or host lookups, and one (<code>htset</code>/<code>htdel</code>) for
+doing adds and deletes. Both are network based, so you can do lookups
+from wherever you are, rather than having to go to somewhere centralised.</p>
+
+<p>Hosttag uses a <a href="http://redis.io/">redis</a> server to store the hostname-tag
+and tag-hostname mappings as redis sets, which makes queries lightning
+fast, and setup straightforward.</p>
+
+<p>So let's see it in action (rpms available in
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">my yum repo</a>):</p>
+
+<pre class="sh_sh">
+# Installation - first install redis somewhere, and setup a 'hosttag'
+# dns alias to the redis host (or use the `-s &lt;server&gt;` option in
+# the examples that follow). e.g. on CentOS:
+$ yum install redis rubygem-redis
+
+# Install hosttag as an rpm package (from my yum repo).
+# Also requires/installs the redis rubygem.
+$ yum install hosttag
+# gem version coming soon (gem install hosttag)
+
+# Setup some test data (sudo is required for setting and deleting)
+# Usage: htset --tag &lt;host&gt; &lt;tag1&gt; &lt;tag2&gt; &lt;tag3&gt; ...
+$ sudo htset --tag server1 dns dell ldap server centos centos5 i386 syd
+$ sudo htset --tag server2 dns dell ldap server debian debian6 x86_64 mel
+$ sudo htset --tag server3 hp nfs server centos centos6 x86_64 syd
+$ sudo htset --tag lappy laptop ubuntu maverick i386 syd
+
+# Now run some queries
+# Query by tag
+$ ht dns
+server1 server2
+$ ht i386
+lappy server1
+
+# Query by host
+$ ht server2
+debian debian6 dell dns ldap mel server x86_64
+
+# Multiple arguments
+$ ht --or centos debian
+server1 server2 server3
+$ ht --and dns ldap
+server1 server2
+
+# All hosts
+$ ht --all
+lappy server1 server2 server3
+# All tags
+$ ht --all-tags
+centos centos5 centos6 debian debian6 dell dns hp i386 laptop ldap \
+maverick mel nfs server syd ubuntu x86_64
+</pre>
+
+<p>An obvious use case is to perform actions on multiple hosts using your
+ssh loop of choice e.g.</p>
+
+<pre class="sh_sh">
+$ sshr $(ht centos) 'yum -y update'
+</pre>
+
+<p>Finally, a warning: hosttag doesn't have any security built in yet, so it
+should only be used on trusted networks.</p>
+
+<p>Source code is on <a href="https://github.com/gavincarr/hosttag">github</a> - patches
+welcome :-).</p>
+<div class="comments"><a href="/sysadmin/hosttag#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="openfusion_rpm_repository" href="/linux/openfusion_rpm_repository" title="Permalink: Open Fusion RPM Repository">Open Fusion RPM Repository</a></h2>
+<p class="story_meta"><span class="story_date">Thu 05 Feb 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rpm" title="Posts tagged 'rpm'">rpm</a>, <a rel="tag" href="/tags/openfusion" title="Posts tagged 'openfusion'">openfusion</a></p>
+<p><strong>Updated</strong> 2014-09-26 for CentOS 7.</p>
+
+<p>Over the last few years I've built up quite a collection of packages
+for CentOS, and distribute them via a yum repository. They're typically
+packages that aren't included in
+<a href="http://dag.wieers.com/rpm/">DAG/RPMForge</a> when I need them, so I just
+build them myself. In case they're useful to other people, this post
+documents the repository locations, and how you can get setup to make
+use of it yourself.</p>
+
+<p><strong>Obligatory Warning:</strong> this is a personal repository, so it's
+primarily for packages I want to use myself on a particular platform
+i.e. coverage is uneven, and packages won't be as well tested as
+a large repository like RPMForge. Also, I routinely build packages
+that <em>replace</em> core packages, so you'll want the repo disabled by
+default if that concerns you. Use at your own risk, packages may nuke
+your system and cause global warming, etc. etc.</p>
+
+<p>Locations:</p>
+
+<ul>
+<li>Repository root: <a href="http://repo.openfusion.net/"><a href="http://repo.openfusion.net/">http://repo.openfusion.net/</a></a></li>
+<li>Source RPMs: <a href="http://www.openfusion.com.au/labs/srpms/"><a href="http://www.openfusion.com.au/labs/srpms">http://www.openfusion.com.au/labs/srpms</a></a></li>
+</ul>
+
+<p>To add the Open Fusion repository to your yum configuration, just
+install the following 'openfusion-release' package:</p>
+
+<pre class="sh_sh">
+# CentOS 5:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm">http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm</a>
+# CentOS 6:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm">http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm</a>
+# CentOS 7:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm">http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm</a>
+</pre>
+
+<p>And here are the openfusion-release packages as links:</p>
+
+<ul>
+<li><a href="http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm">CentOS 5 openfusion-release package</a></li>
+<li><a href="http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm">CentOS 6 openfusion-release package</a></li>
+<li><a href="http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm">CentOS 7 openfusion-release package</a></li>
+</ul>
+
+<p>Feedback and suggestions are <a href="/about.html">welcome</a>. Packaging
+requests are also welcome, particularly when they involve my
+<a href="http://ofn.me/wishlist">wishlist</a>. ;-)</p>
+
+<p>Enjoy.</p>
+<div class="comments"><a href="/linux/openfusion_rpm_repository#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

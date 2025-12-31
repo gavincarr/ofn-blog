@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+<a href="/tags/sysadmin/" class="newer">Newer posts &raquo;</a>
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="mysql_blocked_hosts" href="/sysadmin/mysql_blocked_hosts" title="Permalink: MySQL blocked hosts">MySQL blocked hosts</a></h2>
+<p class="story_meta"><span class="story_date">Wed 31 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/mysql" title="Posts tagged 'mysql'">mysql</a>, <a rel="tag" href="/tags/nagios" title="Posts tagged 'nagios'">nagios</a></p>
+<p>Here's an interesting one: one of my clients has been seeing mysql
+db connections from one of their app servers (and only one) being
+periodically locked out, with the following error message reported
+when attempting to connect:</p>
+
+<pre><code>Host _hostname_ is blocked because of many connection errors.
+Unblock with 'mysqladmin flush-hosts'.
+</code></pre>
+
+<p>There's no indication in any of the database logs of anything
+untoward, or any connection errors at all, in fact. As a workaround,
+we've bumped up the <code>max_connect_errors</code> setting on the mysql
+instance, and haven't really had time to dig much further.</p>
+
+<p>Till tonight, when I decided to figure out what was going on.</p>
+
+<p>Turns out there's plenty of other people seeing this too, although
+MySQL seems to be in "it's not a bug, it's a feature" mode - see
+<a href="http://bugs.mysql.com/bug.php?id=24761">this bug report</a>.</p>
+
+<p>That thread helped clue me in, however. Turns out that mysql counts
+<strong>any</strong> connection to the database, even ones that don't attempt to
+make an actual database connection, as a connection error, but they
+only <strong>log</strong> ones that attempt to login. So there's a nice class of
+silent errors - and in fact, a nice DOS attack against MySQL - if
+you make standard TCP connections to mysql without logging in.</p>
+
+<p>We, being clever and careful, were doing exactly that with
+<a href="http://www.nagios.org/">nagios</a> - making a simple TCP connection to
+port 3306 - in order to simply and cheaply check that mysql was
+listening on that port. Hmmmm.</p>
+
+<p>Easy enough to remedy, of course, once you figure out what's going
+on. I even had a nice nagios plugin lying around to let me do more
+sophisticated database checks -
+<a href="http://www.openfusion.com.au/labs/nagios/">check_db_query_rowcount</a> -
+so just had to replace the simple check_tcp check with that, and all
+is right with the world.</p>
+
+<p>But it's a plain and simple bug, and MySQL need to get it fixed.
+Personally I think a simple tcp connection should not count as a
+connection error at all without a login attempt (assuming it's not
+left half-open etc.). Alternatively, if you do want to count that
+as a connection error fine, but at least log some kind of error so
+the issue is discoverable and can be handled by someone.</p>
+
+<p>Silent errors are deadly.</p>
+<div class="comments"><a href="/sysadmin/mysql_blocked_hosts#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+<a href="/tags/sysadmin/" class="newer">Newer posts &raquo;</a>
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="gigabyte-ga-m59sli-s5" href="/linux/gigabyte-ga-m59sli-s5" title="Permalink: Linux on Gigabyte GA-M59SLI-S5/S4 Motherboards">Linux on Gigabyte GA-M59SLI-S5/S4 Motherboards</a></h2>
+<p class="story_meta"><span class="story_date">Thu 09 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a></p>
+<p>We've been having a bit of trouble with these motherboards under linux
+recently. The two S4/S5 variants are basically identical
+except that the S5 has two Gbit ethernet ports where the S4 has only one,
+and the S5 has a couple of extra SATA connections - we've been using both
+variants. We chose these boards primarily because we wanted AM2 boards
+with multiple PCIe 16x slots to use with multiple displays.</p>
+
+<p>We're running on the latest BIOS, and have tested various kernels from 2.6.9
+up to about 2.6.19 so far - all evidence the same the same problems. Note
+that these are much more likely to be BIOS bugs, we think, than kernel
+problems.</p>
+
+<p>The problems we're seeing are:</p>
+
+<ul>
+<li><p>kernel panics on boot due to apic problems - we can workaround by specifying
+a 'noapic' kernel parameter at boot time</p></li>
+<li><p>problems with IRQ 7 - we get the following message in the messages log
+soon after boot:</p>
+
+<pre><code>kernel: irq 7: nobody cared (try booting with the "irqpoll" option)
+kernel:  [&lt;c044aacb&gt;] __report_bad_irq+0x2b/0x69
+kernel:  [&lt;c044acb8&gt;] note_interrupt+0x1af/0x1e7
+kernel:  [&lt;c05700ba&gt;] usb_hcd_irq+0x23/0x50
+kernel:  [&lt;c044a2ff&gt;] handle_IRQ_event+0x23/0x49
+kernel:  [&lt;c044a3d8&gt;] __do_IRQ+0xb3/0xe8
+kernel:  [&lt;c04063f4&gt;] do_IRQ+0x93/0xae
+kernel:  [&lt;c040492e&gt;] common_interrupt+0x1a/0x20
+kernel:  [&lt;c0402b98&gt;] default_idle+0x0/0x59
+kernel:  [&lt;c0402bc9&gt;] default_idle+0x31/0x59
+kernel:  [&lt;c0402c90&gt;] cpu_idle+0x9f/0xb9
+kernel:  =======================
+kernel: handlers:
+kernel: [&lt;c0570097&gt;] (usb_hcd_irq+0x0/0x50)
+kernel: Disabling IRQ #7
+</code></pre>
+
+<p>after which IRQ 7 is disabled and whatever device is using IRQ 7 seems to
+fail intermittently or just behave strangely (and "irqpoll" would just
+cause hangs early in the boot process).</p></li>
+</ul>
+
+<p>This second problem has been pretty annoying, and hard to diagnose because it
+would affect different devices on different machines depending on what bios
+settings were on and what slots devices were in. I spent a lot of time chasing
+weird nvidia video card hangs which we were blaming on the binary nvidia
+kernel module, which turned out to be this interrupt problem.</p>
+
+<p>Similarly, if it was the sound device that happened to get that interrupt,
+you'd just get choppy or garbled sound out of your sound device, when other
+machines would be working flawlessly.</p>
+
+<p>So after much pain, we've even managed to come up with a workaround: it turns
+out that IRQ 7 is the traditional LPT port interrupt - if you ensure the
+parallel port is turned on in the bios (we were religiously turning it off as
+unused!) it will grab IRQ 7 for itself and all your IRQ problems just go away.</p>
+
+<p>Hope that saves someone else some pain ...</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

@@ -1,0 +1,1752 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/sysadmin/index.atom"/>
+  <updated>2021-11-06T05:42:36Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/sysadmin/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[GNU sort traps with field separators]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/gnu_sort_nasties"/>
+    <id>tag:openfusion.net,2021:/linux/gnu_sort_nasties</id>
+    <published>2021-11-06T00:00:00Z</published>
+    <updated>2021-11-06T05:42:36Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p><a href="https://en.wikipedia.org/wiki/Sort_(Unix)">GNU sort</a> is an excellent
+utility that is a mainstay of the linux command line. It has all kinds
+of tricks up its sleeves, including support for uniquifying records,
+stable sorts, files larger than memory, parallelisation, controlled
+memory usage, etc. Go read the
+<a href="https://www.gnu.org/software/coreutils/manual/html_node/sort-invocation.html">man page</a>
+for all the gory details.</p>
+
+<p>It also supports sorting with field separators, but unfortunately this
+support has some nasty traps for the unwary. Hence this post.</p>
+
+<p>First, GNU sort cannot do general sorts of CSV-style datasets, because
+it doesn't understand CSV-features like quoting rules, quote-escaping,
+separator-escaping, etc. If you have very simple CSV files that don't
+do any escaping and you can avoid quotes altogether (or <em>always</em> use
+them), you might be able to use GNU sort - but it can get difficult
+fast.</p>
+
+<p>Here I'm only interested in very simple delimited files - no quotes
+or escaping at all, Even here, though, there are some nasty traps to
+watch out for.</p>
+
+<p>Here's a super-simple example file with just two lines and three fields,
+called <code>dsort.csv</code>:</p>
+
+<pre class="sh_sh">
+$ cat dsort.csv
+a,b,c
+a,b+c,c
+</pre>
+
+<p>If we do a vanilla sort on this file, we get the following (I'm also
+running it through <code>md5sum</code> to highlight when the output changes):</p>
+
+<pre class="sh_sh">
+$ sort dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>The longer line sorts before the shorter line because the '+' sign
+collates before the second comma in the short line - this is sorting
+on the whole line, not on the individual fields.</p>
+
+<p>Okay, so if I want do an individual field sort, I can just use the <code>-t</code>
+option, right? You would think so, but unfortunately:</p>
+
+<pre class="sh_sh">
+$ sort -t, dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>Huh? Why doesn't that work the short line first, like we'd expect?
+Maybe it's not sorting on all the fields or something? Do I need to
+explicitly include all fields? Let's see:</p>
+
+<pre class="sh_sh">
+$ sort -t, -k1,3 dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>Huh? What the heck is going on here?</p>
+
+<p>It turns out this unintuitive behaviour is because of the way sort
+interprets the the <code>-k</code> option - <code>-kM,N</code> (where <code>M != N</code>) doesn't mean 
+'sort by field M, then field M+1,... then by field N', it means instead
+'join all fields from M to N (with the field separator?), and sort by
+that'. Ugh!</p>
+
+<p>So I just need to specify the fields individually? Unfortunately, even
+that's not enough:</p>
+
+<pre class="sh_sh">
+$ sort -t, -k1 -k2 -k3 dsort.csv | tee /dev/stderr | md5sum
+a,b+c,c
+a,b,c
+5efd74fa9bef453dd477ec9acb2cef5f  -
+</pre>
+
+<p>This is because the first option here - <code>-k1</code> is interpreted as <code>-k1,3</code>
+(since the last field is '3'), because the default 'end-field' is the
+last. Double-ugh!</p>
+
+<p>So the takeaway is: if you want an individual-field sort you have to
+specify every field individually, <em>AND</em> you have to use <code>-kN,N</code> syntax,
+like so:</p>
+
+<pre class="sh_sh">
+$ sort -t, -k1,1 -k2,2 -k3,3 dsort.csv | tee /dev/stderr | md5sum
+a,b,c
+a,b+c,c
+493ce7ca60040fa184f1bf7db7758516  -
+</pre>
+
+<p>Yay, finally what we're after!</p>
+
+<p>Also, unfortunately, there doesn't seem to be a generic way of
+specifying 'all fields' or 'up to the last field' or 'M-N' fields -
+you have to specify them all individually. It's verbose and ugly, but
+it works.</p>
+
+<p>And for some good news, you can use sort suffixes on those individual
+options (like <code>n</code> for numerics, <code>r</code> for reverse sorts, etc.) just fine.</p>
+
+<p>Happy sorting!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Symlink redirects in nginx]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/symlink_redirects_in_nginx"/>
+    <id>tag:openfusion.net,2019:/sysadmin/symlink_redirects_in_nginx</id>
+    <published>2019-02-13T00:00:00Z</published>
+    <updated>2019-02-13T09:32:33Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Solved an interesting problem this week using <a href="https://www.nginx.com/">nginx</a>.</p>
+
+<p>We have an internal nginx webserver for distributing datasets with
+dated filenames, like <code>foobar-20190213.tar.gz</code>. We also create a symlink
+called <code>foobar-latest.tar.gz</code>, that is updated to point to the latest
+dataset each time a new version is released. This allows users to just
+use a fixed url to grab the latest release, rather than having to scrape
+the page to figure out which version is the latest.</p>
+
+<p>Which generally works well. However, one wrinkle is that when you download
+via the symlink you end up with a file named with the symlink filename
+(<code>foobar-latest.tar.gz</code>), rather than a dated one. For some use cases this
+is fine, but for others you actually want to know what version of the dataset
+you are using.</p>
+
+<p>What would be ideal would be a way to tell nginx to handle symlinks differently
+from other files. Specifically, if the requested file is a symlink, look up the
+file the symlink points to and issue a redirect to request that file. So you'd
+request <code>foobar-latest.tar.gz</code>, but you'd then be redirected to
+<code>foobar-20190213.tar.gz</code> instead. This gets you the best of both worlds - a
+fixed url to request, but a dated filename delivered. (If you don't need dated
+filenames, of course, you just save to a fixed name of your choice.)</p>
+
+<p>Nginx doesn't support this functionality directly, but it turns out it's pretty
+easy to configure - at least as long as your symlinks are strictly local (i.e.
+your target and your symlink both live in the same directory), and as long as you
+have the nginx embedded perl module included in your nginx install (the one from
+RHEL/CentOS EPEL does, for instance.)</p>
+
+<p>Here's how:</p>
+
+<p>1. Add a couple of helper directives in the <code>http</code> context (that's outside/as
+a sibling to your <code>server</code> section):</p>
+
+<pre><code># Setup a variable with the dirname of the current uri
+# cf. <a href="https://serverfault.com/questions/381545/how-to-extract-only-the-file-name-from-the-request-uri">https://serverfault.com/questions/381545/how-to-extract-only-the-file-name-from-the-request-uri</a>
+map $uri $uri_dirname {
+  ~^(?&lt;capture&gt;.*)/ $capture;
+}
+
+# Use the embedded perl module to return (relative) symlink target filenames
+# cf. <a href="https://serverfault.com/questions/305228/nginx-serve-the-latest-download">https://serverfault.com/questions/305228/nginx-serve-the-latest-download</a>
+perl_set $symlink_target_rel '
+  sub {
+    my $r = shift;
+    my $filename = $r-&gt;filename;
+    return "" if ! -l $filename;
+    my $target = readlink($filename);
+    $target =~ s!^.*/!!;    # strip path (if any)
+    return $target;
+  }
+';
+</code></pre>
+
+<p>2. In a <code>location</code> section (or similar), just add a test on <code>$symlink_target_rel</code>
+and issue a redirect using the variables we defined previously:</p>
+
+<pre><code>location / {
+  autoindex on;
+
+  # Symlink redirects FTW!
+  if ($symlink_target_rel != "") {
+    # Note this assumes that your symlink and target are in the same directory
+    return 301 <a href="https://www.example.com">https://www.example.com</a>$uri_dirname/$symlink_target_rel;
+  }
+}
+</code></pre>
+
+<p>Now when you make a request to a symlinked resource you get redirected instead to
+the target, but everything else is handled using the standard nginx pathways.</p>
+
+<pre><code>$ curl -i -X HEAD <a href="https://www.example.com/foobar/foobar-latest.tar.gz">https://www.example.com/foobar/foobar-latest.tar.gz</a>
+HTTP/1.1 301 Moved Permanently
+Server: nginx/1.12.2
+Date: Wed, 13 Feb 2019 05:23:11 GMT
+Location: <a href="https://www.example.com/foobar/foobar-20190213.tar.gz">https://www.example.com/foobar/foobar-20190213.tar.gz</a>
+</code></pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[incron tips and traps]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/incron_tips_and_traps"/>
+    <id>tag:openfusion.net,2018:/linux/incron_tips_and_traps</id>
+    <published>2018-08-31T00:00:00Z</published>
+    <updated>2020-04-17T02:13:54Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>(<em>Updated April 2020</em>: added new no. 7 after being newly bitten...)</p>
+
+<p><a href="http://inotify.aiken.cz/?section=incron&amp;page=about&amp;lang=en">incron</a>
+is a useful little cron-like utility that lets you run arbitrary jobs
+(like <code>cron</code>), but instead of being triggered at certain times, your
+jobs are triggered by changes to files or directories.</p>
+
+<p>It uses the linux kernel <a href="https://en.wikipedia.org/wiki/Inotify">inotify</a>
+facility (hence the name), and so it isn't cross-platform, but on linux
+it can be really useful for monitoring file changes or uploads, reporting
+or forwarding based on status files, simple synchronisation schemes, etc.</p>
+
+<p>Again like <code>cron</code>, <code>incron</code> supports the notion of job 'tables' where
+commands are configured, and users can have manage their own tables
+using an <code>incrontab</code> command, while root can manage multiple system
+tables.</p>
+
+<p>So it's a really useful linux utility, but it's also fairly old (the
+last release, v0.5.10, is from 2012), doesn't appear to be under
+active development any more, and it has a few frustrating quirks that
+can make using it unnecessarily difficult.</p>
+
+<p>So this post is intended to highlight a few of the 'gotchas' I've
+experienced using <code>incron</code>:</p>
+
+<ol>
+<li><p>You can't monitor recursively i.e. if you create a watch on a
+directory incron will only be triggered on events in <em>that</em>
+directory itself, not in any subdirectories below it. This isn't
+really an incron issue since it's a limitation of the underlying 
+<code>inotify</code> mechanism, but it's definitely something you'll want
+to be aware of going in.</p></li>
+<li><p>The <code>incron</code> interface is enough like <code>cron</code> (<code>incrontab -l</code>,
+<code>incrontab -e</code>, <code>man 5 incrontab</code>, etc.) that you might think
+that all your nice crontab features are available. Unfortunately
+that's not the case - most significantly, you can't have comments
+in incron tables (<code>incron</code> will try and parse your comment lines and
+fail), and you can't set environment variables to be available for
+your commands. (This includes PATH, so you might need to explicitly
+set a PATH inside your incron scripts if you need non-standard
+locations. The default PATH is documented as
+<code>/usr/local/bin:/usr/bin:/bin:/usr/X11R6/bin</code>.)</p></li>
+<li><p>That means that <code>cron</code> <code>MAILTO</code> support is not available, and in
+general there's no easy way of getting access to the stdout or
+stderr of your jobs. You can't even use shell redirects in your
+command to capture the output (e.g. <code>echo $@/$# &gt;&gt; /tmp/incron.log</code>
+doesn't work). If you're debugging, the best you can do is add a
+layer of indirection by using a wrapper script that does the
+redirection you need (e.g. <code>echo $1 2&amp;&gt;1 &gt;&gt; /tmp/incron.log</code>)
+and calling the wrapper script in your incrontab with the incron
+arguments (e.g. <code>debug.sh $@/$#</code>). This all makes debugging
+misbehaving commands pretty painful. The main place to check if
+your commands are running is the cron log (<code>/var/log/cron</code>) on
+RHEL/CentOS, and syslog (<code>/var/log/syslog</code>) on Ubuntu/Debian.</p></li>
+<li><p>incron is also very picky about whitespace in your incrontab.
+If you put more than one space (or a tab) between the inotify
+masks and your command, you'll get an error in your cron log
+saying <code>cannot exec process: No such file or directory</code>, because
+incron will have included everything after the first space as part
+of your command e.g. <code>(gavin) CMD ( echo /home/gavin/tmp/foo)</code>
+(note the evil space before the <code>echo</code>).</p></li>
+<li><p>It's often difficult (and non-intuitive) to figure out what inotify
+events you want to trigger on in your incrontab masks. For instance,
+does 'IN_CREATE' get fired when you replace an existing file with a
+new version? What events are fired when you do a <code>mv</code> or a <code>cp</code>?
+If you're wanting to trigger on an incoming remote file copy, should
+you use 'IN_CREATE' or 'IN_CLOSE_WRITE'? In general, you don't want to guess,
+you actually want to <em>test</em> and see what events actually get fired on
+the operations you're interested in. The easiest way to do this is
+use <code>inotifywait</code> from the <code>inotify-tools</code> package, and run it using
+<code>inotifywait -m &lt;dir&gt;</code>, which will report to you all the inotify
+events that get triggered on that directory (hit <code>&lt;Ctrl-C&gt;</code> to exit).</p></li>
+<li><p>The "If you're wanting to trigger on an incoming remote file copy,
+should you use 'IN_CREATE' or 'IN_CLOSE_WRITE'?" above was a trick
+question - it turns out it depends <em>how</em> you're doing the copy! If
+you're just going a simple copy in-place (e.g. with <code>scp</code>), then
+(assuming you want the completed file) you're going to want to trigger
+on 'IN_CLOSE_WRITE', since that's signalling all writing is complete and
+the full file will be available. If you're using a vanilla <code>rsync</code>,
+though, that's not going to work, as rsync does a clever
+write-to-a-hidden-file trick, and then moves the hidden file to
+the destination name atomically. So in that case you're going to want
+to trigger on 'IN_MOVED_TO', which will give you the destination
+filename once the rsync is completed. So again, make sure you test
+thoroughly before you deploy.</p></li>
+<li><p>Though cron works fine with symlinks to crontab files (in e.g.
+<code>/etc/cron.d</code>, incron doesn't support this in <code>/etc/incron.d</code> -
+symlinks just seem to be quietly ignored. (Maybe this is for
+security, but it's not documented, afaict.)</p></li>
+</ol>
+
+<p>Have I missed any? Any other nasties bitten you using <code>incron</code>?</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[MongoDB Database Upgrades]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/mongo_upgrade"/>
+    <id>tag:openfusion.net,2018:/sysadmin/mongo_upgrade</id>
+    <published>2018-07-28T00:00:00Z</published>
+    <updated>2018-07-28T01:23:41Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been doing a few upgrades of old standalone (not replica set)
+mongodb databases lately, taking them from 2.6, 3.0, or 3.2 up to 3.6.
+Here's my upgrade process on RHEL/CentOS, which has been working pretty
+smoothly (cf. the mongodb notes here: <a href="https://docs.mongodb.com/manual/tutorial/change-standalone-wiredtiger/">https://docs.mongodb.com/manual/tutorial/change-standalone-wiredtiger/</a>).</p>
+
+<p>First, the WiredTiger storage engine (the default since mongodb 3.2)
+"strongly" recommends using the <code>xfs</code> filesystem on linux, rather than
+<code>ext4</code> (see <a href="https://docs.mongodb.com/manual/administration/production-notes/#prod-notes-linux-file-system">https://docs.mongodb.com/manual/administration/production-notes/#prod-notes-linux-file-system</a>
+for details). So the first thing to do is reorganise your disk to make
+sure you have an xfs filesystem available to hold your upgraded database.
+If you have the disk space, this may be reasonably straightforward; if
+you don't, it's a serious PITA.</p>
+
+<p>Once your filesystems are sorted, here's the upgrade procedure.</p>
+
+<p>1. Take a full <code>mongodump</code> of all your databases</p>
+
+<pre class="sh_sh">
+cd /data    # Any path with plenty of disk available
+for $DB in db1 db2 db3; do
+mongodump -d $DB -o mongodump-$DB-$(date +%Y%m%d)
+done
+</pre>
+
+<p>2. Shut the current <code>mongod</code> down</p>
+
+<pre class="sh_sh">
+systemctl stop mongod
+# Save the current mongodb.conf for reference
+mv /etc/mongodb.conf /etc/mongod.conf.rpmsave
+</pre>
+
+<p>3. Hide the current /var/lib/mongo directory to avoid getting confused later.
+Create your new mongo directory on the xfs filesystem you've prepared e.g. <code>/opt</code>.</p>
+
+<pre class="sh_sh">
+cd /var/lib
+mv mongo mongo-old
+# Create new mongo directory on your (new?) xfs filesytem
+mkdir /opt/mongo
+chown mongod:mongod /opt/mongo
+</pre>
+
+<p>4. Upgrade to mongo v3.6</p>
+
+<pre class="sh_sh">
+vi /etc/yum.repos.d/mongodb.repo
+
+# Add the following section, and disable any other mongodb repos you might have
+[mongodb-org-3.6]
+name=MongoDB 3.6 Repository
+baseurl=<a href="https://repo.mongodb.org/yum/redhat/">https://repo.mongodb.org/yum/redhat/</a>$releasever/mongodb-org/3.6/x86_64/
+gpgcheck=1
+enabled=1
+gpgkey=<a href="https://www.mongodb.org/static/pgp/server-3.6.asc">https://www.mongodb.org/static/pgp/server-3.6.asc</a>
+
+# Then do a yum update on the mongodb packages
+yum update mongodb-org-{server,tools,shell}
+</pre>
+
+<p>5. Check/modify the new <code>mongod.conf</code>. See <a href="https://docs.mongodb.com/v3.6/reference/configuration-options/">https://docs.mongodb.com/v3.6/reference/configuration-options/</a>
+for all the details on the 3.6 config file options. In particular, <code>dbPath</code> should point
+to the new xfs-based mongo directory you created in (3) above.</p>
+
+<pre class="sh_sh">
+vi /etc/mongod.conf
+
+# Your 'storage' settings should look something like this:
+storage:
+  dbPath: /opt/mongo
+  journal:
+    enabled: true
+  engine: "wiredTiger"
+  wiredTiger:
+    collectionConfig:
+      blockCompressor: snappy
+    indexConfig:
+      prefixCompression: true
+</pre>
+
+<p>6. Restart <code>mongod</code></p>
+
+<pre class="sh_sh">
+systemctl daemon-reload
+systemctl enable mongod
+systemctl start mongod
+systemctl status mongod
+</pre>
+
+<p>7. If all looks good, reload the <code>mongodump</code> data from (1):</p>
+
+<pre class="sh_sh">
+cd /data
+for $DB in db1 db2 db3; do
+mongorestore --drop mongodump-$DB-$(date +%Y%m%d)
+done
+</pre>
+
+<p>All done!</p>
+
+<p>These are the basics anyway. This doesn't cover configuring access control on your
+new database, or wrangling SELinux permissions on your database directory, but if
+you're doing those currently you should be able to figure those out.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Setting up a file transfer host]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/transfer_host"/>
+    <id>tag:openfusion.net,2018:/sysadmin/transfer_host</id>
+    <published>2018-02-09T00:00:00Z</published>
+    <updated>2018-02-09T05:02:43Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Had to setup a new file transfer host recently, with the following requirements:</p>
+
+<ul>
+<li>individual login accounts required (for customers, no anonymous access)</li>
+<li>support for (secure) downloads, ideally via a browser (no special software required)</li>
+<li>support for (secure) uploads, ideally via sftp (most of our customers are familiar with ftp)</li>
+</ul>
+
+<p>Our target was RHEL/CentOS 7, but this should transfer to other linuxes pretty
+readily.</p>
+
+<p>Here's the schema we ended up settling on, which seems to give us a good mix of
+security and flexibility.</p>
+
+<ul>
+<li>use apache with HTTPS and PAM with local accounts, one per customer, and <code>nologin</code>
+shell accounts</li>
+<li>users have their own groups (group=<code>$USER</code>), and also belong to the <code>sftp</code> group</li>
+<li>we use the <code>users</code> group for internal company accounts, but NOT for customers</li>
+<li>customer data directories live in /data</li>
+<li>we use a 3-layer hierarchy for security: <code>/data/chroot_$USER/$USER</code>
+are created with a <code>nologin</code> shell</li>
+<li>the <code>/data/chroot_$USER</code> directory must be owned by <code>root:$USER</code>, with
+permissions <code>750</code>, and is used for an sftp chroot directory (not writeable
+by the user)</li>
+<li>the next-level <code>/data/chroot_$USER/$USER</code> directory should be owned by <code>$USER:users</code>,
+with permissions <code>2770</code> (where <code>users</code> is our internal company user group, so both
+the customer and our internal users can write here)</li>
+<li>we also add an ACL to <code>/data/chroot_$USER</code> to allow the company-internal <code>users</code>
+group read/search access (but not write)</li>
+</ul>
+
+<p>We just use openssh <code>internal-sftp</code> to provide sftp access, with the following config:</p>
+
+<pre class="sh_sh">
+Subsystem sftp internal-sftp
+Match Group sftp
+  ChrootDirectory /data/chroot_%u
+  X11Forwarding no
+  AllowTcpForwarding no
+  ForceCommand internal-sftp -d /%u
+</pre>
+
+<p>So we chroot sftp connections to <code>/data/chroot_$USER</code> and then (via the <code>ForceCommand</code>)
+chdir to <code>/data/chroot_$USER/$USER</code>, so they start off in the writeable part of their
+tree. (If they bother to <code>pwd</code>, they see that they're in <code>/$USER</code>, and they can chdir
+up a level, but there's nothing else there except their <code>$USER</code> directory, and they
+can't write to the chroot.)</p>
+
+<p>Here's a slightly simplified version of the <code>newuser</code> script we use:</p>
+
+<pre class="sh_sh">
+die() {
+  echo $*
+  exit 1
+}
+
+test -n "$1" || die "usage: $(basename $0) &lt;username&gt;"
+
+USERNAME=$1
+
+# Create the user and home directories
+mkdir -p /data/chroot_$USERNAME/$USERNAME
+useradd --user-group -G sftp -d /data/chroot_$USERNAME/$USERNAME -s /sbin/nologin $USERNAME
+
+# Set home directory permissions
+chown root:$USERNAME /data/chroot_$USERNAME
+chmod 750 /data/chroot_$USERNAME
+setfacl -m group:users:rx /data/chroot_$USERNAME
+chown $USERNAME:users /data/chroot_$USERNAME/$USERNAME
+chmod 2770 /data/chroot_$USERNAME/$USERNAME
+
+# Set user password manually
+passwd $USERNAME
+</pre>
+
+<p>And we add an apache config file like the following to <code>/etc/httpd/user.d</code>:</p>
+
+<pre class="sh_sh">
+Alias /CUSTOMER /data/chroot_CUSTOMER/CUSTOMER
+&lt;Directory /data/chroot_CUSTOMER/CUSTOMER&gt;
+Options +Indexes
+Include "conf/auth.conf"
+Require user CUSTOMER
+&lt;/Directory&gt;
+</pre>
+
+<p>(with <code>CUSTOMER</code> changed to the local username), and where <code>conf/auth.conf</code> has
+the authentication configuration against our local PAM users and allows internal
+company users access.</p>
+
+<p>So far so good, but how do we restrict customers to their own <code>/CUSTOMER</code> tree?</p>
+
+<p>That's pretty easy too - we just disallow customers from accessing our apache document
+root, and redirect them to a magic '/user' endpoint using an <code>ErrorDocument 403</code>
+directive:</p>
+
+<pre class="sh_sh">
+&lt;Directory /var/www/html&gt;
+Options +Indexes +FollowSymLinks
+Include "conf/auth.conf"
+# Any user not in auth.conf, redirect to /user
+ErrorDocument 403 "/user"
+&lt;/Directory&gt;
+</pre>
+
+<p>with <code>/user</code> defined as follows:</p>
+
+<pre class="sh_sh">
+# Magic /user endpoint, redirecting to /$USERNAME
+&lt;Location /user&gt;
+Include "conf/auth.conf"
+Require valid-user
+RewriteEngine On
+RewriteCond %{LA-U:REMOTE_USER} ^[a-z].*
+RewriteRule ^\/(.*)$ /%{LA-U:REMOTE_USER}/ [R]
+&lt;/Location&gt;
+</pre>
+
+<p>The combination of these two says that any valid user <em>NOT</em> in auth.conf should
+be redirected to their own <code>/CUSTOMER</code> endpoint, so each customer user lands
+there, and can't get anywhere else.</p>
+
+<p>Works well, no additional software is required over vanilla apache and openssh,
+and it still feels relatively simple, while meeting our security requirements.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[The iconv slurp misfeature]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/iconv_slurp_misfeature"/>
+    <id>tag:openfusion.net,2016:/linux/iconv_slurp_misfeature</id>
+    <published>2016-07-08T00:00:00Z</published>
+    <updated>2018-02-09T03:50:26Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Since I got bitten by this recently, let me blog a quick warning here:
+glibc <code>iconv</code> - a utility for character set conversions, like iso8859-1 or
+windows-1252 to utf-8 - has a nasty misfeature/bug: if you give it data on
+stdin it will slurp the entire file into memory before it does a single
+character conversion.</p>
+
+<p>Which is fine if you're running small input files. If you're trying to
+convert a 10G file on a VPS with 2G of RAM, however ... not so good!</p>
+
+<p>This looks to be a
+<a href="https://sourceware.org/bugzilla/show_bug.cgi?id=6050">known issue</a>, with
+patches submitted to fix it in August 2015, but I'm not sure if they've
+been merged, or into which version of glibc. Certainly RHEL/CentOS 7 (with
+glibc 2.17) and Ubuntu 14.04 (with glibc 2.19) are both affected.</p>
+
+<p>Once you know about the issue, it's easy enough to workaround - there's an
+<a href="https://github.com/mla/iconv-chunks">iconv-chunks</a> wrapper on github that
+breaks the input into chunks before feeding it to iconv, or you can do much
+the same thing using the lovely <a href="http://www.gnu.org/software/parallel/">GNU parallel</a>
+e.g.</p>
+
+<pre class="sh_sh">
+gunzip -c monster.csv.gz | parallel --pipe -k iconv -f windows-1252 -t utf8
+</pre>
+
+<p>Nasty OOM avoided!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Checking for a Dell DRAC card on linux]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dell_drac"/>
+    <id>tag:openfusion.net,2013:/linux/dell_drac</id>
+    <published>2013-05-20T00:00:00Z</published>
+    <updated>2013-05-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[Note to self: this seems to be the most reliable way of checking whether<br>
+a Dell machine has a DRAC card installed:<br>
+
+<pre class="sh_sh">
+sudo ipmitool sdr elist mcloc
+</pre>
+
+<p>If there is, you'll see some kind of DRAC card:</p>
+
+<pre class="sh_sh">
+iDRAC6           | 00h | ok  |  7.1 | Dynamic MC @ 20h
+</pre>
+
+<p>If there isn't, you'll see only a base management controller:</p>
+
+<pre class="sh_sh">
+BMC              | 00h | ok  |  7.1 | Dynamic MC @ 20h
+</pre>
+
+<p>You need ipmi setup for this (if you haven't already):</p>
+
+<pre class="sh_sh">
+# on RHEL/CentOS etc.
+yum install OpenIPMI
+service ipmi start
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Extract - some devops yang]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/extract"/>
+    <id>tag:openfusion.net,2012:/sysadmin/extract</id>
+    <published>2012-09-26T00:00:00Z</published>
+    <updated>2012-09-26T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>If you're a modern sysadmin you've probably been sipping at the devops
+koolaid and trying out one or more of the current system configuration
+management tools like puppet or chef.</p>
+
+<p>These tools are awesome - particularly for homogenous large-scale
+deployments of identical nodes.</p>
+
+<p>In practice in the enterprise, though, things get more messy. You can
+have legacy nodes that can't be puppetised due to their sensitivity and
+importance; or nodes that are sufficiently unusual that the payoff of
+putting them under configuration management doesn't justify the work;
+or just systems which you don't have full control over.</p>
+
+<p>We've been using a simple tool called extract in these kinds of
+environments, which pulls a given set of files from remote hosts and
+stores them under version control in a set of local per-host trees.</p>
+
+<p>You can think of it as the yang to puppet or chef's yin - instead of
+pushing configs onto remote nodes, it's about pulling configs <em>off</em>
+nodes, and storing them for tracking and change control.</p>
+
+<p>We've been primarily using it in a RedHat/CentOS environment, so we
+use it in conjunction with
+<a href="http://www.openfusion.net/linux/rpm_find_changes">rpm-find-changes</a>,
+which identifies all the config files under /etc that have been
+changed from their deployment versions, or are custom files not
+belonging to a package.</p>
+
+<p>Extract doesn't care where its list of files to extract comes from, so
+it should be easily customised for other environments.</p>
+
+<p>It uses a simple <code>extract.conf</code> shell-variable-style config file,
+like this:</p>
+
+<pre class="sh_sh">
+# Where extracted files are to be stored (in per-host trees)
+EXTRACT_ROOT=/data/extract
+
+# Hosts from which to extract (space separated)
+EXTRACT_HOSTS=host1 host2 host3
+
+# File containing list of files to extract (on the remote host, not locally)
+EXTRACT_FILES_REMOTE=/var/cache/rpm-find-changes/etc.txt
+</pre>
+
+<p>Extract also allows arbitrary scripts to be called at the beginning
+(setup) and end (teardown) of a run, and before and/or after each host.
+Extract ships with some example shell scripts for loading ssh keys, and
+checking extracted changes into git or bzr. These hooks are also
+configured in the <code>extract.conf</code> config e.g.:</p>
+
+<pre class="sh_sh">
+# Pre-process scripts
+# PRE_EXTRACT_SETUP - run once only, before any extracts are done
+PRE_EXTRACT_SETUP=pre_extract_load_ssh_keys
+# PRE_EXTRACT_HOST - run before each host extraction
+#PRE_EXTRACT_HOST=pre_extract_noop
+
+# Post process scripts
+# POST_EXTRACT_HOST - run after each host extraction
+POST_EXTRACT_HOST=post_extract_git
+# POST_EXTRACT_TEARDOWN - run once only, after all extracts are completed
+#POST_EXTRACT_TEARDOWN=post_extract_touch
+</pre>
+
+<p>Extract is available on <a href="https://github.com/gavincarr/extract">github</a>, and
+packages for RHEL/CentOS 5 and 6 are available from
+<a href="http://ofn.me/ofrepo">my repository</a>.</p>
+
+<p>Feedback/pull requests always welcome.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[OpenLDAP Tips and Tricks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/openldap_tips_and_tricks"/>
+    <id>tag:openfusion.net,2011:/linux/openldap_tips_and_tricks</id>
+    <published>2011-10-28T00:00:00Z</published>
+    <updated>2011-11-14T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Having spent too much of this week debugging problems around migrating
+ldap servers from RHEL5 to RHEL6, here are some miscellaneous notes
+to self:</p>
+
+<ol>
+<li><p>The service is named <code>ldap</code> on RHEL5, and <code>slapd</code> on RHEL6 e.g.
+you do <code>service ldap start</code> on RHEL5, but <code>service slapd start</code>
+on RHEL6</p></li>
+<li><p>On RHEL6, you want all of the following packages installed on your clients:</p>
+
+<pre><code>yum install openldap-clients pam_ldap nss-pam-ldapd
+</code></pre></li>
+<li><p>This seems to be the magic incantation that works for me (with real SSL
+certificates, though):</p>
+
+<pre><code>authconfig --enableldap --enableldapauth \
+  --ldapserver ldap.example.com \
+  --ldapbasedn="dc=example,dc=com" \
+  --update
+</code></pre></li>
+<li><p>Be aware that there are <em>multiple</em> ldap configuration files involved now.
+All of the following end up with ldap config entries in them and need to
+be checked:</p>
+
+<ul>
+<li>/etc/openldap/ldap.conf</li>
+<li>/etc/pam_ldap.conf</li>
+<li>/etc/nslcd.conf</li>
+<li>/etc/sssd/sssd.conf</li>
+</ul>
+
+<p>Note too that <code>/etc/openldap/ldap.conf</code> uses uppercased directives (e.g. <code>URI</code>)
+that get lowercased in the other files (<code>URI</code> -> <code>uri</code>). Additionally, some
+directives are confusingly renamed as well - e.g. <code>TLA_CACERT</code> in
+<code>/etc/openldap/ldap.conf</code> becomes <code>tla_cacertfile</code> in most of the others.
+:-(</p></li>
+<li><p>If you want to do SSL or TLS, you should know that the default behaviour
+is for ldap clients to verify certificates, and give misleading bind errors
+if they can't validate them. This means:</p>
+
+<ul>
+<li><p>if you're using self-signed certificates, add <code>TLS_REQCERT allow</code> to
+<code>/etc/openldap/ldap.conf</code> on your clients, which means allow certificates
+the clients can't validate</p></li>
+<li><p>if you're using CA-signed certificates, and want to verify them, add
+your CA PEM certificate to a directory of your choice (e.g.
+<code>/etc/openldap/certs</code>, or <code>/etc/pki/tls/certs</code>, for instance), and point
+to it using <code>TLA_CACERT</code> in <code>/etc/openldap/ldap.conf</code>, and
+<code>tla_cacertfile</code> in <code>/etc/ldap.conf</code>.</p></li>
+</ul></li>
+<li><p>RHEL6 uses a new-fangled <code>/etc/openldap/slapd.d</code> directory for the old
+<code>/etc/openldap/slapd.conf</code> config data, and the
+<a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Guide</a>
+tells you to how to convert from one to the other. But if you simply
+rename the default <code>slapd.d</code> directory, slapd will use the old-style
+<code>slapd.conf</code> file quite happily, which is much easier to read/modify/debug,
+at least while you're getting things working.</p></li>
+<li><p>If you run into problems on the server, there are lots of helpful utilities
+included with the <code>openldap-servers</code> package. Check out the manpages for
+<code>slaptest(8)</code>, <code>slapcat(8)</code>, <code>slapacl(8)</code>, <code>slapadd(8)</code>, etc.</p></li>
+</ol>
+
+<p>Further reading:</p>
+
+<ul>
+<li><a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Planning Guide</a></li>
+<li><a href="http://people.redhat.com/alikins/ldap/ldap.html"><a href="http://people.redhat.com/alikins/ldap/ldap.html">http://people.redhat.com/alikins/ldap/ldap.html</a></a></li>
+<li><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate"><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate">http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate</a></a></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[rpm-find-changes]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/rpm_find_changes"/>
+    <id>tag:openfusion.net,2011:/linux/rpm_find_changes</id>
+    <published>2011-10-18T00:00:00Z</published>
+    <updated>2011-10-18T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>rpm-find-changes is a little script I wrote a while ago for rpm-based
+systems (RedHat, CentOS, Mandriva, etc.). It finds files in a filesystem
+tree that are not owned by any rpm package (orphans), or are modified
+from the version distributed with their rpm. In other words, any file
+that has been introduced or changed from it's distributed version.</p>
+
+<p>It's intended to help identify candidates for backup, or just for
+tracking interesting changes. I run it nightly on /etc on most of my
+machines, producing a list of files that I copy off the machine (using
+another tool, which I'll blog about later) and store in a git
+repository.</p>
+
+<p>I've also used it for tracking changes to critical configuration trees
+across multiple machines, to make sure everything is kept in sync, and
+to be able to track changes over time.</p>
+
+<p>Available on github:
+<a href="https://github.com/gavincarr/rpm-find-changes"><a href="https://github.com/gavincarr/rpm-find-changes">https://github.com/gavincarr/rpm-find-changes</a></a></p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Hosttag - Tagging for Hosts]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/hosttag"/>
+    <id>tag:openfusion.net,2011:/sysadmin/hosttag</id>
+    <published>2011-02-23T00:00:00Z</published>
+    <updated>2011-03-25T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>When you have more than a handful of hosts on your network, you need to
+start keeping track of what services are living where, what roles
+particular servers have, etc. This can be documentation-based (say on a
+wiki, or offline), or it can be implicit in a configuration management
+system. Old-school sysadmins often used dns TXT records for these kind of
+notes, on the basis that it was easy to look them up from the command
+line from anywhere.</p>
+
+<p>I've been experimenting with the idea of using lightweight tags attached
+to hostnames for this kind of data, and it's been working really nicely.
+Hosttag is just a couple of ruby command line utilities, one (<code>hosttag</code>
+or <code>ht</code>) for doing tag or host lookups, and one (<code>htset</code>/<code>htdel</code>) for
+doing adds and deletes. Both are network based, so you can do lookups
+from wherever you are, rather than having to go to somewhere centralised.</p>
+
+<p>Hosttag uses a <a href="http://redis.io/">redis</a> server to store the hostname-tag
+and tag-hostname mappings as redis sets, which makes queries lightning
+fast, and setup straightforward.</p>
+
+<p>So let's see it in action (rpms available in
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">my yum repo</a>):</p>
+
+<pre class="sh_sh">
+# Installation - first install redis somewhere, and setup a 'hosttag'
+# dns alias to the redis host (or use the `-s &lt;server&gt;` option in
+# the examples that follow). e.g. on CentOS:
+$ yum install redis rubygem-redis
+
+# Install hosttag as an rpm package (from my yum repo).
+# Also requires/installs the redis rubygem.
+$ yum install hosttag
+# gem version coming soon (gem install hosttag)
+
+# Setup some test data (sudo is required for setting and deleting)
+# Usage: htset --tag &lt;host&gt; &lt;tag1&gt; &lt;tag2&gt; &lt;tag3&gt; ...
+$ sudo htset --tag server1 dns dell ldap server centos centos5 i386 syd
+$ sudo htset --tag server2 dns dell ldap server debian debian6 x86_64 mel
+$ sudo htset --tag server3 hp nfs server centos centos6 x86_64 syd
+$ sudo htset --tag lappy laptop ubuntu maverick i386 syd
+
+# Now run some queries
+# Query by tag
+$ ht dns
+server1 server2
+$ ht i386
+lappy server1
+
+# Query by host
+$ ht server2
+debian debian6 dell dns ldap mel server x86_64
+
+# Multiple arguments
+$ ht --or centos debian
+server1 server2 server3
+$ ht --and dns ldap
+server1 server2
+
+# All hosts
+$ ht --all
+lappy server1 server2 server3
+# All tags
+$ ht --all-tags
+centos centos5 centos6 debian debian6 dell dns hp i386 laptop ldap \
+maverick mel nfs server syd ubuntu x86_64
+</pre>
+
+<p>An obvious use case is to perform actions on multiple hosts using your
+ssh loop of choice e.g.</p>
+
+<pre class="sh_sh">
+$ sshr $(ht centos) 'yum -y update'
+</pre>
+
+<p>Finally, a warning: hosttag doesn't have any security built in yet, so it
+should only be used on trusted networks.</p>
+
+<p>Source code is on <a href="https://github.com/gavincarr/hosttag">github</a> - patches
+welcome :-).</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Rebuild Inventory]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/rebuild_inventory"/>
+    <id>tag:openfusion.net,2011:/linux/rebuild_inventory</id>
+    <published>2011-01-09T00:00:00Z</published>
+    <updated>2011-01-09T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Here's what I use to take a quick inventory of a machine before a rebuild,
+both to act as a reference during the rebuild itself, and in case something
+goes pear-shaped. The whole chunk after <code>script</code> up to <code>exit</code> is
+cut-and-pastable.</p>
+
+<pre class="sh_sh">
+# as root, where you want your inventory file
+script $(hostname).inventory
+export PS1='\h:\w\$ '               # reset prompt to avoid ctrl chars
+fdisk -l /dev/sd?                   # list partition tables
+cat /proc/mdstat                    # list raid devices
+pvs                                 # list lvm stuff
+vgs
+lvs
+df -h                               # list mounts
+ip addr                             # list network interfaces
+ip route                            # list network routes
+cat /etc/resolv.conf                # show resolv.conf
+exit
+
+# Cleanup control characters in the inventory
+perl -i -pe 's/\r//g; s/\033\]\d+;//g; s/\033\[\d+m//g; s/\007/\//g' \
+  $(hostname).inventory
+
+# And then copy it somewhere else in case of problems ;-)
+scp $(hostname).inventory somewhere:
+</pre>
+
+<p>Anything else useful I've missed?</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Cronologue]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/cronologue"/>
+    <id>tag:openfusion.net,2010:/sysadmin/cronologue</id>
+    <published>2010-12-04T00:00:00Z</published>
+    <updated>2010-12-04T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Came across <a href="https://github.com/vvuksan/cronologger">cronologger</a>
+(<a href="http://vuksan.com/blog/2010/07/06/store-your-cron-output-with-cronologger/">blog post</a>)
+recently (via <a href="http://www.unixdaemon.net/tools/adventures-in-cronologger.html">Dean Wilson</a>),
+which is a simple wrapper script you use around your <code>cron(8)</code> jobs, which
+captures any stdout and stderr output and logs it to a couchdb database,
+instead of the traditional behaviour of sending it to you as email.</p>
+
+<p>It's a nice idea, particularly for jobs with important output where it
+would be nice to able to look back in time more easily than by trawling
+through a noisy inbox, or for sites with lots of cron jobs where the sheer
+volume is difficult to handle usefully as email.</p>
+
+<p>Cronologger comes with a simple web interface for displaying your cron jobs,
+but so far it's pretty rudimentary. I quickly realised that this was another
+place (cf. <a href="/blosxom/blosxom4nagios">blosxom4nagios</a>) where
+<a href="http://blosxom.sourceforge.net/">blosxom</a> could be used to provide a pretty
+useful gui with very little work.</p>
+
+<p>Thus: <a href="https://github.com/gavincarr/cronologue">cronologue</a>.</p>
+
+<p><code>cronologue(1)</code> is the wrapper, written in perl, which logs job records and
+and stdout/stderr output via standard HTTP PUTs back to a designated apache
+server, as flat text files. Parameters can be used to control whether job
+records are always created, or only when there is output produced. There's
+also a --passthru mode in which stdout and stderr streams are still output,
+allowing both email and cronologue output to be produced.</p>
+
+<p>On the server side a custom blosxom install is used to display the job records,
+which can be filtered by hostname or by date. There's also an RSS feed available.</p>
+
+<p>Obligatory screenshot:</p>
+
+<p><img src="/images/cronologue.png" width="600" height="564" alt="Cronologue GUI"></p>
+
+<p><strong>Update:</strong> I should add that RPMs for CentOS5 (but which will probably work on
+most RPM-based distros) are available from
+<a href="/linux/openfusion_rpm_repository">my yum repository</a>.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Exploring Riak]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/exploring_riak"/>
+    <id>tag:openfusion.net,2010:/sysadmin/exploring_riak</id>
+    <published>2010-11-16T00:00:00Z</published>
+    <updated>2010-11-16T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Been playing with <a href="http://www.basho.com/Riak.html">Riak</a> recently, which is
+one of the modern dynamo-derived nosql databases (the other main ones being
+Cassandra and Voldemort). We're evaluating it for use as a really large
+<a href="http://code.google.com/p/brackup/">brackup</a> datastore, the primary attraction
+being the near linear scalability available by adding (relatively cheap) new
+nodes to the cluster, and decent availability options in the face of node
+failures.</p>
+
+<p>I've built riak packages for RHEL/CentOS 5, available at my
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">repository</a>,
+and added support for a riak 'target' to the
+<a href="http://search.cpan.org/dist/Brackup/">latest version (1.10)</a> of brackup
+(packages also available at my repo).</p>
+
+<p>The first thing to figure out is the maximum number of nodes you expect
+your riak cluster to get to. This you use to size the <code>ring_creation_size</code>
+setting, which is the number of partitions the hash space is divided into.
+It must be a power of 2 (64, 128, 256, etc.), and the reason it's important
+is that it cannot be easily changed after the cluster has been created.
+The rule of thumb is that for performance you want at least 10 partitions
+per node/machine, so the default <code>ring_creation_size</code> of 64 is really only
+useful up to about 6 nodes. 128 scales to 10-12, 256 to 20-25, etc. For more
+info see the <a href="https://wiki.basho.com/display/RIAK/Configuration+Files">Riak Wiki</a>.</p>
+
+<p>Here's the script I use for configuring a new node on CentOS. The main
+things to tweak here are the <code>ring_creation_size</code> you want (here I'm using
+512, for a biggish cluster), and the interface to use to get the default ip
+address (here <code>eth0</code>, or you could just hardcode 0.0.0.0 instead of <code>$ip</code>).</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+# Riak configuration script for CentOS/RHEL
+
+# Install riak (and IO::Interface, for next)
+yum -y install riak perl-IO-Interface
+
+# To set app.config:web_ip to use primary ip, do:
+perl -MIO::Interface::Simple -i \
+  -pe "BEGIN { \$ip = IO::Interface::Simple-&gt;new(q/eth0/)-&gt;address; }
+      s/127\.0\.0\.1/\$ip/" /etc/riak/app.config
+
+# To add a ring_creation_size clause to app.config, do:
+perl -i \
+  -pe 's/^((\s*)%% riak_web_ip)/$2%% ring_creation_size is the no. of partitions to divide the hash
+$2%% space into (default: 64).
+$2\{ring_creation_size, 512\},
+
+$1/' /etc/riak/app.config
+
+# To set riak vm_args:name to hostname do:
+perl -MSys::Hostname -i -pe 's/127\.0\.0\.1/hostname/e' /etc/riak/vm.args
+
+# display (bits of) config files for checking
+echo
+echo '********************'
+echo /etc/riak/app.config
+echo '********************'
+head -n30 /etc/riak/app.config
+echo
+echo '********************'
+echo /etc/riak/vm.args
+echo '********************'
+cat /etc/riak/vm.args
+</pre>
+
+<p>Save this to a file called e.g. <code>riak_configure</code>, and then to configure a couple
+of nodes you do the following (note that <code>NODE</code> is any old internal hostname you use
+to ssh to the host in question, but <code>FIRST_NODE</code> needs to use the actual <code>-name</code>
+parameter defined in <code>/etc/riak/vm.args</code> on your first node):</p>
+
+<pre class="sh_sh">
+# First node
+NODE=node1
+cat riak_configure | ssh $NODE sh
+ssh $NODE 'chkconfig riak on; service riak start'
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+
+# All nodes after the first
+FIRST_NODE=riak@node1.example.com
+NODE=node2
+cat riak_configure | ssh $NODE sh
+ssh $NODE "chkconfig riak on; service riak start &amp;&amp; riak-admin join $FIRST_NODE"
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+</pre>
+
+<p>That's it. You should now have a working riak cluster accessible on port 8098 on your
+cluster nodes.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Remote Rebuild, CentOS-style]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/remote_rebuild_centos_style"/>
+    <id>tag:openfusion.net,2010:/linux/remote_rebuild_centos_style</id>
+    <published>2010-10-08T00:00:00Z</published>
+    <updated>2010-10-08T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p><em>Problem:</em> you've got a remote server that's significantly hosed, either
+through a screwup somewhere or a power outage that did nasty things to
+your root filesystem or something. You have no available remote hands,
+and/or no boot media anyway.</p>
+
+<p><em>Preconditions:</em> You have another server you can access on the same
+network segment, and remote access to the broken server, either through
+a DRAC or iLO type card, or through some kind of serial console server
+(like a Cyclades/Avocent box).</p>
+
+<p><em>Solution:</em> in extremis, you can do a remote rebuild. Here's the simplest
+recipe I've come up with. I'm rebuilding using centos5-x86_64 version
+5.5; adjust as necessary.</p>
+
+<p><strong>Note:</strong> <code>dnsmasq</code>, <code>mrepo</code> and <code>syslinux</code> are not core CentOS packages,
+so you need to enable the <a href="http://rpmrepo.org/RPMforge">rpmforge</a>
+repository to follow this recipe. This just involves:</p>
+
+<pre class="sh_sh">
+wget <a href="http://packages.sw.be/rpmforge-release/rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm">http://packages.sw.be/rpmforge-release/rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm</a>
+rpm -Uvh rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm
+</pre>
+
+<p>1. On your working box (which you're now going to press into service as a
+build server), install and configure <a href="http://www.thekelleys.org.uk/dnsmasq/">dnsmasq</a>
+to provide <code>dhcp</code> and <code>tftp</code> services:</p>
+
+<pre class="sh_sh">
+# Install dnsmasq
+yum install dnsmasq
+
+# Add the following lines to the bottom of your /etc/dnsmasq.conf file
+# Note that we don't use the following ip address, but the directive
+# itself is required for dnsmasq to turn dhcp functionality on
+dhcp-range=ignore,192.168.1.99,192.168.1.99
+# Here use the broken server's mac addr, hostname, and ip address
+dhcp-host=00:d0:68:09:19:80,broken.example.com,192.168.1.5,net:centos5x
+# Point the centos5x tag at the tftpboot environment you're going to setup
+dhcp-boot=net:centos5x,/centos5x-x86_64/pxelinux.0
+# And enable tftp
+enable-tftp
+tftp-root = /tftpboot
+#log-dhcp
+
+# Then start up dnsmasq
+service dnsmasq start
+</pre>
+
+<p>2. Install and configure <a href="http://dag.wieers.com/home-made/mrepo/">mrepo</a>
+to provide your CentOS build environment:</p>
+
+<pre class="sh_sh">
+# Install mrepo and syslinux
+yum install mrepo syslinux
+
+# Setup a minimal /etc/mrepo.conf e.g.
+cat &gt; /etc/mrepo.conf
+[main]
+srcdir = /var/mrepo
+wwwdir = /var/www/mrepo
+confdir = /etc/mrepo.conf.d
+arch = x86_64
+mailto = root@example.com
+smtp-server = localhost
+pxelinux = /usr/lib/syslinux/pxelinux.0
+tftpdir = /tftpboot
+
+[centos5]
+release = 5
+arch = x86_64
+metadata = repomd repoview
+name = Centos-$release $arch
+#iso = CentOS-$release.5-$arch-bin-DVD-?of2.iso
+#iso = CentOS-$release.5-$arch-bin-?of8.iso
+^D
+# (uncomment one of the iso lines above, either the DVD or the CD one)
+
+# Download the set of DVD or CD ISOs for the CentOS version you want
+# There are fewer DVD ISOs, but you need to use bittorrent to download
+mkdir -p /var/mrepo/iso
+cd /var/mrepo/iso
+elinks <a href="http://isoredirect.centos.org/centos/5.5/isos/x86_64/">http://isoredirect.centos.org/centos/5.5/isos/x86_64/</a>
+
+# Once your ISOs are available in /var/mrepo/iso, and the 'iso' line
+# in /etc/mrepo.conf updated appropriately, run mrepo itself
+mrepo -gvv
+</pre>
+
+<p>3. Finally, finish setting up your tftp environment. mrepo should have copied
+appropriate <code>pxelinux.0</code>, <code>initrd.img</code>, and <code>vmlinuz</code> files into your
+<code>/tftpboot/centos5-x86_64</code> directory, so all you need to supply is an
+appropriate grub boot config:</p>
+
+<pre class="sh_sh">
+cd /tftpboot/centos5-x86_64
+ls
+mkdir -p pxelinux.cfg
+
+# Setup a default grub config (adjust the serial/console and repo params as needed)
+cat &gt; pxelinux.cfg/default
+default linux
+serial 0,9600n8
+label linux
+  root (nd)
+  kernel vmlinuz
+  append initrd=initrd.img console=ttyS0,9600 repo=<a href="http://192.168.1.1/mrepo/centos5-x86_64">http://192.168.1.1/mrepo/centos5-x86_64</a>
+^D
+</pre>
+
+<p>Now get your server to do a PXE boot (via a boot option or the bios or whatever),
+and hopefully your broken server will find your dhcp/tftp environment and boot up
+in install mode, and away you go.</p>
+
+<p>If you have problems with the boot, try checking your <code>/var/log/messages</code> file on the
+boot server for hints.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Dell OMSA]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dell_omsa"/>
+    <id>tag:openfusion.net,2010:/linux/dell_omsa</id>
+    <published>2010-03-22T00:00:00Z</published>
+    <updated>2010-03-22T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Following on from my <a href="/linux/ipmi_on_centos">IPMI explorations</a>, here's the next
+chapter in my getting-down-and-dirty-with-dell-hardware-on-linux adventures.
+This time I'm setting up Dell's
+<a href="http://linux.dell.com/wiki/index.php/Repository/OMSA">OpenManage Server Administrator</a>
+software, primarily in order to explore being able to configure bios settings
+from within the OS. As before, I'm running CentOS 5, but OMSA supports any of
+RHEL4, RHEL5, SLES9, and SLES10, and various versions of Fedora Core and
+OpenSUSE.</p>
+
+<p>Here's what I did to get up and running:</p>
+
+<pre class="sh_sh">
+# Configure the Dell OMSA repository
+wget -O bootstrap.sh <a href="http://linux.dell.com/repo/hardware/latest/bootstrap.cgi">http://linux.dell.com/repo/hardware/latest/bootstrap.cgi</a>
+# Review the script to make sure you trust it, and then run it
+sh bootstrap.sh
+# OR, for CentOS5/RHEL5 x86_64 you can just install the following:
+rpm -Uvh <a href="http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/">http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/</a>\
+dell-omsa-repository-2-5.noarch.rpm
+
+# Install base version of OMSA, without gui (install srvadmin-all for more)
+yum install srvadmin-base
+
+# One of daemons requires /usr/bin/lockfile, so make sure you've got procmail installed
+yum install procmail
+
+# If you're running an x86_64 OS, there are a couple of additional 32-bit
+#   libraries you need that aren't dependencies in the RPMs
+yum install compat-libstdc++-33-3.2.3-61.i386 pam.i386
+
+# Start OMSA daemons
+for i in instsvcdrv dataeng dsm_om_shrsvc; do service $i start; done
+
+# Finally, you can update your path by doing logout/login, or just run:
+. /etc/profile.d/srvadmin-path.sh
+</pre>
+
+<p>Now to check whether you're actually functional you can try a few of the
+following (as root):</p>
+
+<pre class="sh_sh">
+omconfig about
+omreport about
+omreport system -?
+omreport chassis -?
+</pre>
+
+<p><code>omreport</code> is the OMSA CLI reporting/query tool, and <code>omconfig</code> is the
+equivalent update tool. The main documentation for the current version of
+OMSA is <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/index.htm">here</a>.
+I found the <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/CLI/pdf/OMSACLIUG.zip">CLI User's Guide</a>
+the most useful.</p>
+
+<p>Here's a sampler of interesting things to try:</p>
+
+<pre class="sh_sh">
+# Report system overview
+omreport chassis
+
+# Report system summary info (OS, CPUs, memory, PCIe slots, DRAC cards, NICs)
+omreport system summary
+
+# Report bios settings
+omreport chassis biossetup
+
+# Fan info
+omreport chassis fans
+
+# Temperature info
+omreport chassis temps
+
+# CPU info
+omreport chassis processors
+
+# Memory and memory slot info
+omreport chassis memory
+
+# Power supply info
+omreport chassis pwrsupplies
+
+# Detailed PCIe slot info
+omreport chassis slots
+
+# DRAC card info
+omreport chassis remoteaccess
+</pre>
+
+<p><code>omconfig</code> allows setting object attributes using a <code>key=value</code> syntax, which
+can get reasonably complex. See the CLI User's Guide above for details, but
+here are some examples of messing with various bios settings:</p>
+
+<pre class="sh_sh">
+# See available attributes and settings
+omconfig chassis biossetup -?
+
+# Turn the AC Power Recovery setting to On
+omconfig chassis biossetup attribute=acpwrrecovery setting=on
+
+# Change the serial communications setting (on with serial redirection via)
+omconfig chassis biossetup attribute=serialcom setting=com1
+omconfig chassis biossetup attribute=serialcom setting=com2
+
+# Change the external serial connector
+omconfig chassis biossetup attribute=extserial setting=com1
+omconfig chassis biossetup attribute=extserial setting=rad
+
+# Change the Console Redirect After Boot (crab) setting
+omconfig chassis biossetup attribute=crab setting=enabled
+omconfig chassis biossetup attribute=crab setting=disabled
+
+# Change NIC settings (turn on PXE on NIC1)
+omconfig chassis biossetup attribute=nic1 setting=enabledwithpxe
+</pre>
+
+<p>Finally, there are some interesting formatting options available to both
+omreport, for use in scripting e.g.</p>
+
+<pre class="sh_sh">
+# Custom delimiter format (default semicolon)
+omreport chassis -fmt cdv
+
+# XML format
+omreport chassis -fmt xml
+
+# To change the default cdv delimiter
+omconfig preferences cdvformat -?
+omconfig preferences cdvformat delimiter=pipe
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Backup Regimes with Brackup]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/net/monthly_brackups"/>
+    <id>tag:openfusion.net,2010:/net/monthly_brackups</id>
+    <published>2010-01-20T00:00:00Z</published>
+    <updated>2010-01-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>After using <a href="http://code.google.com/p/brackup/">brackup</a> for a while you find
+you have a big list of backups sitting on your server, and start to think
+about cleaning up some of the older ones. The standard brackup tool for this
+is <code>brackup-target</code>, and the <code>prune</code> and <code>gc</code> (garbage collection)
+subcommands.</p>
+
+<p>Typical usage is something like this:</p>
+
+<pre class="sh_sh">
+# List the backups for a particular target on the server e.g.
+TARGET=myserver_images
+brackup-target $TARGET list-backups
+Backup File                      Backup Date                      Size (B)
+-----------                      -----------                      --------
+images-1262106544                Thu 31 Dec 2009 03:32:49          1263128
+images-1260632447                Sun 13 Dec 2009 08:19:13          1168281
+images-1250042378                Wed 25 Nov 2009 06:25:06           977464
+images-1239323644                Mon 09 Nov 2009 00:30:34           846523
+images-1239577352                Thu 29 Oct 2009 13:03:02           846523
+...
+
+# Decide how many backups you want to keep, and prune (delete) the rest
+brackup-target --keep-backups 15 $TARGET prune
+
+# Prune just removes the brackup files on the server, so now you need to
+# run a garbage collect to delete any 'chunks' that are now orphaned
+brackup-target --interactive $TARGET gc
+</pre>
+
+<p>This simple scheme - "keep the last N backups" - works pretty nicely for
+backups you do relatively infrequently. If you do more frequent backups,
+however, you might find yourself wanting to be able to implement more
+sophisticated retention policies. Traditional backup regimes often involve
+policies like this:</p>
+
+<ul>
+<li>keep the last 2 weeks of daily backups</li>
+<li>keep the last 8 weekly backups</li>
+<li>keep monthly backups forever</li>
+</ul>
+
+<p>It's not necessarily obvious how to do something like this with brackup, but
+it's actually pretty straightforward. The trick is to define multiple
+'sources' in your brackup.conf, one for each backup 'level' you want to use.
+For instance, to implement the regime above, you might define the following:</p>
+
+<pre class="sh_sh">
+# Daily backups
+[SOURCE:images]
+path = /data/images
+...
+
+# Weekly backups
+[SOURCE:images-weekly]
+path = /data/images
+...
+
+# Monthly backups
+[SOURCE:images-monthly]
+path = /data/images
+...
+</pre>
+
+<p>You'd then use the <code>images-monthly</code> source once a month, the <code>images-weekly</code>
+source once a week, and the <code>images</code> source the rest of the time. Your list
+of backups would then look something like this:</p>
+
+<pre class="sh_sh">
+Backup File                      Backup Date                      Size (B)
+-----------                      -----------                      --------
+images-1234567899                Sat 05 Dec 2009 03:32:49          1263128
+images-1234567898                Fri 04 Dec 2009 03:19:13          1168281
+images-1234567897                Thu 03 Dec 2009 03:19:13          1168281
+images-1234567896                Wed 02 Dec 2009 03:19:13          1168281
+images-monthly-1234567895        Tue 01 Dec 2009 03:19:13          1168281
+images-1234567894                Mon 30 Nov 2009 03:19:13          1168281
+images-weekly-1234567893         Sun 29 Nov 2009 03:19:13          1168281
+images-1234567892                Sat 28 Nov 2009 03:25:06           977464
+...
+</pre>
+
+<p>And when you <code>prune</code>, you want to specify a --source argument, and specify
+separate --keep-backups settings for each level e.g. for the above:</p>
+
+<pre class="sh_sh">
+# Keep 2 weeks worth of daily backups
+brackup-target --source images --keep-backups 12 $TARGET prune
+
+# Keep 8 weeks worth of weekly backups
+brackup-target --source images-weekly --keep-backups 8 $TARGET prune
+
+# Keep all monthly backups, so we don't prune them at all
+
+# And then garbage collect as normal
+brackup-target --interactive $TARGET gc
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Anycast DNS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/anycast_dns"/>
+    <id>tag:openfusion.net,2010:/linux/anycast_dns</id>
+    <published>2010-01-01T00:00:00Z</published>
+    <updated>2010-01-01T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>(Okay, brand new year - must be time to get back on the blogging wagon ...)</p>
+
+<p><a href="http://www.linuxjournal.com/">Linux Journal</a> recently had a really good article
+by Philip Martin on <a href="http://m.linuxjournal.com/article/10376">Anycast DNS</a>. It's
+well worth a read - I just want to point it out and record a cutdown version of
+how I've been setting it up recently.</p>
+
+<p>As the super-quick intro, anycast is the idea of providing a network service
+at multiple points in a network, and then routing requests to the 'nearest'
+service provider for any particular client. There's a one-to-many relationship
+between an ip address and the hosts that are providing services on that address.</p>
+
+<p>In the LJ article above, this means you provide a service on a /32 host address,
+and then use a(n) (interior) dynamic routing protocol to advertise that address
+to your internal routers. If you're a non-cisco linux shop, that means using
+quagga/ospf.</p>
+
+<p>The classic anycast service is dns, since it's stateless and benefits from the
+high availability and low latency benefits of a distributed anycast service.</p>
+
+<p>So here's my quick-and-dirty notes on setting up an anycast dns server on
+CentOS/RHEL using <code>dnsmasq</code> for dns, and quagga <code>zebra/ospfd</code> for the routing.</p>
+
+<ol>
+<li><p>First, setup your anycast ip address (e.g. 192.168.255.1/32) on a random
+virtual loopback interface e.g. lo:0. On CentOS/RHEL, this means you want
+to setup a <code>/etc/sysconfig/network-scripts/ifcfg-lo:0</code> file containing:</p>
+
+<pre class="sh_sh">
+DEVICE=lo:0
+IPADDR=192.168.255.1
+NETMASK=255.255.255.255
+ONBOOT=yes
+</pre></li>
+<li><p>Setup your dns server to listen to (at least) your anycast dns interface.
+With dnsmasq, I use an <code>/etc/dnsmasq.conf</code> config like:</p>
+
+<pre class="sh_sh">
+interface=lo:0
+domain=example.com
+local=/example.com/
+resolv.conf=/etc/resolv.conf.upstream
+expand-hosts
+domain-needed
+bogus-priv
+</pre></li>
+<li><p>Use quagga's <code>zebra/ospfd</code> to advertise this host address to your internal
+routers. I use a completely vanilla <code>zebra.conf</code>, and an <code>/etc/quagga/ospfd.conf</code>
+config like:</p>
+
+<pre class="sh_sh">
+hostname myhost
+password mypassword
+log syslog
+!
+router ospf
+  ! Local segments (adjust for your network config and ospf areas)
+  network 192.168.1.0/24 area 0
+  ! Anycast address redistribution
+  redistribute connected metric-type 1
+  distribute-list ANYCAST out connected
+!
+access-list ANYCAST permit 192.168.255.1/32
+</pre></li>
+</ol>
+
+<p>That's it. Now (as root) start everything up:</p>
+
+<pre class="sh_sh">
+ifup lo:0
+for s in dnsmasq zebra ospfd; do
+  service $s start
+  chkconfig $s on
+done
+tail -50f /var/log/messages
+</pre>
+
+<p>And then check on your router that the anycast dns address is getting advertised
+and picked up by your router. If you're using cisco, you're probably know how to
+do that; if you're using linux and quagga, the useful <code>vtysh</code> commands are:</p>
+
+<pre class="sh_sh">
+show ip ospf interface &lt;interface&gt;
+show ip ospf neighbor
+show ip ospf database
+show ip ospf route
+show ip route
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Brackup Tips and Tricks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/net/brackup_tips_and_tricks"/>
+    <id>tag:openfusion.net,2008:/net/brackup_tips_and_tricks</id>
+    <published>2008-08-20T00:00:00Z</published>
+    <updated>2008-08-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Further to my <a href="/net/fun_with_brackup">earlier post</a>, I've spent a good chunk
+of time implementing <code>brackup</code> over the last few weeks, both at home for my
+personal backups, and at $work on some really large trees. There are a few
+gotchas along the way, so thought I'd document some of them here.</p>
+
+<h3 id="activefilesystems">Active Filesystems</h3>
+
+<p>First, as soon as you start trying to brackup trees on any size you find
+that brackup aborts if it finds a file has changed between the time it
+initially walks the tree and when it comes to back it up. On an active
+filesystem this can happen pretty quickly.</p>
+
+<p>This is arguably reasonable behaviour on brackup's part, but it gets
+annoying pretty fast. The cleanest solution is to use some kind of
+filesystem snapshot to ensure you're backing up a consistent view of your
+data and a quiescent filesystem.</p>
+
+<p>I'm using linux and LVM, so I'm using LVM snapshots for this, using
+something like:</p>
+
+<pre><code>SIZE=250G
+VG=VolGroup00
+PART=${1:-export}
+
+mkdir -p /${PART}_snap
+lvcreate -L$SIZE --snapshot --permission r -n ${PART}_snap /dev/$VG/$PART &amp;&amp; \
+  mount -o ro /dev/$VG/${PART}_snap /${PART}_snap
+</code></pre>
+
+<p>which snapshots /dev/VolGroup00/export to /dev/VolGroup00/export_snap, and
+mounts the snapshot read-only on /export_snap.</p>
+
+<p>The reverse, post-backup, is similar:</p>
+
+<pre><code>VG=VolGroup00
+PART=${1:-export}
+
+umount /${PART}_snap &amp;&amp; \
+  lvremove -f /dev/$VG/${PART}_snap
+</code></pre>
+
+<p>which unmounts the snapshot and then deletes it.</p>
+
+<p>You can then do your backup using the <code>/${PART}_snap</code> tree instead of your
+original <code>${PART}</code> one.</p>
+
+<h3 id="brackupdigests">Brackup Digests</h3>
+
+<p>So snapshots works nicely. Next wrinkle is that by default brackup writes its
+digest cache file to the root of your source tree, which in this case is
+readonly. So you want to tell brackup to put that in the original tree, not
+the snapshot, which you do in the your <code>~/.brackup.conf</code> file e.g.</p>
+
+<pre><code>[SOURCE:home]
+path = /export_snap/home
+digestdb_file = /exportb/home/.brackup-digest.db
+ignore = \.brackup-digest.db$
+</code></pre>
+
+<p>I've also added an explicit ignore rule for these digest files here. You
+don't really need to back these up as they're just caches, and they can get
+pretty large. Brackup automatically skips the digestdb_file for you, but it
+doesn't skip any others you might have, if for instance you're backing up
+the same tree to multiple targets.</p>
+
+<h3 id="synchingbackupsbetweentargets">Synching Backups Between Targets</h3>
+
+<p>Another nice hack you can do with brackup is sync backups on
+filesystem-based targets (that is, Target::Filesystem, Target::Ftp, and
+Target::Sftp) between systems. For instance, I did my initial home directory
+backup of about 10GB onto my laptop, and then carried my laptop into where
+my server is located, and then rsync-ed the backup from my laptop to the
+server. <strong>Much</strong> faster than copying 10GB of data over an ADSL line!</p>
+
+<p>Similarly, at $work I'm doing brackups onto a local backup server on the
+LAN, and then rsyncing the brackup tree to an offsite server for disaster
+recovery purposes.</p>
+
+<p>There are a few gotchas when doing this, though. One is that
+Target::Filesystem backups default to using colons in their chunk file names
+on Unix-like filesystems (for backwards-compatibility reasons), while
+Target::Ftp and Target::Sftp ones don't. The safest thing to do is just to
+turn off colons altogether on Filesystem targets:</p>
+
+<pre><code>[TARGET:server_fs_home]
+type = Filesystem
+path = /export/brackup/nox/home
+no_filename_colons = 1
+</code></pre>
+
+<p>Second, brackup uses a local inventory database to avoid some remote
+filesystem checks to improve performance, so that if you replicate a backup
+onto another target you also need to make a copy of the inventory database
+so that brackup knows which chunks are already on your new target.</p>
+
+<p>The inventory database defaults to $HOME/.brackup-target-TARGETNAME.invdb
+(see <code>perldoc Brackup::InventoryDatabase</code>), so something like the following
+is usually sufficient:</p>
+
+<pre><code>cp $HOME/.brackup-target-OLDTARGET.invdb $HOME/.brackup-target-NEWTARGET.invdb
+</code></pre>
+
+<p>Third, if you want to do a restore using a brackup file (the
+SOURCE-DATE.brackup output file brackup produces) from a different
+target, you typically need to make a copy and then update the header
+portion for the target type and host/path details of your new target.
+Assuming you do that and your new target has all the same chunks, though,
+restores work just fine.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Fun with brackup]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/net/fun_with_brackup"/>
+    <id>tag:openfusion.net,2008:/net/fun_with_brackup</id>
+    <published>2008-07-07T00:00:00Z</published>
+    <updated>2008-07-07T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been playing around with <a href="http://bradfitz.com/">Brad Fitzpatrick's</a>
+<a href="http://code.google.com/p/brackup/">brackup</a> for the last couple of weeks.
+It's a backup tool that "slices, dices, encrypts, and sprays across the
+net" - notably to <a href="http://en.wikipedia.org/wiki/Amazon_S3">Amazon S3</a>,
+but also to filesystems (local or networked), FTP servers, or SSH/SFTP
+servers.</p>
+
+<p>I'm using it to backup my home directories and all my image and music
+files both to a linux server I have available in a data centre (via
+SFTP) and to Amazon S3.</p>
+
+<p>brackup's a bit rough around the edges and could do with some better
+documentation and some optimisation, but it's pretty useful as it stands.
+Here are a few notes and tips from my playing so far, to save others a
+bit of time.</p>
+
+<p>Version: as I write the latest version on CPAN is 1.06, but that's
+pretty old - you really want to use the
+<a href="http://brackup.googlecode.com/svn/trunk">current subversion trunk</a>
+instead. Installation is the standard perl module incantation e.g.</p>
+
+<pre><code># Checkout from svn or whatever
+cd brackup
+perl Makefile.PL
+make
+make test
+sudo make install
+</code></pre>
+
+<p>Basic usage is as follows:</p>
+
+<pre><code># First-time through (on linux, in my case):
+cd
+mkdir brackup
+cd brackup
+brackup
+Error: Your config file needs tweaking. I put a commented-out template at:
+  /home/gavin/.brackup.conf
+
+# Edit the vanilla .brackup.conf that was created for you.
+# You want to setup at least one SOURCE and one TARGET section initially,
+# and probably try something smallish i.e. not your 50GB music collection!
+# The Filesystem target is probably the best one to try out first.
+# See '`perldoc Brackup::Root`' and '`perldoc Brackup::Target`' for examples
+$EDITOR ~/.brackup.conf
+
+# Now run your first backup changing SOURCE and TARGET below to the names
+# you used in your .brackup.conf file
+brackup -v --from=SOURCE --to=TARGET
+
+# You can also do a dry run to see what brackup's going to do (undocumented)
+brackup -v --from=SOURCE --to=TARGET --dry-run
+</code></pre>
+
+<p>If all goes well you should get some fairly verbose output about all the files
+in your SOURCE tree that are being backed up for you, and finally a brackup
+output file (typically named <code>SOURCE-DATE.brackup</code>) should be written to your
+current directory. You'll need this brackup file to do your restores, but it's
+also stored on the target along with your backup, so you can also retrieve it
+from there (using <code>brackup-target</code>, below) if your local copy gets lost, or if
+you need to restore to somewhere else.</p>
+
+<p>Restores reference that <code>SOURCE-DATE.brackup</code> file you just created:</p>
+
+<pre><code># Create somewhere to restore to
+mkdir -p /tmp/brackup-restore/full
+
+# Restore the full tree you just backed up
+brackup-restore -v --from=SOURCE-DATE.brackup --to=/tmp/brackup-restore/full --full
+
+# Or restore just a subset of the tree
+brackup-restore -v --from=SOURCE-DATE.brackup --to=/tmp/brackup-restore --just=DIR
+brackup-restore -v --from=SOURCE-DATE.brackup --to=/tmp/brackup-restore --just=FILE
+</code></pre>
+
+<p>You can also use the <code>brackup-target</code> utility to query a target for the
+backups it has available, and do various kinds of cleanup:</p>
+
+<pre><code># List the backups available on the given target
+brackup-target TARGET list_backups
+
+# Get the brackup output file for a specific backup (to restore)
+brackup-target TARGET get_backup BACKUPFILE
+
+# Delete a brackup file on the target
+brackup-target TARGET delete_backup BACKUPFILE
+
+# Prune the target to the most recent N backup files
+brackup-target --keep-backups 15 TARGET prune
+
+# Remove backup chunks no longer referenced by any backup file
+brackup-target TARGET gc
+</code></pre>
+
+<p>That should be enough to get you up and running with <code>brackup</code> - I'll
+cover some additional tips and tricks in a subsequent post.</p>
+]]></content>
+  </entry>
+</feed>

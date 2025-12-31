@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="skype_2.1_on_centos5" href="/linux/skype_2.1_on_centos5" title="Permalink: Skype 2.1 on CentOS 5">Skype 2.1 on CentOS 5</a></h2>
+<p class="story_meta"><span class="story_date">Sat 19 Sep 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/skype" title="Posts tagged 'skype'">skype</a>, <a rel="tag" href="/tags/voip" title="Posts tagged 'voip'">voip</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p>The new <a href="http://www.skype.com/go/getskype-linux-beta-static">skype 2.1 beta</a>
+(woohoo - Linux users are now only 2.0 versions behind Windows, way to go Skype!)
+doesn't come with a CentOS rpm, unlike earlier versions. And the Fedora packages
+that are available are for FC9 and FC10, which are too recent to work on a stock
+RHEL/CentOS 5 system.</p>
+
+<p>So here's how I got skype working nicely on CentOS 5.3, using the static binary
+tarball.</p>
+
+<p>Note that while it appears skype has finally been ported to 64-bit architectures, the
+only current 64-bit builds are for Ubuntu 8.10+, so installing on a 64-bit CentOS
+box requires 32-bit libraries to be installed (sigh). Otherwise you get the error:
+<code>skype: /lib/ld-linux.so.2: bad ELF interpreter: No such file or directory</code>.</p>
+
+<pre class="sh_sh">
+# the available generic skype binaries are 32-bit, so if you're running a 64-bit
+# system you need to make sure you have various 32-bit libraries installed
+yum install glib2.i386 qt4.i386 zlib.i386 alsa-lib.i386 libX11.i386 \
+  libXv.i386 libXScrnSaver.i386
+
+# installing to /opt (tweak to taste)
+cd /tmp
+wget <a href="http://www.skype.com/go/getskype-linux-beta-static">http://www.skype.com/go/getskype-linux-beta-static</a>
+cd /opt
+tar jxvf /tmp/skype_static-2.1.0.47.tar.bz2
+ln -s skype_static-2.1.0.47 skype
+
+# Setup some symlinks (the first is required for sounds to work, the second is optional)
+ln -s /opt/skype /usr/share/skype
+ln -s /opt/skype/skype /usr/bin/skype
+</pre>
+
+<p>You don't seem to need <code>pulseaudio</code> installed (at least with the static binary - I assume it's
+linked in statically already).</p>
+
+<p>Tangentially, if you have any video problems with your webcam, you might want to check out
+the updated video drivers available in the
+<a href="http://elrepo.org/tiki/kmod-video4linux">kmod-video4linux package</a> from the shiny new
+<a href="http://elrepo.org/">ELRepo.org</a>. I'm using their updated <code>uvcvideo</code> module with a Logitech
+QuickCam Pro 9000 and Genius Slim 1322AF, and both are working well.</p>
+<div class="comments"><a href="/linux/skype_2.1_on_centos5#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

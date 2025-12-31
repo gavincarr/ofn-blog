@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="theschwartz" href="/web/theschwartz" title="Permalink: Notes on TheSchwartz">Notes on TheSchwartz</a></h2>
+<p class="story_meta"><span class="story_date">Wed 09 Apr 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a></p>
+<p>I've been playing around with <a href="http://www.sixapart.com/">SixApart's</a>
+<a href="http://code.sixapart.com/">TheSchwartz</a> for the last few days.
+TheSchwartz is a lightweight reliable job queue, typically used for
+handling relatively high latency jobs that you don't want to try and
+handle from a web process e.g. for sending out emails, placing orders
+into some external system, etc. Basically interacting with anything
+which might be down or slow or which you don't really need right away.</p>
+
+<p>Actually, TheSchwartz is a job queue <em>library</em> rather than a job queue
+system, so some assembly is required. Like most Danga/SixApart
+software, it's lightweight, performant, and well-designed, but also
+pretty light on documentation. If you're not comfortable reading the
+(perl) source, it might be a challenging environment to setup.</p>
+
+<p>Notes from the last few days:</p>
+
+<ul>
+<li><p>Don't use the version on CPAN, get the latest code from
+<a href="http://code.sixapart.com/svn/TheSchwartz/trunk">subversion</a>
+instead. At the moment the CPAN version is 1.04, but current
+svn is at 1.07, and has some significant additional
+functionality.</p></li>
+<li><p>Conceptually TheSchwartz is very simple - jobs with opaque
+function names and arguments are inserted into a database
+for workers with a particular 'ability'; workers periodically
+check the database for jobs matching the abilities they have,
+and grab and execute them. Jobs that succeed are marked
+completed and removed from the queue; jobs that fail are
+logged and left on the queue to be retried after some time
+period up to a configurable number of retries.</p></li>
+<li><p>TheSchwartz has two kinds of clients - those that submit
+jobs, and workers that perform jobs. Both are considered
+clients, which is confusing if you're thinking in terms of
+client-server interaction. TheSchwartz considers both
+sides to be clients.</p></li>
+<li><p>There are three main classes to deal with: <code>TheSchwartz</code>,
+which is the main client functionality class;
+<code>TheSchwartz::Job</code>, which models the jobs that are submitted
+to the job queue; and <code>TheSchwartz::Worker</code>, which is a
+role-type class modelling a particular ability that a worker
+is able to perform.</p></li>
+<li><p>New worker abilities are defined by subclassing
+<code>TheSchwartz::Worker</code> and defining your new functionality in
+a <code>work()</code> method. <code>work()</code> receives the job object from the
+queue as its only argument and does its stuff, marking the
+job as completed or failed after processing. A useful real
+example worker is <code>TheSchwartz::Worker::SendEmail</code> (also by
+Brad Fitzpatrick, and available on CPAN) for sending emails from
+TheSchwartz.</p></li>
+<li><p>Depending on your application, it may make sense for workers
+to just have a single ability, or for them to have multiple
+abilities and service more than one type of job. In the latter
+case, TheSchwartz tries to use unused abilities whenever it
+can to avoid certain kinds of jobs getting starved.</p></li>
+<li><p>You can also subclass <code>TheSchwartz</code> itself to modify the standard
+functionality, and I've found that useful where I've wanted more
+visibility of what workers are doing that you get out of the box.
+You don't appear at this point to be able to subclass
+<code>TheSchwartz::Job</code> however - TheSchwartz always uses this as the
+class when autovivifying jobs for workers.</p></li>
+<li><p>There are a bunch of other features I haven't played with yet,
+including job priorities, the ability to <em>coalesce</em> jobs into
+groups to be processed together, and the ability to delay jobs
+until a certain time.</p></li>
+</ul>
+
+<p>I've actually been using it to setup a job queue system for a cluster,
+which is a slightly different application that it was intended for,
+but so far it's been working really well.</p>
+
+<p>I'm still feeling like I'm still getting to grips with the breadth
+of things it could be used for though - more experimentation required.
+I'd be interested in hearing of examples of what people are using it
+for as well.</p>
+
+<p>Recommended.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

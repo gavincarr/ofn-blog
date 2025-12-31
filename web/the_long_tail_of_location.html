@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="the_long_tail_of_location" href="/web/the_long_tail_of_location" title="Permalink: The Long Tail of Location">The Long Tail of Location</a></h2>
+<p class="story_meta"><span class="story_date">Tue 15 Apr 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/location" title="Posts tagged 'location'">location</a>, <a rel="tag" href="/tags/fire eagle" title="Posts tagged 'fire eagle'">fire eagle</a>, <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/web2.0" title="Posts tagged 'web2.0'">web2.0</a></p>
+<p>Brady Forrest asked in a recent
+<a href="http://radar.oreilly.com/archives/2008/04/get-early-access-to-fire-eagle.html">post</a>
+what kinds of applications people would most like to see working with Yahoo's
+new location-broking service <a href="http://www.fireeagle.com/">Fire Eagle</a> (currently
+in private beta).</p>
+
+<p>It's clear that most of the shiny new web 2.0 sites and apps might be able to
+benefit from such personal location info:</p>
+
+<ul>
+<li><p>photo sites that can do automagic geotagging</p></li>
+<li><p>calendar apps that adapt to our current timezone</p></li>
+<li><p>search engines that can take proximity into account when weighting results</p></li>
+<li><p>social networks that can show us people in town when we're somewhere new</p></li>
+<li><p>maps and mashups that start where you are, rather than with some static default</p></li>
+</ul>
+
+<p>etc.</p>
+
+<p>And such sites and apps will no doubt be early adopters of fire eagle and
+whatever other location brokers might bubble up in the next little while.</p>
+
+<p>Two things struck me with this list though. First, that's a lot of sites and
+apps right there, and unless the friction of authorising new apps to have
+access to my location data is very low, the pain of micromanaging access is
+going to get old fast. Is there some kind of 'public' client level access in
+fire eagle that isn't going to require individual app approval?</p>
+
+<p>Second, I can't help thinking that this still leaves most of the web out in
+the cold. Think about all the non-ajax sites that you interact with doing
+relatively simple stuff that could still benefit from access to your public
+location data:</p>
+
+<ul>
+<li><p>the shipping address forms you fill out at every e-commerce site you buy from</p></li>
+<li><p>store locators and hours pages that ask for a postcode to help you (every time!)</p></li>
+<li><p>timetables that could start with nearby stations or routes or lines if they
+knew where you were</p></li>
+<li><p>intelligent defaults or entry points for sites doing everything from movie
+listings to real estate to classifieds</p></li>
+</ul>
+
+<p>This is the long tail of location: the 80% of the web that won't be using ajax
+or comet or OAuth or web service APIs anytime soon. I'd really like my location
+data to be useful on this end of the web as well, and it's just not going to
+happen if it requires sites to register api keys and use OAuth and make web
+service api calls. The bar is just too high for lots of casual web developers,
+and an awful lot of the web is still custom php or asp scripts written by
+relative newbies (or maybe that's just here in Australia!). If it's not almost
+trivially easy, it won't be used.</p>
+
+<p>So I'm interested in how we do location at this end of the web. What do we
+need on top of fire eagle or similar services to make our location data
+ubiquitous and immediately useful to relatively non-sophisticated websites?
+How do we deal with the long tail?</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

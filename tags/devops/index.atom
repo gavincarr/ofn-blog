@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/devops/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/devops/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Extract - some devops yang]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/extract"/>
+    <id>tag:openfusion.net,2012:/sysadmin/extract</id>
+    <published>2012-09-26T00:00:00Z</published>
+    <updated>2012-09-26T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>If you're a modern sysadmin you've probably been sipping at the devops
+koolaid and trying out one or more of the current system configuration
+management tools like puppet or chef.</p>
+
+<p>These tools are awesome - particularly for homogenous large-scale
+deployments of identical nodes.</p>
+
+<p>In practice in the enterprise, though, things get more messy. You can
+have legacy nodes that can't be puppetised due to their sensitivity and
+importance; or nodes that are sufficiently unusual that the payoff of
+putting them under configuration management doesn't justify the work;
+or just systems which you don't have full control over.</p>
+
+<p>We've been using a simple tool called extract in these kinds of
+environments, which pulls a given set of files from remote hosts and
+stores them under version control in a set of local per-host trees.</p>
+
+<p>You can think of it as the yang to puppet or chef's yin - instead of
+pushing configs onto remote nodes, it's about pulling configs <em>off</em>
+nodes, and storing them for tracking and change control.</p>
+
+<p>We've been primarily using it in a RedHat/CentOS environment, so we
+use it in conjunction with
+<a href="http://www.openfusion.net/linux/rpm_find_changes">rpm-find-changes</a>,
+which identifies all the config files under /etc that have been
+changed from their deployment versions, or are custom files not
+belonging to a package.</p>
+
+<p>Extract doesn't care where its list of files to extract comes from, so
+it should be easily customised for other environments.</p>
+
+<p>It uses a simple <code>extract.conf</code> shell-variable-style config file,
+like this:</p>
+
+<pre class="sh_sh">
+# Where extracted files are to be stored (in per-host trees)
+EXTRACT_ROOT=/data/extract
+
+# Hosts from which to extract (space separated)
+EXTRACT_HOSTS=host1 host2 host3
+
+# File containing list of files to extract (on the remote host, not locally)
+EXTRACT_FILES_REMOTE=/var/cache/rpm-find-changes/etc.txt
+</pre>
+
+<p>Extract also allows arbitrary scripts to be called at the beginning
+(setup) and end (teardown) of a run, and before and/or after each host.
+Extract ships with some example shell scripts for loading ssh keys, and
+checking extracted changes into git or bzr. These hooks are also
+configured in the <code>extract.conf</code> config e.g.:</p>
+
+<pre class="sh_sh">
+# Pre-process scripts
+# PRE_EXTRACT_SETUP - run once only, before any extracts are done
+PRE_EXTRACT_SETUP=pre_extract_load_ssh_keys
+# PRE_EXTRACT_HOST - run before each host extraction
+#PRE_EXTRACT_HOST=pre_extract_noop
+
+# Post process scripts
+# POST_EXTRACT_HOST - run after each host extraction
+POST_EXTRACT_HOST=post_extract_git
+# POST_EXTRACT_TEARDOWN - run once only, after all extracts are completed
+#POST_EXTRACT_TEARDOWN=post_extract_touch
+</pre>
+
+<p>Extract is available on <a href="https://github.com/gavincarr/extract">github</a>, and
+packages for RHEL/CentOS 5 and 6 are available from
+<a href="http://ofn.me/ofrepo">my repository</a>.</p>
+
+<p>Feedback/pull requests always welcome.</p>
+]]></content>
+  </entry>
+</feed>

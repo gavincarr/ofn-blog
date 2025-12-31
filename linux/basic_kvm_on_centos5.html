@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="basic_kvm_on_centos5" href="/linux/basic_kvm_on_centos5" title="Permalink: Basic KVM on CentOS 5">Basic KVM on CentOS 5</a></h2>
+<p class="story_meta"><span class="story_date">Fri 24 Oct 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/kvm" title="Posts tagged 'kvm'">kvm</a>, <a rel="tag" href="/tags/virtualisation" title="Posts tagged 'virtualisation'">virtualisation</a></p>
+<p>I've been using kvm for my virtualisation needs lately, instead of
+xen, and finding it great. Disadvantages are that it requires hardware
+virtualisation support, and so only works on newer Intel/AMD CPUs.
+Advantages are that it's baked into recent linux kernels, and so more
+or less Just Works out of the box, no magic kernels required.</p>
+
+<p>There are some pretty useful resources covering this stuff out on the
+web - the following sites are particularly useful:</p>
+
+<ul>
+<li><a href="http://kvm.qumranet.com/kvmwiki/">The official KVM wiki</a></li>
+<li><a href="http://www.linux-kvm.com/">Hadyn Solomon's blog</a></li>
+</ul>
+
+<p>There's not too much specific to CentOS though, so here's the recipe
+I've been using for CentOS 5:</p>
+
+<pre class="sh_sh">
+# Confirm your CPU has virtualisation support
+egrep 'vmx|svm' /proc/cpuinfo
+
+# Install the kvm and qemu packages you need
+# From the CentOS Extras repository (older):
+yum install --enablerepo=extras kvm kmod-kvm qemu
+# OR from my repository (for most recent kernels only):
+ARCH=$(uname -i)
+OF_MREPO=<a href="http://www.openfusion.com.au/mrepo/centos5-">http://www.openfusion.com.au/mrepo/centos5-</a>$ARCH/RPMS.of/
+rpm -Uvh $OF_MREPO/openfusion-release-0.3-1.of.noarch.rpm
+yum install kvm kmod-kvm qemu
+
+# Install the appropriate kernel module - either:
+modprobe kvm-intel
+# OR:
+modprobe kvm-amd
+lsmod | grep kvm
+
+# Check the kvm device exists
+ls -l /dev/kvm
+
+# I like to run my virtual machines as a 'kvm' user, not as root
+chgrp kvm /dev/kvm
+chmod 660 /dev/kvm
+ls -l /dev/kvm
+useradd -r -g kvm kvm
+
+# Create a disk image to use
+cd /data/images
+IMAGE=centos5x.img
+# Note that the specified size is a maximum - the image only uses what it needs
+qemu-img create -f qcow2 $IMAGE 10G
+chown kvm $IMAGE
+
+# Boot an install ISO on your image and do the install
+MEM=1024
+ISO=/path/to/CentOS-5.2-x86_64-bin-DVD.iso
+# ISO=/path/to/WinXP.iso
+qemu-kvm -hda $IMAGE -m ${MEM:-512} -cdrom $ISO -boot d
+# I usually just do a minimal install with std defaults and dhcp, and configure later
+
+# After your install has completed restart without the -boot parameter
+# This should have outgoing networking working, but pings don't work (!)
+qemu-kvm -hda $IMAGE -m ${MEM:-512} &amp;
+</pre>
+
+<p>That should be sufficient to get you up and running with basic outgoing
+networking (for instance as a test desktop instance). In qemu terms this
+is using 'user mode' networking which is easy but slow, so if you want
+better performance, or if you want to allow incoming connections (e.g. as
+a server) you need some extra magic, which I'll cover in a
+"subsequent post":kvm_bridging.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

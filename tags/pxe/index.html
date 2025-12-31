@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="remote_rebuild_centos_style" href="/linux/remote_rebuild_centos_style" title="Permalink: Remote Rebuild, CentOS-style">Remote Rebuild, CentOS-style</a></h2>
+<p class="story_meta"><span class="story_date">Fri 08 Oct 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/pxe" title="Posts tagged 'pxe'">pxe</a></p>
+<p><em>Problem:</em> you've got a remote server that's significantly hosed, either
+through a screwup somewhere or a power outage that did nasty things to
+your root filesystem or something. You have no available remote hands,
+and/or no boot media anyway.</p>
+
+<p><em>Preconditions:</em> You have another server you can access on the same
+network segment, and remote access to the broken server, either through
+a DRAC or iLO type card, or through some kind of serial console server
+(like a Cyclades/Avocent box).</p>
+
+<p><em>Solution:</em> in extremis, you can do a remote rebuild. Here's the simplest
+recipe I've come up with. I'm rebuilding using centos5-x86_64 version
+5.5; adjust as necessary.</p>
+
+<p><strong>Note:</strong> <code>dnsmasq</code>, <code>mrepo</code> and <code>syslinux</code> are not core CentOS packages,
+so you need to enable the <a href="http://rpmrepo.org/RPMforge">rpmforge</a>
+repository to follow this recipe. This just involves:</p>
+
+<pre class="sh_sh">
+wget <a href="http://packages.sw.be/rpmforge-release/rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm">http://packages.sw.be/rpmforge-release/rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm</a>
+rpm -Uvh rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm
+</pre>
+
+<p>1. On your working box (which you're now going to press into service as a
+build server), install and configure <a href="http://www.thekelleys.org.uk/dnsmasq/">dnsmasq</a>
+to provide <code>dhcp</code> and <code>tftp</code> services:</p>
+
+<pre class="sh_sh">
+# Install dnsmasq
+yum install dnsmasq
+
+# Add the following lines to the bottom of your /etc/dnsmasq.conf file
+# Note that we don't use the following ip address, but the directive
+# itself is required for dnsmasq to turn dhcp functionality on
+dhcp-range=ignore,192.168.1.99,192.168.1.99
+# Here use the broken server's mac addr, hostname, and ip address
+dhcp-host=00:d0:68:09:19:80,broken.example.com,192.168.1.5,net:centos5x
+# Point the centos5x tag at the tftpboot environment you're going to setup
+dhcp-boot=net:centos5x,/centos5x-x86_64/pxelinux.0
+# And enable tftp
+enable-tftp
+tftp-root = /tftpboot
+#log-dhcp
+
+# Then start up dnsmasq
+service dnsmasq start
+</pre>
+
+<p>2. Install and configure <a href="http://dag.wieers.com/home-made/mrepo/">mrepo</a>
+to provide your CentOS build environment:</p>
+
+<pre class="sh_sh">
+# Install mrepo and syslinux
+yum install mrepo syslinux
+
+# Setup a minimal /etc/mrepo.conf e.g.
+cat &gt; /etc/mrepo.conf
+[main]
+srcdir = /var/mrepo
+wwwdir = /var/www/mrepo
+confdir = /etc/mrepo.conf.d
+arch = x86_64
+mailto = root@example.com
+smtp-server = localhost
+pxelinux = /usr/lib/syslinux/pxelinux.0
+tftpdir = /tftpboot
+
+[centos5]
+release = 5
+arch = x86_64
+metadata = repomd repoview
+name = Centos-$release $arch
+#iso = CentOS-$release.5-$arch-bin-DVD-?of2.iso
+#iso = CentOS-$release.5-$arch-bin-?of8.iso
+^D
+# (uncomment one of the iso lines above, either the DVD or the CD one)
+
+# Download the set of DVD or CD ISOs for the CentOS version you want
+# There are fewer DVD ISOs, but you need to use bittorrent to download
+mkdir -p /var/mrepo/iso
+cd /var/mrepo/iso
+elinks <a href="http://isoredirect.centos.org/centos/5.5/isos/x86_64/">http://isoredirect.centos.org/centos/5.5/isos/x86_64/</a>
+
+# Once your ISOs are available in /var/mrepo/iso, and the 'iso' line
+# in /etc/mrepo.conf updated appropriately, run mrepo itself
+mrepo -gvv
+</pre>
+
+<p>3. Finally, finish setting up your tftp environment. mrepo should have copied
+appropriate <code>pxelinux.0</code>, <code>initrd.img</code>, and <code>vmlinuz</code> files into your
+<code>/tftpboot/centos5-x86_64</code> directory, so all you need to supply is an
+appropriate grub boot config:</p>
+
+<pre class="sh_sh">
+cd /tftpboot/centos5-x86_64
+ls
+mkdir -p pxelinux.cfg
+
+# Setup a default grub config (adjust the serial/console and repo params as needed)
+cat &gt; pxelinux.cfg/default
+default linux
+serial 0,9600n8
+label linux
+  root (nd)
+  kernel vmlinuz
+  append initrd=initrd.img console=ttyS0,9600 repo=<a href="http://192.168.1.1/mrepo/centos5-x86_64">http://192.168.1.1/mrepo/centos5-x86_64</a>
+^D
+</pre>
+
+<p>Now get your server to do a PXE boot (via a boot option or the bios or whatever),
+and hopefully your broken server will find your dhcp/tftp environment and boot up
+in install mode, and away you go.</p>
+
+<p>If you have problems with the boot, try checking your <code>/var/log/messages</code> file on the
+boot server for hints.</p>
+<div class="comments"><a href="/linux/remote_rebuild_centos_style#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

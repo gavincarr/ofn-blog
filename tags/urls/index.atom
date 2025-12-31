@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/urls/index.atom"/>
+  <updated>2014-10-12T04:58:33Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/urls/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[My Personal URL Shortener]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/my_personal_url_shortener"/>
+    <id>tag:openfusion.net,2014:/web/my_personal_url_shortener</id>
+    <published>2014-10-12T00:00:00Z</published>
+    <updated>2014-10-12T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I wrote a really simple personal URL shortener a couple of years ago, and
+have been using it happily ever since. It's called <a href="http://ofn.me/shrtn">shrtn</a>
+("shorten"), and is just a simple perl script that captures (or generates) a
+mapping between a URL and a code, records in a simple text db, and then generates
+a static html file that uses HTML meta-redirects to point your browser towards
+the URL.</p>
+
+<p>It was originally based on posts from
+<a href="http://scripting.com/stories/2009/04/27/adjixHasABreakthroughIdeaI.html">Dave Winer</a>
+and <a href="http://www.windley.com/archives/2012/07/my_own_url_shortener.shtml">Phil Windley</a>,
+but was interesting enough that I felt the itch to implement my own.</p>
+
+<p>I just run it on my laptop (<code>shrtn &lt;url&gt; [&lt;code&gt;]</code>), and it has settings to
+commit the mapping to git and push it out to a remote repo (for backup),
+and to push the generated html files up to a webserver somewhere (for
+serving the html).</p>
+
+<p>Most people seem to like the analytics side of personal URL shorteners
+(seeing who clicks your links), but I don't really track that side of it
+at all (it would be easy enought to add Google Analytics to to your html
+files to do that, or just doing some analysis on the access logs). I
+mostly wanted it initially to post nice short links when microblogging,
+where post length is an issue.</p>
+
+<p>Surprisingly though, the most interesting use case in practice is the
+ability to give custom mnemonic code codes to URLs I use reasonably often, or
+cite to other people a bit. If I find myself sharing a URL with more
+than a couple of people, it's easier just to create a shortened version and
+use that instead - it's simpler, easier to type, and easier to remember for
+next time.</p>
+
+<p>So my shortener has sort of become a cross between a Level 1 URL cache
+and a poor man's bookmarking service. For instance:</p>
+
+<ul>
+<li>my blog: <a href="http://ofn.me/blog"><a href="http://ofn.me/blog">http://ofn.me/blog</a></a></li>
+<li>my microblog: <a href="http://ofn.me/mb"><a href="http://ofn.me/mb">http://ofn.me/mb</a></a></li>
+<li>some of my personas on the web: <a href="http://ofn.me/github"><a href="http://ofn.me/github">http://ofn.me/github</a></a>, <a href="http://ofn.me/twitter"><a href="http://ofn.me/twitter">http://ofn.me/twitter</a></a>, <a href="http://ofn.me/keybase"><a href="http://ofn.me/keybase">http://ofn.me/keybase</a></a></li>
+<li>various projects: <a href="http://ofn.me/shrtn"><a href="http://ofn.me/shrtn">http://ofn.me/shrtn</a></a>, <a href="http://ofn.me/extract"><a href="http://ofn.me/extract">http://ofn.me/extract</a></a>, <a href="http://ofn.me/spoor"><a href="http://ofn.me/spoor">http://ofn.me/spoor</a></a></li>
+<li>talks or blog posts I've done: <a href="http://ofn.me/pwp"><a href="http://ofn.me/pwp">http://ofn.me/pwp</a></a>, <a href="http://ofn.me/ebill"><a href="http://ofn.me/ebill">http://ofn.me/ebill</a></a>, <a href="http://ofn.me/pppm"><a href="http://ofn.me/pppm">http://ofn.me/pppm</a></a></li>
+<li>projects I'm interested in: <a href="http://ofn.me/pls"><a href="http://ofn.me/pls">http://ofn.me/pls</a></a>, <a href="http://ofn.me/unglue"><a href="http://ofn.me/unglue">http://ofn.me/unglue</a></a>, <a href="http://ofn.me/lmdb"><a href="http://ofn.me/lmdb">http://ofn.me/lmdb</a></a></li>
+<li>bookmarks for personal use: <a href="http://ofn.me/ci"><a href="http://ofn.me/ci">http://ofn.me/ci</a></a>, <a href="http://ofn.me/time"><a href="http://ofn.me/time">http://ofn.me/time</a></a></li>
+</ul>
+
+<p>If you don't have a personal url shortener you should give it a try - it's
+a surprisingly interesting addition to one's <em>personal cloud</em>. And all you
+need to try it out is a domain and some static webspace somewhere to host
+your html files.</p>
+
+<p>Too easy.</p>
+
+<p>[ <strong>Technical Note</strong>: html-based meta-redirects work just fine with browsers,
+including mobile and text-only ones. They <em>don't</em> work with most spiders and
+bots, however, which may a bug or a feature, depending on your usage. For a
+personal url shortener meta-redirects probably work just fine, and you gain
+all the performance and stability advantages of static html over dynamic
+content. For a <em>corporate</em> url shortener where you want bots to be able to
+follow your links, as well as people, you probably want to use http-level
+redirects instead. In which case you either go with a hosted option, or look
+at something like <a href="http://yourls.org/">YOURLS</a> for a slightly more heavyweight
+self-hosted option. ]</p>
+]]></content>
+  </entry>
+</feed>

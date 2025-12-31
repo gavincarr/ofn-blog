@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+<a href="/index4" class="older">&laquo; Older posts</a>
+<a href="/index2" class="newer">Newer posts &raquo;</a>
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="anycast_dns" href="/linux/anycast_dns" title="Permalink: Anycast DNS">Anycast DNS</a></h2>
+<p class="story_meta"><span class="story_date">Fri 01 Jan 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/anycast" title="Posts tagged 'anycast'">anycast</a>, <a rel="tag" href="/tags/dns" title="Posts tagged 'dns'">dns</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>(Okay, brand new year - must be time to get back on the blogging wagon ...)</p>
+
+<p><a href="http://www.linuxjournal.com/">Linux Journal</a> recently had a really good article
+by Philip Martin on <a href="http://m.linuxjournal.com/article/10376">Anycast DNS</a>. It's
+well worth a read - I just want to point it out and record a cutdown version of
+how I've been setting it up recently.</p>
+
+<p>As the super-quick intro, anycast is the idea of providing a network service
+at multiple points in a network, and then routing requests to the 'nearest'
+service provider for any particular client. There's a one-to-many relationship
+between an ip address and the hosts that are providing services on that address.</p>
+
+<p>In the LJ article above, this means you provide a service on a /32 host address,
+and then use a(n) (interior) dynamic routing protocol to advertise that address
+to your internal routers. If you're a non-cisco linux shop, that means using
+quagga/ospf.</p>
+
+<p>The classic anycast service is dns, since it's stateless and benefits from the
+high availability and low latency benefits of a distributed anycast service.</p>
+
+<p>So here's my quick-and-dirty notes on setting up an anycast dns server on
+CentOS/RHEL using <code>dnsmasq</code> for dns, and quagga <code>zebra/ospfd</code> for the routing.</p>
+
+<ol>
+<li><p>First, setup your anycast ip address (e.g. 192.168.255.1/32) on a random
+virtual loopback interface e.g. lo:0. On CentOS/RHEL, this means you want
+to setup a <code>/etc/sysconfig/network-scripts/ifcfg-lo:0</code> file containing:</p>
+
+<pre class="sh_sh">
+DEVICE=lo:0
+IPADDR=192.168.255.1
+NETMASK=255.255.255.255
+ONBOOT=yes
+</pre></li>
+<li><p>Setup your dns server to listen to (at least) your anycast dns interface.
+With dnsmasq, I use an <code>/etc/dnsmasq.conf</code> config like:</p>
+
+<pre class="sh_sh">
+interface=lo:0
+domain=example.com
+local=/example.com/
+resolv.conf=/etc/resolv.conf.upstream
+expand-hosts
+domain-needed
+bogus-priv
+</pre></li>
+<li><p>Use quagga's <code>zebra/ospfd</code> to advertise this host address to your internal
+routers. I use a completely vanilla <code>zebra.conf</code>, and an <code>/etc/quagga/ospfd.conf</code>
+config like:</p>
+
+<pre class="sh_sh">
+hostname myhost
+password mypassword
+log syslog
+!
+router ospf
+  ! Local segments (adjust for your network config and ospf areas)
+  network 192.168.1.0/24 area 0
+  ! Anycast address redistribution
+  redistribute connected metric-type 1
+  distribute-list ANYCAST out connected
+!
+access-list ANYCAST permit 192.168.255.1/32
+</pre></li>
+</ol>
+
+<p>That's it. Now (as root) start everything up:</p>
+
+<pre class="sh_sh">
+ifup lo:0
+for s in dnsmasq zebra ospfd; do
+  service $s start
+  chkconfig $s on
+done
+tail -50f /var/log/messages
+</pre>
+
+<p>And then check on your router that the anycast dns address is getting advertised
+and picked up by your router. If you're using cisco, you're probably know how to
+do that; if you're using linux and quagga, the useful <code>vtysh</code> commands are:</p>
+
+<pre class="sh_sh">
+show ip ospf interface &lt;interface&gt;
+show ip ospf neighbor
+show ip ospf database
+show ip ospf route
+show ip route
+</pre>
+<div class="comments"><a href="/linux/anycast_dns#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="skype_2.1_on_centos5" href="/linux/skype_2.1_on_centos5" title="Permalink: Skype 2.1 on CentOS 5">Skype 2.1 on CentOS 5</a></h2>
+<p class="story_meta"><span class="story_date">Sat 19 Sep 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/skype" title="Posts tagged 'skype'">skype</a>, <a rel="tag" href="/tags/voip" title="Posts tagged 'voip'">voip</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p>The new <a href="http://www.skype.com/go/getskype-linux-beta-static">skype 2.1 beta</a>
+(woohoo - Linux users are now only 2.0 versions behind Windows, way to go Skype!)
+doesn't come with a CentOS rpm, unlike earlier versions. And the Fedora packages
+that are available are for FC9 and FC10, which are too recent to work on a stock
+RHEL/CentOS 5 system.</p>
+
+<p>So here's how I got skype working nicely on CentOS 5.3, using the static binary
+tarball.</p>
+
+<p>Note that while it appears skype has finally been ported to 64-bit architectures, the
+only current 64-bit builds are for Ubuntu 8.10+, so installing on a 64-bit CentOS
+box requires 32-bit libraries to be installed (sigh). Otherwise you get the error:
+<code>skype: /lib/ld-linux.so.2: bad ELF interpreter: No such file or directory</code>.</p>
+
+<pre class="sh_sh">
+# the available generic skype binaries are 32-bit, so if you're running a 64-bit
+# system you need to make sure you have various 32-bit libraries installed
+yum install glib2.i386 qt4.i386 zlib.i386 alsa-lib.i386 libX11.i386 \
+  libXv.i386 libXScrnSaver.i386
+
+# installing to /opt (tweak to taste)
+cd /tmp
+wget <a href="http://www.skype.com/go/getskype-linux-beta-static">http://www.skype.com/go/getskype-linux-beta-static</a>
+cd /opt
+tar jxvf /tmp/skype_static-2.1.0.47.tar.bz2
+ln -s skype_static-2.1.0.47 skype
+
+# Setup some symlinks (the first is required for sounds to work, the second is optional)
+ln -s /opt/skype /usr/share/skype
+ln -s /opt/skype/skype /usr/bin/skype
+</pre>
+
+<p>You don't seem to need <code>pulseaudio</code> installed (at least with the static binary - I assume it's
+linked in statically already).</p>
+
+<p>Tangentially, if you have any video problems with your webcam, you might want to check out
+the updated video drivers available in the
+<a href="http://elrepo.org/tiki/kmod-video4linux">kmod-video4linux package</a> from the shiny new
+<a href="http://elrepo.org/">ELRepo.org</a>. I'm using their updated <code>uvcvideo</code> module with a Logitech
+QuickCam Pro 9000 and Genius Slim 1322AF, and both are working well.</p>
+<div class="comments"><a href="/linux/skype_2.1_on_centos5#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="yum_download_srpms" href="/linux/yum_download_srpms" title="Permalink: Yum Download SRPMs">Yum Download SRPMs</a></h2>
+<p class="story_meta"><span class="story_date">Sat 19 Sep 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/yum" title="Posts tagged 'yum'">yum</a></p>
+<p>Found a nice post today on
+<a href="http://www.imminentweb.com/technologies/yum-download-source-rpm">how to use yum to download source RPMs</a>,
+rather than having to do a manual search on the relevant mirror.</p>
+<div class="comments"><a href="/linux/yum_download_srpms#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="pvmove_disk_migrations" href="/linux/pvmove_disk_migrations" title="Permalink: pvmove Disk Migrations">pvmove Disk Migrations</a></h2>
+<p class="story_meta"><span class="story_date">Thu 06 Aug 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/lvm" title="Posts tagged 'lvm'">lvm</a></p>
+<p>Lots of people make use of linux's <code>lvm</code> (Logical Volume Manager) for
+providing services such as disk volume resizing and snapshotting under linux.
+But few people seem to know about the little <code>pvmove</code> utility, which offers a
+very powerful facility for migrating data between disk volumes on the fly.</p>
+
+<p>Let's say, for example, that you have a disk volume you need to rebuild for
+some reason. Perhaps you want to change the raid type you're using on it;
+perhaps you want to rebuild it using larger disks. Whatever the reason, you
+need to migrate all your data to another temporary disk volume so you can
+rebuild your initial one.</p>
+
+<p>The standard way of doing this is probably to just create a new filesystem on
+your new disk volume, and then copy or <code>rsync</code> all the data across. But how
+do you verify that you have all the data at the end of the copy, and that
+nothing has changed on your original disk after the copy started? If you did
+a second rsync and nothing new was copied across, <em>and</em> the disk usage totals
+exactly match, <em>and</em> you remember to unmount the original disk immediately,
+you might have an exact copy. But if your original disk data is changing at
+all, getting a good copy of a large disk volume can actually be pretty tricky.</p>
+
+<p>The elegant <code>lvm/pvmove</code> solution to this problem is this: instead of doing
+a userspace migration between disk volumes, you add your new volume into the
+existing volume group, and then tell lvm to move all the physical extents
+off of your old physical volume, and the migration is magically handled by
+lvm, without even needing to unmount the logical volume!</p>
+
+<pre class="sh_sh">
+# Volume group 'extra' exists on physical volume /dev/sdc1
+$ lvs
+  LV   VG     Attr   LSize  Origin Snap%  Move Log Copy%  Convert
+  data extra  -wi-ao 100.00G
+
+# Add new physical volume /dev/sdd1 into volume group
+$ vgextend extra /dev/sdd1
+  Volume group "extra" successfully extended
+$ lvs
+  LV   VG     Attr   LSize  Origin Snap%  Move Log Copy%  Convert
+  data extra  -wi-ao 200.00G
+
+# Use pvmove to move physical extents off of old /dev/sdc1 (verbose mode)
+$ pvmove -v /dev/sdc1
+# Lots of output in verbose mode ...
+
+# Done - remove old physical volume
+$ pvremove /dev/sdc1
+$ lvs
+  LV   VG     Attr   LSize  Origin Snap%  Move Log Copy%  Convert
+  data extra  -wi-ao 100.00G
+</pre>
+
+<p>The joys of linux.</p>
+<div class="comments"><a href="/linux/pvmove_disk_migrations#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="currency_osd" href="/perl/currency_osd" title="Permalink: Currency On-Screen Display">Currency On-Screen Display</a></h2>
+<p class="story_meta"><span class="story_date">Wed 10 Jun 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a>, <a rel="tag" href="/tags/osd" title="Posts tagged 'osd'">osd</a>, <a rel="tag" href="/tags/desktop" title="Posts tagged 'desktop'">desktop</a></p>
+<p>Here's a quick hack demonstrating a nice juxtaposition between the
+power of a CPAN module - in this case Christopher Laco's
+<a href="http://search.cpan.org/~claco/Finance-Currency-Convert-WebserviceX-0.07001/lib/Finance/Currency/Convert/WebserviceX.pm">Finance::Currency::Convert::WebserviceX</a>
+- and the elegance and utility of the little known <code>osd_cat</code>, putting
+together a desktop currency rates widget in a handful of lines:</p>
+
+<pre class="sh_perl">
+#!/usr/bin/perl
+
+use strict;
+use IO::File;
+use Finance::Currency::Convert::WebserviceX;
+
+# Configuration
+my @currencies = map { uc } @ARGV || qw(USD GBP);
+my $base_currency = 'AUD';
+my $refresh = 300;   # seconds
+my $font = '9x15bold';
+# X colours: <a href="http://sedition.com/perl/rgb.html">http://sedition.com/perl/rgb.html</a>
+my $colour = 'goldenrod3';
+my $align = 'right';
+my $pos = 'top';
+my $offset = 25;
+
+my $lines = scalar @currencies;
+my $osd_refresh = $refresh + 1;
+my $osd = IO::File-&gt;new(
+  "|osd_cat -l $lines -d $osd_refresh -c '$colour' -f $font -p $pos -A $align -o $offset"
+) or die "can't open to osd_cat $!";
+$osd-&gt;autoflush(1);
+local $SIG{PIPE} = sub { die "pipe failed: $!" };
+
+my $cc = Finance::Currency::Convert::WebserviceX-&gt;new;
+
+while (1) {
+  my $output = '';
+  $output .= "$_ " . $cc-&gt;convert(1, $base_currency, $_) . "\n" for @currencies;
+  $osd-&gt;print($output);
+  sleep $refresh;
+}
+</pre>
+
+<p>Most of this is just housekeeping around splitting out various <code>osd_cat</code>
+options for tweaking, and allowing the set of currencies to display
+to be passed in as arguments. I haven't bothered setting up any option
+handling in order to keep the example short, but that would be
+straightforward.</p>
+
+<p>To use, you just run from the command line in the background:</p>
+
+<pre class="sh_sh">
+./currency_osd &amp;
+</pre>
+
+<p>and it shows up in the top right corner of your screen, like so:</p>
+
+<p><a href="/images/currency_osd.png"><img src="/images/currency_osd_small.png" alt="alt
+text" width="640" height="400"></a></p>
+
+<p>Tweak to taste, of course.</p>
+<div class="comments"><a href="/perl/currency_osd#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="delicious_css_bookmarklet" href="/web/delicious_css_bookmarklet" title="Permalink: Delicious CSS Bookmarklet">Delicious CSS Bookmarklet</a></h2>
+<p class="story_meta"><span class="story_date">Tue 09 Jun 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/delicious_css" title="Posts tagged 'delicious_css'">delicious_css</a>, <a rel="tag" href="/tags/delicious" title="Posts tagged 'delicious'">delicious</a>, <a rel="tag" href="/tags/css" title="Posts tagged 'css'">css</a>, <a rel="tag" href="/tags/user styles" title="Posts tagged 'user styles'">user styles</a></p>
+<p>Further to my <a href="/web/delicious_css">Delicious CSS</a> post, here's a javascript
+bookmarklet to make adding delicious css tags that much easier:</p>
+
+<p><a href="javascript:(function(){f='<a href="http://delicious.com/save?url=">http://delicious.com/save?url=</a>'+encodeURIComponent(window.location.host)+'&amp;title='+encodeURIComponent(window.location.host)+'&amp;tags=delicious_css%2520delicious_css%253d'+encodeURIComponent(window.location.host)+'&amp;v=5&amp;';a=function(){if(!window.open(f+'noui=1&amp;jump=doclose','deliciousuiv5','location=yes,links=no,scrollbars=no,toolbar=no,width=550,height=550'))location.href=f+'jump=yes'};if(/Firefox/.test(navigator.userAgent)){setTimeout(a,0)}else{a()}})()">Delicious CSS</a></p>
+
+<p>Just drag it to your bookmarks toolbar somewhere, and click to use.</p>
+
+<p>Unfortunately, the latest version of the delicious tag form doesn't accept
+tag arguments in the URL, which is what we need to preset the <code>delicious_css</code>
+tags we need. To workaround this, you need to also install the
+<a href="http://userscripts.org/scripts/show/37076">Auto-Fill Delicious Tag Field</a>
+greasemonkey script.</p>
+<div class="comments"><a href="/web/delicious_css_bookmarklet#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="delicious_css" href="/web/delicious_css" title="Permalink: Delicious CSS">Delicious CSS</a></h2>
+<p class="story_meta"><span class="story_date">Sat 30 May 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/delicious_css" title="Posts tagged 'delicious_css'">delicious_css</a>, <a rel="tag" href="/tags/delicious" title="Posts tagged 'delicious'">delicious</a>, <a rel="tag" href="/tags/css" title="Posts tagged 'css'">css</a>, <a rel="tag" href="/tags/user styles" title="Posts tagged 'user styles'">user styles</a></p>
+<p>And from the quick-weekend-hack department ...</p>
+
+<p>Ever wanted to quickly add a style to a page you were on to make it
+more usable? If you're a Firefox user with Firebug installed you can
+do that directly, but it's a temporary and local-only solution. User
+stylesheets are more permanent, but at least in Firefox
+(<a href="/web/site_specific_user_stylesheets">as I've complained before</a>)
+they're relatively difficult to use, and they're still a single-host
+solution.</p>
+
+<p>I've wanted a lightweight method of defining and applying user styles
+on the network for ages now, and this weekend it struck me that a simple
+and relatively elegant hack would be to just store user styles as
+<a href="http://delicious.com/">delicious</a> tags, applying them to a page via
+a <a href="http://www.greasespot.net">greasemonkey</a> script.</p>
+
+<p>So here it is: available at <a href="http://userscripts.org">userscripts.org</a> is a
+relatively trivial <a href="http://userscripts.org/scripts/show/50451">Delicious CSS</a>
+greasemonkey script. It looks for delicious bookmarks belonging to a list
+of  specified delicious usernames that are tagged with
+<code>delicious_css=&lt;current_domain&gt;</code>,
+and applies any 'style tags' it finds on that bookmark to the current
+page.</p>
+
+<p>Say if for example you wanted to hide the sidebar on my blog and make
+the content wider, you might do this in CSS:</p>
+
+<pre class="sh_css">
+div#sidebar { display: none }
+div#main    { width: 100% }
+</pre>
+
+<p>To define these rules for Delicious CSS you'd just create a bookmark
+for <code>www.openfusion.net</code> with the following tags:</p>
+
+<pre class="sh_css">
+delicious_css
+delicious_css=www.openfusion.net
+div#sidebar=display:none
+div#main=width:100%
+</pre>
+
+<p>Note that since delicious tags are space-separated, you have to be
+careful to avoid spaces.</p>
+
+<p>The general format of the style tags is:</p>
+
+<pre><code>ELT[,ELT...]=STYLE[;STYLE...]
+</code></pre>
+
+<p>so more complex styles are fine too. Here for example are the styles
+I'm using for the Sydney Morning Herald:</p>
+
+<pre class="sh_css">
+div.header,div.sidebar,div.aside,div.ad,div.footer=display:none
+div#content,div.col1,.span-11=width:100%
+body=background:none
+</pre>
+
+<p>which turns this:</p>
+
+<p><a href="/images/delicious_css_smh1.png"><img src="/images/delicious_css_smh1_small.png" alt="SMH Article, unstyled" width="640" height="400"></a></p>
+
+<p>into this:</p>
+
+<p><a href="/images/delicious_css_smh2.png"><img src="/images/delicious_css_smh2_small.png" alt="SMH Article, restyled" width="640" height="400"></a></p>
+
+<p>And to setup a new machine, all you need to do is install the
+Delicious CSS greasemonkey script, adjust the usernames you're
+trusting, and all your styles are available immediately.</p>
+
+<p>I'll be setting up my userstyles under my 'gavincarr' delicious account,
+so you should be able to find additional examples at
+<a href="http://delicious.com/gavincarr/delicious_css"><a href="http://delicious.com/gavincarr/delicious_css">http://delicious.com/gavincarr/delicious_css</a></a>.</p>
+<div class="comments"><a href="/web/delicious_css#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="missing_delicious_feeds" href="/web/missing_delicious_feeds" title="Permalink: Missing Delicious Feeds">Missing Delicious Feeds</a></h2>
+<p class="story_meta"><span class="story_date">Fri 29 May 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/delicious" title="Posts tagged 'delicious'">delicious</a>, <a rel="tag" href="/tags/feeds" title="Posts tagged 'feeds'">feeds</a>, <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a></p>
+<p>I've been playing with using <a href="http://delicious.com/">delicious</a>
+as a lightweight URL database lately, mostly for use by
+<a href="http://www.greasespot.net/">greasemonkey</a>
+scripts of various kinds (e.g.
+<a href="http://www.openfusion.net/web/squatter_domains_tracked_by_delicious">squatter_redirect</a>).</p>
+
+<p>For this kind of use I really just need a lightweight anonymous
+http interface to the bookmarks, and delicious provides a number of
+nice lightweight <a href="http://delicious.com/help/feeds">RSS and JSON feeds</a>
+suitable for this purpose.</p>
+
+<p>But it turns out the feed I really need isn't currently available.
+I mostly want to be able to ask, "Give me the set of bookmarks stored
+for URL X by user Y", or even better, "Give me the set of bookmarks
+stored for URL X by users Y, Z, and A".</p>
+
+<p>Delicious have a feed for recent bookmarks by URL:</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/url/{url md5}
+</code></pre>
+
+<p>and a feed for all a user's bookmarks:</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/{username}
+</code></pre>
+
+<p>and feeds for a user's bookmarks limited by tag(s):</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/{username}/{tag[+tag+...+tag]}
+</code></pre>
+
+<p>but not one for a user limited by URL, or for URL limited by user.</p>
+
+<p>Neither alternative approach is both feasible and reliable: searching
+by url will only return the most recent set of N bookmarks; and searching
+by user and walking the entire (potentially large) set of their bookmarks
+is just too slow.</p>
+
+<p>So for now I'm having to workaround the problem by adding a special
+hostname tag to my bookmarks (e.g. <code>squatter_redirect=www.openfusion.net</code>),
+and then using the <code>username+tag</code> feed as a proxy for my <code>username+domain</code>
+search.</p>
+
+<p>Any cluesticks out there? Any nice delicious folk want to whip up a shiny
+new feed for the adoring throngs? :-)</p>
+<div class="comments"><a href="/web/missing_delicious_feeds#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="squatter_domains_tracked_by_delicious" href="/web/squatter_domains_tracked_by_delicious" title="Permalink: Squatter Domains, Tracked with Delicious">Squatter Domains, Tracked with Delicious</a></h2>
+<p class="story_meta"><span class="story_date">Mon 20 Apr 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/delicious" title="Posts tagged 'delicious'">delicious</a>, <a rel="tag" href="/tags/greasemonkey" title="Posts tagged 'greasemonkey'">greasemonkey</a>, <a rel="tag" href="/tags/squatter_domain" title="Posts tagged 'squatter_domain'">squatter_domain</a>, <a rel="tag" href="/tags/squatter_redirect" title="Posts tagged 'squatter_redirect'">squatter_redirect</a></p>
+<p>A few weeks ago I hit a couple of domain squatter sites in quick
+succession and got a bit annoyed. I asked on twitter/identi.ca
+whether anyone knew of any kind of domain squatter database on the
+web, perhaps along the lines of the email RBL lists, but got no
+replies.</p>
+
+<p>I thought at the time that <a href="http://www.delicious.com/">delicious</a> might
+be useful for this, in much the same way that Jon Udell has been
+<a href="http://blog.jonudell.net/2008/12/24/lightweight-event-syndication-with-trusted-feed/">exploring</a>
+using delicious for collaborative
+<a href="http://blog.jonudell.net/2009/04/08/stepping-into-the-river-with-heraclitu/">event curation</a>.</p>
+
+<p>So here's the results of some hacking time this weekend:
+<a href="http://userscripts.org/scripts/show/47100">Squatter Redirect</a>,
+a <a href="http://www.greasespot.net/">greasemonkey</a> script (i.e. firefox only,
+sorry) that checks whether the sites you visit have been tagged on
+delicious as squatter domains that should be directed elsewhere, and
+if so, does the redirect in your browser.</p>
+
+<p>Here's a few squatter domains to try it out on:</p>
+
+<ul>
+<li><a rel="nofollow" href="http://www.quagga.org/"><a href="http://www.quagga.org">http://www.quagga.org</a></a></li>
+<li><a rel="nofollow" href="http://whatsmyip.com/"><a href="http://whatsmyip.com">http://whatsmyip.com</a></a></li>
+<li><a rel="nofollow" href="http://www.twitterstats.com/"><a href="http://www.twitterstats.com">http://www.twitterstats.com</a></a></li>
+<li><a rel="nofollow" href="http://ozspeedtest.com.au/"><a href="http://ozspeedtest.com.au">http://ozspeedtest.com.au</a></a></li>
+</ul>
+
+<p>The script checks two delicious accounts - your personal account, so
+you can add your own domains without having to wait for them to be
+pulled into the 'official' <code>squatter_redirect</code> stream; and the
+official <code>squatter_redirect</code> delicious account, into which other
+people's tags are periodically pulled after checking.</p>
+
+<p>Marking a new domain as a squatter simply involves creating a delicious
+bookmark for the squatter page with a few special tags:</p>
+
+<ul>
+<li><code>squatter_redirect</code> - flagging the bookmark for the attention of
+the <code>squatter_redirect</code> delicious user</li>
+<li><code>squatter_redirect=www.realdomain.com</code> - setting the real domain that you
+want to be redirected to</li>
+<li>(optional) <code>squatter_domain=www.baddomain.com</code> - marker for the
+squatter domain itself (only required if you want to use from your own
+delicious account)</li>
+</ul>
+
+<p>So <code>www.quagga.org</code> above would be tagged:</p>
+
+<pre><code>squatter_redirect squatter_redirect=www.quagga.net
+# or, optionally:
+squatter_redirect squatter_redirect=www.quagga.net squatter_domain=www.quagga.org
+</code></pre>
+
+<p>Feedback/comments welcome.</p>
+<div class="comments"><a href="/web/squatter_domains_tracked_by_delicious#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="quick_linux_box_overview" href="/linux/quick_linux_box_overview" title="Permalink: Quick Linux Box Hardware Overview">Quick Linux Box Hardware Overview</a></h2>
+<p class="story_meta"><span class="story_date">Tue 31 Mar 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/tips" title="Posts tagged 'tips'">tips</a></p>
+Note to self: here's how to get a quick overview of the hardware on a<br>
+linux box:<br>
+
+<pre class="sh_sh">
+perl -F"\s*:\s*" -ane "chomp \$F[1];
+  print qq/\$F[1] / if \$F[0] =~ m/^(model name|cpu MHz)/;
+  print qq/\n/ if \$F[0] eq qq/\n/" /proc/cpuinfo
+grep MemTotal /proc/meminfo
+grep SwapTotal /proc/meminfo
+fdisk -l /dev/[sh]d? 2&gt;/dev/null | grep Disk
+</pre>
+
+<p>Particularly useful if you're auditing a bunch of machines (via an ssh
+loop or clusterssh or something) and want a quick 5000-foot view of
+what's there.</p>
+<div class="comments"><a href="/linux/quick_linux_box_overview#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="asx20_announcements" href="/web/asx20_announcements" title="Permalink: ASX20 Announcements Review">ASX20 Announcements Review</a></h2>
+<p class="story_meta"><span class="story_date">Sun 29 Mar 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/asx" title="Posts tagged 'asx'">asx</a>, <a rel="tag" href="/tags/asx20" title="Posts tagged 'asx20'">asx20</a>, <a rel="tag" href="/tags/shares" title="Posts tagged 'shares'">shares</a>, <a rel="tag" href="/tags/atom" title="Posts tagged 'atom'">atom</a>, <a rel="tag" href="/tags/rss" title="Posts tagged 'rss'">rss</a>, <a rel="tag" href="/tags/syndication" title="Posts tagged 'syndication'">syndication</a></p>
+Question: you're a small investor with a handful of small share<br>
+investments in Australian companies listed on the ASX. How do you<br>
+keep track of the announcements those companies make to the ASX?<br>
+
+<p>There are a couple of manual methods you can use. You can bookmark
+the announcements page on the various company websites you're
+interested in and go and check them periodically, but that's
+obviously pretty slow and labour intensive.</p>
+
+<p>Or you can go to a centralised point, the
+<a href="http://www.asx.com.au/asx/statistics/announcementSearch.do">ASX Announcements Page</a>,
+and search for all announcements from there. Unfortunately, the ASX
+only lets you search for one company at a time, so that's also
+pretty slow, and still requires you do all the checking manually -
+there's no automation available without subscribing to the ASX's
+expensive data feed services.</p>
+
+<p>There are also other third-party subscription services you can pay for
+that will do this for you, but it's annoying to have to pay for what
+is rightly public information.</p>
+
+<p>The better answer is for the company themselves to provide their
+announcements through some sort of push mechanism. The traditional
+method is via email, where you subscribe to company announcements,
+and they show up in your inbox shortly after they're released.</p>
+
+<p>But the best and most modern solution is for companies to provide a
+syndication feed on their website in a format like RSS or Atom, which
+can be monitored and read using feed readers like
+<a href="http://reader.google.com">Google Reader</a>,
+<a href="http://www.mozillamessaging.com/en-US/thunderbird/">Mozilla Thunderbird</a>,
+or <a href="http://www.jetbrains.com/omea/reader/">Omea Reader</a>. Feeds are superior
+to email announcments in that they're centralised and lightweight (big
+companies don't have to send out thousands of emails, for instance), and
+they're a standardised format, and so can be remixed and repurposed in
+lots of interesting ways.</p>
+
+<p>So out of interest I did a quick survey of the current ASX20 (the top 20
+list of companies on the ASX according to Standards and Poors) to see how
+many of them support syndicating their announcements either by email or by
+RSS/Atom. Here are the results:</p>
+
+<table class="explicit td_centre">
+<caption class="center">Table: Company Announcement Availability, ASX20</caption>
+<tr>
+<th width="200" class="left">Company</th>
+<th width="100">via web</th>
+<th width="100">via email</th>
+<th width="100">via RSS/Atom</th>
+</tr>
+<tr>
+<td class="left"><a href="http://shareholdercentre.amp.com.au/">AMP</a></td>
+<td><a href="http://shareholdercentre.amp.com.au/phoenix.zhtml?c=142072&p=irol-news&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://shareholdercentre.amp.com.au/phoenix.zhtml?c=142072&p=irol-alerts"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://shareholdercentre.amp.com.au/corporate.rss?c=142072&Rule=Cat=news|subcat=ALL"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.anz.com.au/aus/shares/default.asp">ANZ</a></td>
+<td><a href="http://www.anz.com.au/about-us/our-company/media-centre/asx-announcements"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.bhpbilliton.com/bb/investorsMedia.jsp">BHP</a></td>
+<td><a href="http://www.bhpbilliton.com/bb/investorsMedia/news.jsp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.bhpbilliton.com/bb/investorsMedia/news.jsp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.brambles.com/BXB/content/investors_welcome.html">Brambles (BXB)</a></td>
+<td><a href="http://www.brambles.com/BXB/content/investors_asx.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.brambles.com/BXB/content/investors_emailalerts.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.commbank.com.au/about-us/shareholders/default.aspx">Commonwealth Bank (CBA)</a></td>
+<td><a href="http://www.commbank.com.au/about-us/shareholders/asx-announcements-media/asx-announcements/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://shareholders.commbank.com.au/subscribe/0,1711,2,00.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.csl.com.au/s1/cs/auhq/1187378853231/page/1187378853200/prlist.htm">CSL</a></td>
+<td><a href="http://www.csl.com.au/s1/cs/auhq/1187378853231/page/1187378853200/prlist.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.csl.com.au/s1/cs/auhq/1199978953033/page/1199978936034/Register.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://fosters.com.au/investors.htm">Fosters (FGL)</a></td>
+<td><a href="http://fosters.com.au/mediacentre/announcements.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="left">
+<td class="left"><a href="http://www.macquarie.com.au/au/about_macquarie/investor_information.htm">Macquarie Group (MQG)</a></td>
+<td><a href="http://www.macquarie.com.au/au/about_macquarie/media_centre.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.macquarie.com.au/au/about_macquarie/investor_information/registration.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.nabgroup.com/">NAB</a></td>
+<td><a href="http://www.nabgroup.com/0,,91975,00.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.newcrest.com.au/">Newcrest Mining (NCM)</a></td>
+<td><a href="http://www.newcrest.com.au/market.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.originenergy.com.au/8/Investor-centre">Origin Energy (ORG)</a></td>
+<td><a href="http://www.originenergy.com.au/news/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="https://www.originenergy.com.au/news/register"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.originenergy.com.au/news/feed/asxmedia-releases.xml"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://group.qbe.com/Insurance.html">QBE Insurance (QBE)</a></td>
+<td><a href="http://group.qbe.com/Investor-Information/Company-Announcements/Insurance.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.riotinto.com/index_shareholders.asp">Rio Tinto (RIO)</a></td>
+<td><a href="http://www.riotinto.com/media/5157.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.riotinto.com/media/415_sign_up_for_media_releases_by_email.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.riotinto.com/media/riotinto_mediareleases.xml"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.suncorpgroup.com.au/">Suncorp Metway (SUN)</a></td>
+<td><a href="http://www.suncorpgroup.com.au/phoenix.zhtml?c=144033&p=irol-keynews&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.suncorpgroup.com.au/phoenix.zhtml?c=144033&p=irol-alerts"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.suncorpgroup.com.au/corporate.rss?c=144033&Rule=Cat=news|subcat=ALL"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.telstra.com.au/abouttelstra/investor/">Telstra (TLS)</a></td>
+<td><a href="http://www.telstra.com.au/abouttelstra/investor/asx_announcements.cfm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.telstra.com.au/abouttelstra/media/subscribe/index.cfm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://feeds.feedburner.com/telstra-asx-announcements"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://ir.wesfarmers.com.au/phoenix.zhtml?c=144042&p=irol-irhome">Wesfarmers (WES)</a></td>
+<td><a href="http://ir.wesfarmers.com.au/phoenix.zhtml?c=144042&p=irol-news&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://ir.wesfarmers.com.au/phoenix.zhtml?c=144042&p=emailPage"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://ir.wesfarmers.com.au/corporate.rss?c=144042&Rule=Cat=news|subcat=ALL"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://westfield.com/corporate/">Westfield (WDC)</a></td>
+<td><a href="http://westfield.com/corporate//news-announcements/asx-announcements/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://westfield.com/corporate/investor-services/e-communications/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.westpac.com.au/internet/publish.nsf/Content/WI+Investor+Centre">Westpac (WBC)</a></td>
+<td><a href="http://www.westpac.com.au/internet/publish.nsf/Content/WIMCMR+Media+releases"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.woodside.com.au/">Woodside Petroleum (WPL)</a></td>
+<td><a href="http://www.woodside.com.au/investors+and+media/announcements/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.woodside.com.au/email_registration/default2009.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.woolworthslimited.com.au/">Woolworths (WOW)</a></td>
+<td><a href="http://www.woolworthslimited.com.au/phoenix.zhtml?c=144044&p=irol-news&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.woolworthslimited.com.au/phoenix.zhtml?c=144044&p=irol-alerts"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.woolworthslimited.com.au/phoenix.rss?c=144044&p=rssall"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+</table>
+
+<p>Some summary ratings:</p>
+
+<ul>
+<li><strong>Grade: A</strong> - announcements available via web, email, and RSS: <strong>AMP, ORG, RIO, SUN, TLS, WES, WOW</strong> (7)</li>
+<li><strong>Grade: B</strong> - announcements available via web and email: <strong>BHP, BXB, CBA, CSL, MQG, WDC, WPL</strong> (7)</li>
+<li><strong>Grade: C</strong> - announcements available via web: <strong>ANZ, FGL, NAB, NCM, QBE, WBC</strong> (6)</li>
+</ul>
+
+<p>Overall, I'm relatively impressed that 7 of the ASX20 do support RSS. On the
+down side, the fact that another 6 don't even provide an email announcements
+service is pretty ordinary, especially considering the number of retail
+shareholders who hold some of these stocks (e.g. three of the big four banks,
+bonus points to CBA, the standout).</p>
+
+<p>Special bonus points go to:</p>
+
+<ul>
+<li><p>Suncorp Metway and Wesfarmers, who also offer RSS feeds for upcoming calendar
+events;</p></li>
+<li><p>Rio Tinto, who have their own announcements <a href="http://twitter.com/riotinto">twitter account</a>.</p></li>
+</ul>
+
+<p>Corrections and updates are welcome in the comments.</p>
+<div class="comments"><a href="/web/asx20_announcements#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="the_joy_of_scripting" href="/linux/the_joy_of_scripting" title="Permalink: The Joy of Scripting">The Joy of Scripting</a></h2>
+<p class="story_meta"><span class="story_date">Sat 28 Mar 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/scripting" title="Posts tagged 'scripting'">scripting</a>, <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a></p>
+<p>Was going home on the train with Hannah (8) this afternoon, and she says,
+"Dad, what's the longest word you can make without using any letters with
+tails or stalks?". "Do you really want to know?", I asked, and whipping
+out the trusty laptop, we had an answer within a couple of train stops:</p>
+
+<pre class="sh_sh">
+egrep -v '[A-Zbdfghjklpqty]' /usr/share/dict/words | \
+perl -nle 'chomp; push @words, $_;
+  END { @words = sort { length($b) cmp length($a) } @words;
+        print join "\n", @words[0 .. 9] }'
+
+noncarnivorousness
+nonceremoniousness
+overcensoriousness
+carnivorousnesses
+noncensoriousness
+nonsuccessiveness
+overconsciousness
+semiconsciousness
+unacrimoniousness
+uncarnivorousness
+</pre>
+
+<p>Now I just need to teach her how to do that.</p>
+<div class="comments"><a href="/linux/the_joy_of_scripting#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="cityrail_timetables_greasemonkey_script" href="/web/cityrail_timetables_greasemonkey_script" title="Permalink: Cityrail Timetables Greasemonkey Script">Cityrail Timetables Greasemonkey Script</a></h2>
+<p class="story_meta"><span class="story_date">Mon 09 Mar 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/cityrail" title="Posts tagged 'cityrail'">cityrail</a>, <a rel="tag" href="/tags/timetables" title="Posts tagged 'timetables'">timetables</a>, <a rel="tag" href="/tags/greasemonkey" title="Posts tagged 'greasemonkey'">greasemonkey</a></p>
+<p>I got sufficiently annoyed over last week's
+<a href="http://bit.ly/14xy69">Cityrail</a>
+<a href="http://www.smh.com.au/articles/2009/03/05/1235842537210.html">Timetable</a>
+<a href="http://www.smh.com.au/articles/2009/03/09/1236447097082.html">fiasco</a>
+that I thought I'd contribute something to the making-Cityrail-bearable
+software ecosystem.</p>
+
+<p>So this post is to announce a new <a href="http://greasespot.net/">Greasemonkey</a> script
+called <a href="http://userscripts.org/scripts/show/43905">Cityrail Timetables Reloaded</a>
+[CTR], available at the standard Greasemonkey repository on
+<a href="http://userscripts.org/">userscripts.org</a>, that cleans up and extensively
+refactors Cityrail's standard timetable pages.</p>
+
+<p>Here's a screenshot of Cityrail's initial timetable page for the Northern
+line:</p>
+
+<p><a href="/images/cityrail_std41.png"><img src="/images/cityrail_std41_small.png" alt="Cityrail standard timetable" width="454" height="480"></a></p>
+
+<p>and here's the same page with CTR loaded:</p>
+
+<p><a href="/images/cityrail_ctr41.png"><img src="/images/cityrail_ctr41_small.png" alt="Cityrail timetable via CTR" width="454" height="480"></a></p>
+
+<p>CTR loads a configurable number of pages rather than forcing you to click
+through them one by one, and in fact will load the whole set if you tell it
+to.</p>
+
+<p>It also has support for you specifying the 'from' and 'to' stations you're
+travelling between, and will highlight them for you, as well as omit stations
+well before or well after yours, and any trains that don't actually stop at
+your stations. This can compress the output a lot, allowing you to fit more
+pages on your screen:</p>
+
+<p><a href="/images/cityrail_ctr42.png"><img src="/images/cityrail_ctr42_small.png" alt="Cityrail timetable via CTR" width="454" height="480"></a></p>
+
+<p>I can't see Cityrail having a problem with this script since it's just
+taking their pages and cleaning them up, but we shall see.</p>
+
+<p>If you're a firefox/greasemonkey user please try it out and post your
+comments/feedback here or on the userscripts site.</p>
+
+<p>Enjoy!</p>
+<div class="comments"><a href="/web/cityrail_timetables_greasemonkey_script#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="soul_communications_fail" href="/general/soul_communications_fail" title="Permalink: Soul Communications FAIL!">Soul Communications FAIL!</a></h2>
+<p class="story_meta"><span class="story_date">Wed 04 Mar 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/soul" title="Posts tagged 'soul'">soul</a>, <a rel="tag" href="/tags/rant" title="Posts tagged 'rant'">rant</a>, <a rel="tag" href="/tags/FAIL" title="Posts tagged 'FAIL'">FAIL</a></p>
+<p>What's a blog if not a vehicle for an occasional rant?</p>
+
+<p>I used to have a mobile with Soul Communications, and recently
+changed to another provider because Soul cancelled the plan I'd
+been on with them for 3 or 4 years. I ported my number, and
+gathered that that would close the Soul account, and all would be
+good. Soul has a credit card on that account that they've billed
+for the last 3 years or so without problems. I've had nothing
+from them to indicate there are any issues.</p>
+
+<p>And so today I get a Notice of Demand and Disconnection from Soul
+advising me that my account is overdue, charging me additional
+debt recovery fees, and advising that if I don't pay all
+outstanding amounts immediately it'll be referred to debt
+collectors.</p>
+
+<p>Nice work Soul.</p>
+
+<p>So let's recap. I've had no notices that my account is overdue,
+no contact from anyone from Soul, no indication that there are
+any issues, and then a Notice of Demand?</p>
+
+<p>I go and check my email, in case I've missed something. Two
+emails from Soul since the beginning of the year, the most recent
+from a week ago. They're HTML-only, of course, and I use a text
+email client, but hey, I'll go the extra mile and fire up an HTML
+email client to workaround the fact that multipart/alternative is
+a bit too hard.</p>
+
+<p>The emails just say, "Your Soul Bill is Now Available", and point
+to the "MySoul Customer Portal". (Yes, it would be nice if it was
+a link to the actual bill, of course, rather than expecting me
+to navigate through their crappy navigation system, but that's
+clearly a bit too sophisticated as well; but I digress.) There's no
+indication in any of the emails that anything is amiss, like a
+"Your account is overdue" message or something. So no particular
+reason I would have bothered to go and actually login to their
+portal, find my bill, and review it, right? They've got the credit
+card, right?</p>
+
+<p>So let's go and check the bill. Go to "MySoul Salvation Portal",
+or whatever it's called, dig out obscure customer number and
+sekrit password, and login. Except I can't. "This account is
+inactive."</p>
+
+<p>Aaaargh!</p>
+
+<p>So let's recap:</p>
+
+<ul>
+<li><p>account has been cancelled due to move to another carrier
+(yippee!)</p></li>
+<li><p>can't login to super-customer-portal to get bills</p></li>
+<li><p>emails from Soul do not indicate there are any problems with
+the account</p></li>
+<li><p>no other emails from the Soul saying "we have a problem"</p></li>
+<li><p>maybe they could, like, phone my mobile, since they do have
+the number - no, too hard!</p></li>
+</ul>
+
+<p>Epic mega stupendous FAIL! What a bunch of lusers.</p>
+
+<p>So now I've phoned Soul, had a rant, and been promised that they'll
+email me the outstanding accounts. That was half an hour ago, and
+nothing in the inbox yet. I get the feeling they don't really want
+to be paid.</p>
+
+<p>And I feel so much better now. :-)</p>
+<div class="comments"><a href="/general/soul_communications_fail#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="mod_auth_tkt_2_0_1" href="/web/mod_auth_tkt_2_0_1" title="Permalink: mod_auth_tkt 2.0.1">mod_auth_tkt 2.0.1</a></h2>
+<p class="story_meta"><span class="story_date">Tue 03 Mar 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/mod_auth_tkt" title="Posts tagged 'mod_auth_tkt'">mod_auth_tkt</a>, <a rel="tag" href="/tags/apache" title="Posts tagged 'apache'">apache</a></p>
+<p>I'm happy to announce the release of mod_auth_tkt 2.0.1, the first full release
+of mod_auth_tkt in a couple of years. The 2.0.x release includes numerous
+enhancements and bugfixes, including guest login support and full support for
+apache 2.2.</p>
+
+<p>mod_auth_tkt is a lightweight single-sign-on authentication module for apache,
+supporting versions 1.3.x, 2.0.x, and 2.2.x. It uses secure cookie-based
+tickets to implement a single-signon framework that works across multiple
+apache instances and servers. It's also completely repository agnostic,
+relying on a user-supplied script to perform the actual authentication.</p>
+
+<p>The release is available as a tarball and various RPMs from the
+<a href="http://www.openfusion.com.au/labs/mod_auth_tkt/">mod_auth_tkt homepage</a>.</p>
+<div class="comments"><a href="/web/mod_auth_tkt_2_0_1#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="disqus_test" href="/web/disqus_test" title="Permalink: Testing Disqus">Testing Disqus</a></h2>
+<p class="story_meta"><span class="story_date">Tue 24 Feb 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/disqus" title="Posts tagged 'disqus'">disqus</a></p>
+<p>I'm trying out <a href="http://disqus.com/">disqus</a>, since I like the idea
+of being able to track/collate my comments across multiple endpoints,
+rather than have them locked in to various blogging systems. So this
+is a test post to try out commenting. Please feel free to comment ad
+nauseum below (and sign up for a disqus account, if you don't already
+have one).</p>
+<div class="comments"><a href="/web/disqus_test#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="openfusion_rpm_repository" href="/linux/openfusion_rpm_repository" title="Permalink: Open Fusion RPM Repository">Open Fusion RPM Repository</a></h2>
+<p class="story_meta"><span class="story_date">Thu 05 Feb 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rpm" title="Posts tagged 'rpm'">rpm</a>, <a rel="tag" href="/tags/openfusion" title="Posts tagged 'openfusion'">openfusion</a></p>
+<p><strong>Updated</strong> 2014-09-26 for CentOS 7.</p>
+
+<p>Over the last few years I've built up quite a collection of packages
+for CentOS, and distribute them via a yum repository. They're typically
+packages that aren't included in
+<a href="http://dag.wieers.com/rpm/">DAG/RPMForge</a> when I need them, so I just
+build them myself. In case they're useful to other people, this post
+documents the repository locations, and how you can get setup to make
+use of it yourself.</p>
+
+<p><strong>Obligatory Warning:</strong> this is a personal repository, so it's
+primarily for packages I want to use myself on a particular platform
+i.e. coverage is uneven, and packages won't be as well tested as
+a large repository like RPMForge. Also, I routinely build packages
+that <em>replace</em> core packages, so you'll want the repo disabled by
+default if that concerns you. Use at your own risk, packages may nuke
+your system and cause global warming, etc. etc.</p>
+
+<p>Locations:</p>
+
+<ul>
+<li>Repository root: <a href="http://repo.openfusion.net/"><a href="http://repo.openfusion.net/">http://repo.openfusion.net/</a></a></li>
+<li>Source RPMs: <a href="http://www.openfusion.com.au/labs/srpms/"><a href="http://www.openfusion.com.au/labs/srpms">http://www.openfusion.com.au/labs/srpms</a></a></li>
+</ul>
+
+<p>To add the Open Fusion repository to your yum configuration, just
+install the following 'openfusion-release' package:</p>
+
+<pre class="sh_sh">
+# CentOS 5:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm">http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm</a>
+# CentOS 6:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm">http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm</a>
+# CentOS 7:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm">http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm</a>
+</pre>
+
+<p>And here are the openfusion-release packages as links:</p>
+
+<ul>
+<li><a href="http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm">CentOS 5 openfusion-release package</a></li>
+<li><a href="http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm">CentOS 6 openfusion-release package</a></li>
+<li><a href="http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm">CentOS 7 openfusion-release package</a></li>
+</ul>
+
+<p>Feedback and suggestions are <a href="/about.html">welcome</a>. Packaging
+requests are also welcome, particularly when they involve my
+<a href="http://ofn.me/wishlist">wishlist</a>. ;-)</p>
+
+<p>Enjoy.</p>
+<div class="comments"><a href="/linux/openfusion_rpm_repository#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="questions_that_cannot_be_answered" href="/web/questions_that_cannot_be_answered" title="Permalink: Questions That Cannot Be Answered">Questions That Cannot Be Answered</a></h2>
+<p class="story_meta"><span class="story_date">Wed 26 Nov 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/qtcba" title="Posts tagged 'qtcba'">qtcba</a></p>
+<p>Was thinking this morning about my interactions with the web over
+the last couple of weeks, and how I've been frustrated with not
+being able to (simply) get answers to relatively straightforward
+questions from the automated web. This is late 2008, and Google
+and Google Maps and Wikipedia and Freebase etc. etc. have clearly
+pushed back the knowledge boundaries here hugely, but at the same
+time lots of relatively simple questions are as yet largely
+unanswerable.</p>
+
+<p>By way of qualification, I mean are not answerable in an automated
+fashion, not that they cannot be answered by asking the humans on
+the web (invoking the 'lazyweb'). I also don't mean that these
+questions are <em>impossible</em> to answer given the time and energy to
+collate the results available - I mean that they are not simply
+and reasonably trivially answerable, more or less without work on
+my part. (e.g. "How do I get to address X" was kind of answerable
+before Google Maps, but they were arguably the ones who made it
+more-or-less trivial, and thereby really solved the problem.)</p>
+
+<p>So in the interests of helping delineate some remaining frontiers,
+and challenging ourselves, here's my catalogue of questions from
+the last couple of weeks:</p>
+
+<ul>
+<li><p>what indoor climbing gyms are there in Sydney?</p></li>
+<li><p>where are the indoor climbing gyms in Sydney (on a map)?</p></li>
+<li><p>what are the closest gyms to my house?</p></li>
+<li><p>how much are the casual rates for adults and children for the
+gyms near my house?</p></li>
+<li><p>what are the opening hours for the gyms near my house?</p></li>
+<li><p>what shops near my house sell the Nintendo Wii?</p></li>
+<li><p>what shops near my house have the Wii in stock?</p></li>
+<li><p>what shops near my house are selling Wii bundles?</p></li>
+<li><p>what is the pricing for the Wii and Wii bundles from shops near my
+house?</p></li>
+<li><p>of the shops near my house that sell the Wii, who's open late on
+Thursdays?</p></li>
+<li><p>of the shops near my house that sell the Wii, what has been the best
+pricing on bundles over the last 6 months?</p></li>
+<li><p>trading off distance to travel against price, where should I buy a Wii?</p></li>
+<li><p>what are the "specials" at the supermarkets near my house this week?</p></li>
+<li><p>given our grocery shopping habits and the current specials, which
+supermarket should I shop at this week?</p></li>
+<li><p>I need cereal X - do any of the supermarkets have have it on special?</p></li>
+</ul>
+
+<p>That's a useful starting set from the last two weeks. Anyone else? What
+are your recent questions-that-cannot-be-answered? (And if you blog, tag
+with #qtcba pretty please).</p>
+<div class="comments"><a href="/web/questions_that_cannot_be_answered#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="css_js_minification" href="/perl/css_js_minification" title="Permalink: CSS and Javascript Minification">CSS and Javascript Minification</a></h2>
+<p class="story_meta"><span class="story_date">Fri 07 Nov 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a>, <a rel="tag" href="/tags/css" title="Posts tagged 'css'">css</a>, <a rel="tag" href="/tags/javascript" title="Posts tagged 'javascript'">javascript</a>, <a rel="tag" href="/tags/minify" title="Posts tagged 'minify'">minify</a>, <a rel="tag" href="/tags/yslow" title="Posts tagged 'yslow'">yslow</a>, <a rel="tag" href="/tags/catalyst" title="Posts tagged 'catalyst'">catalyst</a>, <a rel="tag" href="/tags/mason" title="Posts tagged 'mason'">mason</a></p>
+<p>I've been playing with the very nice
+<a href="http://developer.yahoo.com/yslow/">YSlow</a> firefox plugin recently,
+while doing some front-end optimisation on a
+<a href="http://www.catalystframework.org/">Catalyst</a> web project.</p>
+
+<p>Most of YSlow's tuning tips were reasonably straightforward, but I
+wasn't sure how to approach the concatenation and minification of
+CSS and javascript files that they recommend.</p>
+
+<p>Turns out - as is often the case - there's a very nice packaged
+solution on CPAN.</p>
+
+<p>The <a href="http://search.cpan.org/perldoc?File::Assets">File::Assets</a>
+module provides concatentation and minification for CSS and
+Javascript 'assets' for a web page, using the
+<a href="http://search.cpan.org/perldoc?CSS::Minifier">CSS::Minifier</a>
+(<a href="http://search.cpan.org/perldoc?CSS::Minifier::XS">::XS</a>) and
+<a href="http://search.cpan.org/perldoc?JavaScript::Minifier">JavaScript::Minifier</a>
+(<a href="http://search.cpan.org/perldoc?JavaScript::Minifier::XS">::XS</a>)
+modules for minification. To use, you add a series of .css and .js
+files in building your page, and then 'export' them at the end,
+which generates a concatenated and minified version of each type
+in an export directory, and an appropriate link to the exported
+version. You can do separate exports for CSS and Javascript if you
+want to follow the Yahoo/YSlow recommendation of putting your
+stylesheets at the top and your scripts at the bottom.</p>
+
+<p>There's also a
+<a href="http://search.cpan.org/perldoc?Catalyst::Plugin::Assets">Catalyst::Plugin::Assets</a>
+module to facilitate using File::Assets from Catalyst.</p>
+
+<p>I use <a href="http://www.masonhq.com/">Mason</a> for my Catalyst views (I prefer
+using perl in my views rather than having another mini-language to
+learn) and so use this as follows.</p>
+
+<p>First, you have to configure Catalyst::Plugin::Assets in your
+project config file (e.g. $PROJECT_HOME/project.yml):</p>
+
+<pre><code>Plugin::Assets:
+    path: /static
+    output_path: build/
+    minify: 1
+</code></pre>
+
+<p>Next, I set the per-page javascript and and css files I want to
+include as mason page attributes in my views (using an arrayref
+if there's more than one item of the given type) e.g.</p>
+
+<pre class="sh_perl">
+%# in my person view
+&amp;lt;%attr&amp;gt;
+js =&gt; [ 'jquery.color.js', 'person.js' ]
+css =&gt; 'person.css'
+&amp;lt;/%attr&amp;gt;
+</pre>
+
+<p>Then in my top-level autohandler, I include both global and
+per-page assets like this:</p>
+
+<pre class="sh_perl">
+&amp;lt;%init&amp;gt;
+# Asset collation, javascript (globals, then per-page)
+$c-&gt;assets-&gt;include('js/jquery.min.js');
+$c-&gt;assets-&gt;include('js/global.js');
+if (my $js = $m-&gt;request_comp-&gt;attr_if_exists('js')) {
+  if (ref $js &amp;&amp; ref $js eq 'ARRAY') {
+    $c-&gt;assets-&gt;include("js/$_") foreach @$js;
+  } else {
+    $c-&gt;assets-&gt;include("js/$js");
+  }
+}
+# The CSS version is left as an exercise for the reader ...
+# ...
+&amp;lt;/%init&amp;gt;
+</pre>
+
+<p>Then, elsewhere in the autohandler, you add an exported link at
+the appropriate point in the page:</p>
+
+<pre><code>&amp;lt;% $c-&gt;assets-&gt;export('text/javascript') %&amp;gt;
+</code></pre>
+
+<p>This generates a link something like the following (wrapped here):</p>
+
+<pre class="sh_html">
+&amp;lt;script src="http://www.example.com/static/build/assets-ec556d1e.js"
+  type="text/javascript"&amp;gt;&amp;lt;/script&amp;gt;
+</pre>
+
+<p>Beautiful, easy, maintainable.</p>
+<div class="comments"><a href="/perl/css_js_minification#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="basic_kvm_on_centos5" href="/linux/basic_kvm_on_centos5" title="Permalink: Basic KVM on CentOS 5">Basic KVM on CentOS 5</a></h2>
+<p class="story_meta"><span class="story_date">Fri 24 Oct 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/kvm" title="Posts tagged 'kvm'">kvm</a>, <a rel="tag" href="/tags/virtualisation" title="Posts tagged 'virtualisation'">virtualisation</a></p>
+<p>I've been using kvm for my virtualisation needs lately, instead of
+xen, and finding it great. Disadvantages are that it requires hardware
+virtualisation support, and so only works on newer Intel/AMD CPUs.
+Advantages are that it's baked into recent linux kernels, and so more
+or less Just Works out of the box, no magic kernels required.</p>
+
+<p>There are some pretty useful resources covering this stuff out on the
+web - the following sites are particularly useful:</p>
+
+<ul>
+<li><a href="http://kvm.qumranet.com/kvmwiki/">The official KVM wiki</a></li>
+<li><a href="http://www.linux-kvm.com/">Hadyn Solomon's blog</a></li>
+</ul>
+
+<p>There's not too much specific to CentOS though, so here's the recipe
+I've been using for CentOS 5:</p>
+
+<pre class="sh_sh">
+# Confirm your CPU has virtualisation support
+egrep 'vmx|svm' /proc/cpuinfo
+
+# Install the kvm and qemu packages you need
+# From the CentOS Extras repository (older):
+yum install --enablerepo=extras kvm kmod-kvm qemu
+# OR from my repository (for most recent kernels only):
+ARCH=$(uname -i)
+OF_MREPO=<a href="http://www.openfusion.com.au/mrepo/centos5-">http://www.openfusion.com.au/mrepo/centos5-</a>$ARCH/RPMS.of/
+rpm -Uvh $OF_MREPO/openfusion-release-0.3-1.of.noarch.rpm
+yum install kvm kmod-kvm qemu
+
+# Install the appropriate kernel module - either:
+modprobe kvm-intel
+# OR:
+modprobe kvm-amd
+lsmod | grep kvm
+
+# Check the kvm device exists
+ls -l /dev/kvm
+
+# I like to run my virtual machines as a 'kvm' user, not as root
+chgrp kvm /dev/kvm
+chmod 660 /dev/kvm
+ls -l /dev/kvm
+useradd -r -g kvm kvm
+
+# Create a disk image to use
+cd /data/images
+IMAGE=centos5x.img
+# Note that the specified size is a maximum - the image only uses what it needs
+qemu-img create -f qcow2 $IMAGE 10G
+chown kvm $IMAGE
+
+# Boot an install ISO on your image and do the install
+MEM=1024
+ISO=/path/to/CentOS-5.2-x86_64-bin-DVD.iso
+# ISO=/path/to/WinXP.iso
+qemu-kvm -hda $IMAGE -m ${MEM:-512} -cdrom $ISO -boot d
+# I usually just do a minimal install with std defaults and dhcp, and configure later
+
+# After your install has completed restart without the -boot parameter
+# This should have outgoing networking working, but pings don't work (!)
+qemu-kvm -hda $IMAGE -m ${MEM:-512} &amp;
+</pre>
+
+<p>That should be sufficient to get you up and running with basic outgoing
+networking (for instance as a test desktop instance). In qemu terms this
+is using 'user mode' networking which is easy but slow, so if you want
+better performance, or if you want to allow incoming connections (e.g. as
+a server) you need some extra magic, which I'll cover in a
+"subsequent post":kvm_bridging.</p>
+<div class="comments"><a href="/linux/basic_kvm_on_centos5#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+<a href="/index4" class="older">&laquo; Older posts</a>
+<a href="/index2" class="newer">Newer posts &raquo;</a>
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

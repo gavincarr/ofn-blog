@@ -1,0 +1,1815 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/centos/index.atom"/>
+  <updated>2019-05-05T06:31:49Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/centos/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Simple dual upstream gateways in CentOS, revisited]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dual_upstream_gateways_in_centos_revisited"/>
+    <id>tag:openfusion.net,2019:/linux/dual_upstream_gateways_in_centos_revisited</id>
+    <published>2019-05-05T00:00:00Z</published>
+    <updated>2019-05-05T06:31:49Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Recently had to setup a few servers that needed dual upstream gateways,
+and used an <a href="/linux/dual_upstream_gateways_in_centos">ancient blog post</a>
+I wrote 11 years ago (!) to get it all working. This time around I hit a
+gotcha that I hadn't noted in that post, and used a simpler method to
+define the rules, so this is an updated version of that post.</p>
+
+<p>Situation: you have two upstream gateways (<code>gw1</code> and <code>gw2</code>) on separate
+interfaces and subnets on your linux server. Your default route is via <code>gw1</code>
+(so all outward traffic, and most incoming traffic goes via that), but you
+want to be able to use <code>gw2</code> as an alternative ingress pathway, so that
+packets that have come in on <code>gw2</code> go back out that interface.</p>
+
+<p>(Everything below done as root, so <code>sudo -i</code> first if you need to.)</p>
+
+<p>1) First, define a few variables to make things easier to modify/understand:</p>
+
+<pre class="sh_sh">
+# The device/interface on the `gw2` subnet
+GW2_DEV=eth1
+# The ip address of our `gw2` router
+GW2_ROUTER_ADDR=172.16.2.254
+# Our local ip address on the `gw2` subnet i.e. $GW2_DEV's address
+GW2_LOCAL_ADDR=172.16.2.10
+</pre>
+
+<p>2) The gotcha I hit was that 'strict reverse-path filtering' in the kernel
+will drop all asymmetrically routed entirely, which will kill our response
+traffic. So the first thing to do is make sure that is either turned off
+or set to 'loose' instead of 'strict':</p>
+
+<pre class="sh_sh">
+# Check the rp_filter setting for $GW2_DEV
+# A value of '0' means rp_filtering is off, '1' means 'strict', and '2' means 'loose'
+$ cat /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+1
+# For our purposes values of either '0' or '2' will work. '2' is slightly
+# more conservative, so we'll go with that.
+echo 2 &gt; /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+$ cat /proc/sys/net/ipv4/conf/$GW2_DEV/rp_filter
+2
+</pre>
+
+<p>3) Define an extra routing table called <code>gw2</code> e.g.</p>
+
+<pre class="sh_sh">
+$ cat /etc/iproute2/rt_tables
+#
+# reserved values
+#
+255     local
+254     main
+253     default
+0       unspec
+#
+# local tables
+#
+102     gw2
+#
+</pre>
+
+<p>4) Add a default route via <code>gw2</code> (here 172.16.2.254) to the <code>gw2</code> routing table:</p>
+
+<pre class="sh_sh">
+$ echo "default table gw2 via $GW2_ROUTER_ADDR" &gt; /etc/sysconfig/network-scripts/route-${GW2_DEV}
+$ cat /etc/sysconfig/network-scripts/route-${GW2_DEV}
+default table gw2 via 172.16.2.254
+</pre>
+
+<p>5) Add an iproute 'rule' saying that packets that come in on our $GW2_LOCAL_ADDR
+should use routing table <code>gw2</code>:</p>
+
+<pre class="sh_sh">
+$ echo "from $GW2_LOCAL_ADDR table gw2" &gt; /etc/sysconfig/network-scripts/rule-${GW2_DEV}
+$ cat /etc/sysconfig/network-scripts/rule-${GW2_DEV}
+from 172.16.2.10 table gw2
+</pre>
+
+<p>6) Take $GW2_DEV down and back up again, and test:</p>
+
+<pre class="sh_sh">
+$ ifdown $GW2_DEV
+$ ifup $GW2_DEV
+
+# Test that incoming traffic works as expected e.g. on an external server
+$ ssh -v server-via-gw2
+</pre>
+
+<p>For more, see:</p>
+
+<ul>
+<li><a href="http://lartc.org/lartc.html">Linux Advanced Routing and Traffic Control HOWTO</a></li>
+<li><a href="http://www.policyrouting.org/PolicyRoutingBook/ONLINE/TOC.html">Policy Routing With Linux Book</a></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Setting up a file transfer host]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/transfer_host"/>
+    <id>tag:openfusion.net,2018:/sysadmin/transfer_host</id>
+    <published>2018-02-09T00:00:00Z</published>
+    <updated>2018-02-09T05:02:43Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Had to setup a new file transfer host recently, with the following requirements:</p>
+
+<ul>
+<li>individual login accounts required (for customers, no anonymous access)</li>
+<li>support for (secure) downloads, ideally via a browser (no special software required)</li>
+<li>support for (secure) uploads, ideally via sftp (most of our customers are familiar with ftp)</li>
+</ul>
+
+<p>Our target was RHEL/CentOS 7, but this should transfer to other linuxes pretty
+readily.</p>
+
+<p>Here's the schema we ended up settling on, which seems to give us a good mix of
+security and flexibility.</p>
+
+<ul>
+<li>use apache with HTTPS and PAM with local accounts, one per customer, and <code>nologin</code>
+shell accounts</li>
+<li>users have their own groups (group=<code>$USER</code>), and also belong to the <code>sftp</code> group</li>
+<li>we use the <code>users</code> group for internal company accounts, but NOT for customers</li>
+<li>customer data directories live in /data</li>
+<li>we use a 3-layer hierarchy for security: <code>/data/chroot_$USER/$USER</code>
+are created with a <code>nologin</code> shell</li>
+<li>the <code>/data/chroot_$USER</code> directory must be owned by <code>root:$USER</code>, with
+permissions <code>750</code>, and is used for an sftp chroot directory (not writeable
+by the user)</li>
+<li>the next-level <code>/data/chroot_$USER/$USER</code> directory should be owned by <code>$USER:users</code>,
+with permissions <code>2770</code> (where <code>users</code> is our internal company user group, so both
+the customer and our internal users can write here)</li>
+<li>we also add an ACL to <code>/data/chroot_$USER</code> to allow the company-internal <code>users</code>
+group read/search access (but not write)</li>
+</ul>
+
+<p>We just use openssh <code>internal-sftp</code> to provide sftp access, with the following config:</p>
+
+<pre class="sh_sh">
+Subsystem sftp internal-sftp
+Match Group sftp
+  ChrootDirectory /data/chroot_%u
+  X11Forwarding no
+  AllowTcpForwarding no
+  ForceCommand internal-sftp -d /%u
+</pre>
+
+<p>So we chroot sftp connections to <code>/data/chroot_$USER</code> and then (via the <code>ForceCommand</code>)
+chdir to <code>/data/chroot_$USER/$USER</code>, so they start off in the writeable part of their
+tree. (If they bother to <code>pwd</code>, they see that they're in <code>/$USER</code>, and they can chdir
+up a level, but there's nothing else there except their <code>$USER</code> directory, and they
+can't write to the chroot.)</p>
+
+<p>Here's a slightly simplified version of the <code>newuser</code> script we use:</p>
+
+<pre class="sh_sh">
+die() {
+  echo $*
+  exit 1
+}
+
+test -n "$1" || die "usage: $(basename $0) &lt;username&gt;"
+
+USERNAME=$1
+
+# Create the user and home directories
+mkdir -p /data/chroot_$USERNAME/$USERNAME
+useradd --user-group -G sftp -d /data/chroot_$USERNAME/$USERNAME -s /sbin/nologin $USERNAME
+
+# Set home directory permissions
+chown root:$USERNAME /data/chroot_$USERNAME
+chmod 750 /data/chroot_$USERNAME
+setfacl -m group:users:rx /data/chroot_$USERNAME
+chown $USERNAME:users /data/chroot_$USERNAME/$USERNAME
+chmod 2770 /data/chroot_$USERNAME/$USERNAME
+
+# Set user password manually
+passwd $USERNAME
+</pre>
+
+<p>And we add an apache config file like the following to <code>/etc/httpd/user.d</code>:</p>
+
+<pre class="sh_sh">
+Alias /CUSTOMER /data/chroot_CUSTOMER/CUSTOMER
+&lt;Directory /data/chroot_CUSTOMER/CUSTOMER&gt;
+Options +Indexes
+Include "conf/auth.conf"
+Require user CUSTOMER
+&lt;/Directory&gt;
+</pre>
+
+<p>(with <code>CUSTOMER</code> changed to the local username), and where <code>conf/auth.conf</code> has
+the authentication configuration against our local PAM users and allows internal
+company users access.</p>
+
+<p>So far so good, but how do we restrict customers to their own <code>/CUSTOMER</code> tree?</p>
+
+<p>That's pretty easy too - we just disallow customers from accessing our apache document
+root, and redirect them to a magic '/user' endpoint using an <code>ErrorDocument 403</code>
+directive:</p>
+
+<pre class="sh_sh">
+&lt;Directory /var/www/html&gt;
+Options +Indexes +FollowSymLinks
+Include "conf/auth.conf"
+# Any user not in auth.conf, redirect to /user
+ErrorDocument 403 "/user"
+&lt;/Directory&gt;
+</pre>
+
+<p>with <code>/user</code> defined as follows:</p>
+
+<pre class="sh_sh">
+# Magic /user endpoint, redirecting to /$USERNAME
+&lt;Location /user&gt;
+Include "conf/auth.conf"
+Require valid-user
+RewriteEngine On
+RewriteCond %{LA-U:REMOTE_USER} ^[a-z].*
+RewriteRule ^\/(.*)$ /%{LA-U:REMOTE_USER}/ [R]
+&lt;/Location&gt;
+</pre>
+
+<p>The combination of these two says that any valid user <em>NOT</em> in auth.conf should
+be redirected to their own <code>/CUSTOMER</code> endpoint, so each customer user lands
+there, and can't get anywhere else.</p>
+
+<p>Works well, no additional software is required over vanilla apache and openssh,
+and it still feels relatively simple, while meeting our security requirements.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[ThinkPad X250 on CentOS 7]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/x250_centos"/>
+    <id>tag:openfusion.net,2015:/linux/x250_centos</id>
+    <published>2015-10-06T00:00:00Z</published>
+    <updated>2015-10-07T01:10:48Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Wow, almost a year since the last post. Definitely time to reboot the blog.</p>
+
+<p>Got to replace my aging ThinkPad X201 with a lovely shiny new
+<a href="http://shop.lenovo.com/us/en/laptops/thinkpad/x-series/x250/">ThinkPad X250</a>
+over the weekend. Specs are:</p>
+
+<ul>
+<li>CPU: Intel(R) Core(TM) i5-5300U CPU @ 2.30GHz</li>
+<li>RAM: 16GB PC3-12800 DDR3L SDRAM 1600MHz SODIMM</li>
+<li>Disk: 256GB SSD (swapped out for existing Samsung SSD)</li>
+<li>Display: 12.5" 1920x1080 IPS display, 400nit, non-touch</li>
+<li>Graphics: Intel Graphics 5500</li>
+<li>Wireless: Intel 7265 AC/B/G/N Dual Band Wireless and Bluetooth 4.0</li>
+<li>Batteries: 1 3-cell internal, 1 6-cell hot-swappable</li>
+</ul>
+
+<p>A very nice piece of kit!</p>
+
+<p>Just wanted to document what works and what doesn't (so far) on my standard OS,
+CentOS 7, with RH kernel 3.10.0-229.11.1. I had to install the following
+additional packages:</p>
+
+<ul>
+<li>iwl7265-firmware (for wireless support)</li>
+<li>acpid (for the media buttons)</li>
+</ul>
+
+<p>Working so far:</p>
+
+<ul>
+<li>media buttons (Fn + F1/mute, F2/softer, F3/louder - see below for configuration)</li>
+<li>wifi button (Fn + F8 - worked out of the box)</li>
+<li>keyboard backlight (Fn + space, out of the box)</li>
+<li>sleep/resume (out of the box)</li>
+<li>touchpad hard buttons (see below)</li>
+<li>touchpad soft buttons (out of the box)</li>
+</ul>
+
+<p>Not working / unconfigured so far:</p>
+
+<ul>
+<li>brightness buttons (Fn + F5/F6)</li>
+<li>fingerprint reader (supposedly works with <code>fprintd</code>)</li>
+</ul>
+
+<p>Not working / no ACPI codes:</p>
+
+<ul>
+<li>mute microphone button (Fn + F4)</li>
+<li>application buttons (Fn + F9-F12)</li>
+</ul>
+
+<p>Uncertain/not tested yet:</p>
+
+<ul>
+<li>switch video mode (Fn + F7)</li>
+</ul>
+
+<p>To get the touchpad working I needed to use the "evdev" driver rather than the
+"Synaptics" one - I added the following as <code>/etc/X11/xorg.conf.d/90-evdev.conf</code>:</p>
+
+<pre class="sh_xorg">
+Section "InputClass"
+  Identifier "Touchpad/TrackPoint"
+  MatchProduct "PS/2 Synaptics TouchPad"
+  MatchDriver "evdev"
+  Option "EmulateWheel" "1"
+  Option "EmulateWheelButton" "2"
+  Option "Emulate3Buttons" "0"
+  Option "XAxisMapping" "6 7"
+  Option "YAxisMapping" "4 5"
+EndSection
+</pre>
+
+<p>This gives me 3 working hard buttons above the touchpad, including middle-mouse-
+button for paste.</p>
+
+<p>To get fonts scaling properly I needed to add a monitor section as
+<code>/etc/X11/xorg.conf.d/50-monitor.conf</code>, specifically for the <code>DisplaySize</code>:</p>
+
+<pre class="sh_xorg">
+Section "Monitor"
+  Identifier    "Monitor0"
+  VendorName    "Lenovo ThinkPad"
+  ModelName     "X250"
+  DisplaySize   276 155
+  Option        "DPMS"
+EndSection
+</pre>
+
+<p>and also set the dpi properly in my <code>~/.Xdefaults</code>:</p>
+
+<pre class="sh_sh">
+*.dpi: 177
+</pre>
+
+<p>This fixes font size nicely in Firefox/Chrome and terminals for me.</p>
+
+<p>I also found my mouse movement was too slow, which I fixed with:</p>
+
+<pre class="sh_sh">
+xinput set-prop 11 "Device Accel Constant Deceleration" 0.7
+</pre>
+
+<p>(which I put in my old-school <code>~/.xsession</code> file).</p>
+
+<p>Finally, getting the media keys involved installing acpid and setting up
+the appropriate magic in 3 files in <code>/etc/acpid/events</code>:</p>
+
+<pre class="sh_sh">
+# /etc/acpi/events/volumedown
+event=button/volumedown
+action=/etc/acpi/actions/volume.sh down
+
+# /etc/acpi/events/volumeup
+event=button/volumeup
+action=/etc/acpi/actions/volume.sh up
+
+# /etc/acpi/events/volumemute
+event=button/mute
+action=/etc/acpi/actions/volume.sh mute
+</pre>
+
+<p>Those files capture the ACPI events and handle them via a custom script in
+<code>/etc/acpi/actions/volume.sh</code>, which uses <code>amixer</code> from <code>alsa-utils</code>. Volume
+control worked just fine, but muting was a real pain to get working correctly
+due to what seems like a bug in amixer - <code>amixer -c1 sset Master playback toggle</code>
+doesn't toggle correctly - it mutes fine, but then doesn't unmute all
+the channels it mutes!</p>
+
+<p>I worked around it by figuring out the specific channels that <code>sset Master</code>
+was muting, and then handling them individually, but it's definitely not as clean:</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+#
+# /etc/acpi/actions/volume.sh (must be executable)
+#
+
+PATH=/usr/bin
+
+die() {
+  echo $*
+  exit 1
+}
+usage() {
+  die "usage: $(basename $0) up|down|mute"
+}
+
+test -n "$1" || usage
+
+ACTION=$1
+shift
+
+case $ACTION in
+  up)
+    amixer -q -c1 -M sset Master 5%+ unmute
+    ;;
+  down)
+    amixer -q -c1 -M sset Master 5%- unmute
+    ;;
+  mute)
+    # Ideally the next command should work, but it doesn't unmute correctly
+#   amixer -q -c1 sset Master playback toggle
+
+    # Manual version for ThinkPad X250 channels
+    # If adapting for another machine, 'amixer -C$DEV contents' is your friend (NOT 'scontents'!)
+    SOUND_IS_OFF=$(amixer -c1 cget iface=MIXER,name='Master Playback Switch' | grep 'values=off')
+    if [ -n "$SOUND_IS_OFF" ]; then
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    on
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' on
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   on
+    else
+      amixer -q -c1 cset iface=MIXER,name='Master Playback Switch'    off
+      amixer -q -c1 cset iface=MIXER,name='Headphone Playback Switch' off
+      amixer -q -c1 cset iface=MIXER,name='Speaker Playback Switch'   off
+    fi
+    ;;
+  *)
+    usage
+    ;;
+esac
+</pre>
+
+<p>So in short, really pleased with the X250 so far - the screen is lovely, battery
+life seems great, I'm enjoying the keyboard, and most things have Just
+Worked or have been pretty easily configurable with CentOS. Happy camper!</p>
+
+<p>References:</p>
+
+<ul>
+<li><a href="https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250">https://wiki.archlinux.org/index.php/Lenovo_ThinkPad_X250</a></li>
+<li><a href="http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/">http://vimtips.org/2015/02/20/ubuntu-1410-and-lenovo-thinkpad-x250/</a></li>
+<li><a href="http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250">http://askubuntu.com/questions/586648/how-to-enable-physical-trackpoint-buttons-in-lenovo-x250</a></li>
+<li><a href="https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/">https://www.reddit.com/r/thinkpad/comments/2ysing/experiences_with_the_x250_and_ubuntu/</a></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Fujitsu ScanSnap 1300i on RHEL/CentOS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/scansnap_1300i"/>
+    <id>tag:openfusion.net,2014:/linux/scansnap_1300i</id>
+    <published>2014-09-21T00:00:00Z</published>
+    <updated>2014-09-21T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Just picked up a shiny new Fujitsu ScanSnap 1300i ADF scanner to get
+more serious about less paper.</p>
+
+<p><img src="/public/images/scansnap_1300i.jpg" alt="Fujitsu ScanSnap 1300i" id="fujitsuscansnap1300i"></p>
+
+<p>I chose the 1300i on the basis of the nice small form factor, and that SANE
+<a href="http://www.sane-project.org/cgi-bin/driver.pl?manu=fujitsu&amp;model=scansnap&amp;bus=any&amp;v=&amp;p">reports</a>
+it having 'good' support with current SANE backends. I'd also been able
+to find success stories of other linux users getting the similar S1300
+working okay:</p>
+
+<ul>
+<li><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux"><a href="http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux">http://luuklangens.nl/blog/howto-fujitsu-scansnap-s1300-s300-ubuntu-linux</a></a></li>
+<li><a href="http://polyoperable.cmready.com/?p=206"><a href="http://polyoperable.cmready.com/?p=206">http://polyoperable.cmready.com/?p=206</a></a></li>
+<li><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu"><a href="https://klein2.de/39-fujitsuscansnaps1300ubuntu">https://klein2.de/39-fujitsuscansnaps1300ubuntu</a></a></li>
+</ul>
+
+<p>Here's my experience getting the S1300i up and running on CentOS 6.</p>
+
+<p>I had the following packages already installed on my CentOS 6
+workstation, so I didn't need to install any new software:</p>
+
+<ul>
+<li>sane-backends</li>
+<li>sane-backends-libs</li>
+<li>sane-frontends</li>
+<li>xsane</li>
+<li>gscan2pdf (from rpmforge)</li>
+<li>gocr (from rpmforge)</li>
+<li>tesseract (from <a href="http://ofn.me/ofrepo">my repo</a>)</li>
+</ul>
+
+<p>I plugged the S1300i in (via the dual USB cables instead of the power
+supply - nice!), turned it on (by opening the top cover) and then ran
+<code>sudo sane-find-scanner</code>. All good:</p>
+
+<pre class="sh_sh">
+found USB scanner (vendor=0x04c5 [FUJITSU], product=0x128d [ScanSnap S1300i]) at libusb:001:013
+# Your USB scanner was (probably) detected. It may or may not be supported by
+# SANE. Try scanimage -L and read the backend's manpage.
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - no scanner found.</p>
+
+<p>I downloaded the S1300 firmware Luuk had provided in his post and
+installed it into <code>/usr/share/sane/epjitsu</code>, and then updated
+<code>/etc/sane.d/epjitsu.conf</code> to reference it:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300_0C26.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Ran <code>sudo scanimage -L</code> - still no scanner found. Hmmm.</p>
+
+<p>Rebooted into windows, downloaded the Fujitsu ScanSnap Manager package
+and installed it. Grubbed around in C:/Windows and found the following 4
+firmware packages:</p>
+
+<ul>
+<li><a href="/public/files/300_0C00.nal">300_0C00.nal</a></li>
+<li><a href="/public/files/1100_0A00.nal">1100_0A00.nal</a></li>
+<li><a href="/public/files/1300_0C26.nal">1300_0C26.nal</a></li>
+<li><a href="/public/files/1300i_0D12.nal">1300i_0D12.nal</a></li>
+</ul>
+
+<p>Copied the firmware onto another box, and rebooted back into linux.
+Copied the 4 new firmware files into <code>/usr/share/sane/epjitsu</code> and
+updated <code>/etc/sane.d/epjitsu.conf</code> to try the 1300i firmware:</p>
+
+<pre class="sh_sh">
+# Fujitsu S1300i
+firmware /usr/share/sane/epjitsu/1300i_0D12.nal
+usb 0x04c5 0x128d
+</pre>
+
+<p>Close and re-open the S1300i (i.e. restart, just to be sure), and
+retried <code>sudo scanimage -L</code>. And lo, this time the scanner whirrs
+briefly and ... victory!</p>
+
+<pre class="sh_sh">
+$ sudo scanimage -L
+device 'epjitsu:libusb:001:014' is a FUJITSU ScanSnap S1300i scanner
+</pre>
+
+<p>I start <code>gscan2pdf</code> to try some scanning goodness. Eeerk: "No devices
+found". Hmmm. How about <code>sudo gscan2pdf</code>? Ahah, success - "FUJITSU
+ScanSnap S1300i" shows up in the Device dropdown.</p>
+
+<p>I exit, and google how to deal with the permissions problem. Looks like
+the usb device gets created by udev as root:root 0664, and I need 'rw'
+permissions for scanning:</p>
+
+<pre class="sh_sh">
+$ ls -l /dev/bus/usb/001/014
+crw-rw-r--. 1 root root 189, 13 Sep 20 20:50 /dev/bus/usb/001/014
+</pre>
+
+<p>The fix is to add a <code>scanner</code> group and local udev rule to use that
+group when creating the device path:</p>
+
+<pre class="sh_sh">
+# Add a scanner group (analagous to the existing lp, cdrom, tape, dialout groups)
+$ sudo groupadd -r scanner
+# Add myself to the scanner group
+$ sudo useradd -aG scanner gavin
+# Add a udev local rule for the S1300i
+$ sudo vim /etc/udev/rules.d/99-local.rules
+# Added:
+# Fujitsu ScanSnap S1300i
+ATTRS{idVendor}=="04c5", ATTRS{idProduct}=="128d", MODE="0664", GROUP="scanner", ENV{libsane_matched}="yes"
+</pre>
+
+<p>Then logout and log back in to pickup the change in groups, and close
+and re-open the S1300i. If all is well, I'm now in the scanner group and
+can control the scanner sans sudo:</p>
+
+<pre class="sh_sh">
+# Check I'm in the scanner group now
+$ id
+uid=900(gavin) gid=100(users) groups=100(users),10(wheel),487(scanner)
+# Check I can scanimage without sudo
+$ scanimage -L
+device 'epjitsu:libusb:001:016' is a FUJITSU ScanSnap S1300i scanner
+# Confirm the permissions on the udev path (adjusted to match the new libusb path)
+$ ls -l /dev/bus/usb/001/016
+crw-rw-r--. 1 root scanner 189, 15 Sep 20 21:30 /dev/bus/usb/001/016
+# Success!
+</pre>
+
+<p>Try <code>gscan2pdf</code> again, and this time it works fine without sudo!</p>
+
+<p>And so far gscan2pdf 1.2.5 seems to work pretty nicely. It handles both
+simplex and duplex scans, and both the cleanup phase (using <code>unpaper</code>)
+and the OCR phase (with either <code>gocr</code> or <code>tesseract</code>) work without
+problems. <code>tesseract</code> seems to perform markedly better than <code>gocr</code> so
+far, as seems pretty typical.</p>
+
+<p>So thus far I'm a pretty happy purchaser. On to a paperless
+searchable future!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Yum Error Performing Checksum]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/yum_error_performing_checksum"/>
+    <id>tag:openfusion.net,2012:/linux/yum_error_performing_checksum</id>
+    <published>2012-05-08T00:00:00Z</published>
+    <updated>2012-05-08T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Ok, this has bitten me enough times now that I'm going to blog it so I
+don't forget it again.</p>
+
+<p>Symptom: you're doing a yum update on a centos5 or rhel5 box, using rpms
+from a repository on a centos6 or rhel6 server (or anywhere else with
+a more modern <code>createrepo</code> available), and you get errors like this:</p>
+
+<pre><code><a href="http://example.com/repodata/filelists.sqlite.bz2:">http://example.com/repodata/filelists.sqlite.bz2:</a> [Errno -3] Error performing checksum
+<a href="http://example.com/repodata/primary.sqlite.bz2:">http://example.com/repodata/primary.sqlite.bz2:</a> [Errno -3] Error performing checksum
+</code></pre>
+
+<p>What this really means that yum is too stupid to calculate the sha256
+checksum correctly (and also too stupid to give you a sensible error
+message like "Sorry, primary.sqlite.bz2 is using a sha256 checksum,
+but I don't know how to calculate that").</p>
+
+<p>The fix is simple:</p>
+
+<pre><code>yum install python-hashlib
+</code></pre>
+
+<p>from either rpmforge or epel, which makes the necessary libraries
+available for yum to calculate the new checksums correctly. Sorted.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[AoE on RHEL/CentOS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/aoe_on_rhel_centos"/>
+    <id>tag:openfusion.net,2012:/linux/aoe_on_rhel_centos</id>
+    <published>2012-01-13T00:00:00Z</published>
+    <updated>2012-07-24T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p><strong>Updated 2012-07-24:</strong> packages updated to aoe-80 and aoetools-34,
+respectively.</p>
+
+<p><br></p>
+
+<p>I'm a big fan of <a href="http://www.coraid.com/">Coraid</a> and their relatively
+low-cost <a href="http://www.coraid.com/products/san_storage">storage units</a>.
+I've been using them for 5+ years now, and they've always been pretty
+well engineered, reliable, and performant.</p>
+
+<p>They talk <a href="http://en.wikipedia.org/wiki/ATA_over_Ethernet">ATA-over-Ethernet (AoE)</a>,
+which is a very simple non-routable protocol for transmitting ATA
+commands directly via Ethernet frames, without the overhead of higher
+level layers like IP and TCP. So they're a lighter protocol than
+something like iSCSI, and so theoretically higher performance.</p>
+
+<p>One issue with them on linux is that the in-kernel 'aoe' driver is
+typically pretty old. Coraid's
+<a href="http://support.coraid.com/support/linux/">latest aoe driver</a> is version
+78, for instance, while the RHEL6 kernel (2.6.32) comes with aoe v47,
+and the RHEL5 kernel (2.6.18) comes with aoe v22. So updating to the
+latest version is highly recommended, but also a bit of a pain, because
+if you do it manually it has to be recompiled for each new kernel
+update.</p>
+
+<p>The modern way to handle this is to use a
+<a href="http://elrepo.org/tiki/FAQ">kernel-ABI tracking kmod</a>, which gives you
+a driver that will work across multiple kernel updates for a given EL
+generation, without having to recompile each time.</p>
+
+<p>So I've created a kmod-aoe package that seems to work nicely here. It's
+downloadable below, or you can install it from my
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">yum repository</a>.
+The kmod depends on the 'aoetools' package, which supplies the command
+line utilities for managing your AoE devices.</p>
+
+<p>kmod-aoe (v80):</p>
+
+<ul>
+<li>SRPM: <a href="http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm"><a href="http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm">http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm</a></a></li>
+<li>CentOS5-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm</a></a></li>
+<li>CentOS6-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm</a></a></li>
+</ul>
+
+<p>aoetools (v34):</p>
+
+<ul>
+<li>SRPM: <a href="http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm"><a href="http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm">http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm</a></a></li>
+<li>CentOS5-i386 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm">http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm</a></a></li>
+<li>CentOS5-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm</a></a></li>
+<li>CentOS6-i386 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm">http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm</a></a></li>
+<li>CentOS6-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm</a></a></li>
+</ul>
+
+<p>There's an init script in the aoetools package that loads the kernel module,
+activates any configured LVM volume groups, and mounts any filesystems.
+All configuration is done via <code>/etc/sysconfig/aoe</code>.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[OpenLDAP Tips and Tricks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/openldap_tips_and_tricks"/>
+    <id>tag:openfusion.net,2011:/linux/openldap_tips_and_tricks</id>
+    <published>2011-10-28T00:00:00Z</published>
+    <updated>2011-11-14T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Having spent too much of this week debugging problems around migrating
+ldap servers from RHEL5 to RHEL6, here are some miscellaneous notes
+to self:</p>
+
+<ol>
+<li><p>The service is named <code>ldap</code> on RHEL5, and <code>slapd</code> on RHEL6 e.g.
+you do <code>service ldap start</code> on RHEL5, but <code>service slapd start</code>
+on RHEL6</p></li>
+<li><p>On RHEL6, you want all of the following packages installed on your clients:</p>
+
+<pre><code>yum install openldap-clients pam_ldap nss-pam-ldapd
+</code></pre></li>
+<li><p>This seems to be the magic incantation that works for me (with real SSL
+certificates, though):</p>
+
+<pre><code>authconfig --enableldap --enableldapauth \
+  --ldapserver ldap.example.com \
+  --ldapbasedn="dc=example,dc=com" \
+  --update
+</code></pre></li>
+<li><p>Be aware that there are <em>multiple</em> ldap configuration files involved now.
+All of the following end up with ldap config entries in them and need to
+be checked:</p>
+
+<ul>
+<li>/etc/openldap/ldap.conf</li>
+<li>/etc/pam_ldap.conf</li>
+<li>/etc/nslcd.conf</li>
+<li>/etc/sssd/sssd.conf</li>
+</ul>
+
+<p>Note too that <code>/etc/openldap/ldap.conf</code> uses uppercased directives (e.g. <code>URI</code>)
+that get lowercased in the other files (<code>URI</code> -> <code>uri</code>). Additionally, some
+directives are confusingly renamed as well - e.g. <code>TLA_CACERT</code> in
+<code>/etc/openldap/ldap.conf</code> becomes <code>tla_cacertfile</code> in most of the others.
+:-(</p></li>
+<li><p>If you want to do SSL or TLS, you should know that the default behaviour
+is for ldap clients to verify certificates, and give misleading bind errors
+if they can't validate them. This means:</p>
+
+<ul>
+<li><p>if you're using self-signed certificates, add <code>TLS_REQCERT allow</code> to
+<code>/etc/openldap/ldap.conf</code> on your clients, which means allow certificates
+the clients can't validate</p></li>
+<li><p>if you're using CA-signed certificates, and want to verify them, add
+your CA PEM certificate to a directory of your choice (e.g.
+<code>/etc/openldap/certs</code>, or <code>/etc/pki/tls/certs</code>, for instance), and point
+to it using <code>TLA_CACERT</code> in <code>/etc/openldap/ldap.conf</code>, and
+<code>tla_cacertfile</code> in <code>/etc/ldap.conf</code>.</p></li>
+</ul></li>
+<li><p>RHEL6 uses a new-fangled <code>/etc/openldap/slapd.d</code> directory for the old
+<code>/etc/openldap/slapd.conf</code> config data, and the
+<a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Guide</a>
+tells you to how to convert from one to the other. But if you simply
+rename the default <code>slapd.d</code> directory, slapd will use the old-style
+<code>slapd.conf</code> file quite happily, which is much easier to read/modify/debug,
+at least while you're getting things working.</p></li>
+<li><p>If you run into problems on the server, there are lots of helpful utilities
+included with the <code>openldap-servers</code> package. Check out the manpages for
+<code>slaptest(8)</code>, <code>slapcat(8)</code>, <code>slapacl(8)</code>, <code>slapadd(8)</code>, etc.</p></li>
+</ol>
+
+<p>Further reading:</p>
+
+<ul>
+<li><a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Planning Guide</a></li>
+<li><a href="http://people.redhat.com/alikins/ldap/ldap.html"><a href="http://people.redhat.com/alikins/ldap/ldap.html">http://people.redhat.com/alikins/ldap/ldap.html</a></a></li>
+<li><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate"><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate">http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate</a></a></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[rpm-find-changes]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/rpm_find_changes"/>
+    <id>tag:openfusion.net,2011:/linux/rpm_find_changes</id>
+    <published>2011-10-18T00:00:00Z</published>
+    <updated>2011-10-18T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>rpm-find-changes is a little script I wrote a while ago for rpm-based
+systems (RedHat, CentOS, Mandriva, etc.). It finds files in a filesystem
+tree that are not owned by any rpm package (orphans), or are modified
+from the version distributed with their rpm. In other words, any file
+that has been introduced or changed from it's distributed version.</p>
+
+<p>It's intended to help identify candidates for backup, or just for
+tracking interesting changes. I run it nightly on /etc on most of my
+machines, producing a list of files that I copy off the machine (using
+another tool, which I'll blog about later) and store in a git
+repository.</p>
+
+<p>I've also used it for tracking changes to critical configuration trees
+across multiple machines, to make sure everything is kept in sync, and
+to be able to track changes over time.</p>
+
+<p>Available on github:
+<a href="https://github.com/gavincarr/rpm-find-changes"><a href="https://github.com/gavincarr/rpm-find-changes">https://github.com/gavincarr/rpm-find-changes</a></a></p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Google Hangout on CentOS 6]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/google-hangouts-on-centos"/>
+    <id>tag:openfusion.net,2011:/linux/google-hangouts-on-centos</id>
+    <published>2011-08-08T00:00:00Z</published>
+    <updated>2011-08-08T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Kudos to Google for providing linux plugins for their
+<a href="http://google.com/">Google Plus</a>+
+Hangouts (a multi-way video chat system), for both debian-based and
+rpm-based systems. The library requirements don't seem to be
+documented anywhere though, so here's the magic incantation required
+for installation on CentOS6 x86_64:</p>
+
+<pre class="sh_sh">
+yum install libstdc++.i686 gtk2.i686 \
+  libXrandr.i686 libXcomposite.i686 libXfixes.i686 \
+  pulseaudio-libs.i686 alsa-lib.i686
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Exploring Riak]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/exploring_riak"/>
+    <id>tag:openfusion.net,2010:/sysadmin/exploring_riak</id>
+    <published>2010-11-16T00:00:00Z</published>
+    <updated>2010-11-16T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Been playing with <a href="http://www.basho.com/Riak.html">Riak</a> recently, which is
+one of the modern dynamo-derived nosql databases (the other main ones being
+Cassandra and Voldemort). We're evaluating it for use as a really large
+<a href="http://code.google.com/p/brackup/">brackup</a> datastore, the primary attraction
+being the near linear scalability available by adding (relatively cheap) new
+nodes to the cluster, and decent availability options in the face of node
+failures.</p>
+
+<p>I've built riak packages for RHEL/CentOS 5, available at my
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">repository</a>,
+and added support for a riak 'target' to the
+<a href="http://search.cpan.org/dist/Brackup/">latest version (1.10)</a> of brackup
+(packages also available at my repo).</p>
+
+<p>The first thing to figure out is the maximum number of nodes you expect
+your riak cluster to get to. This you use to size the <code>ring_creation_size</code>
+setting, which is the number of partitions the hash space is divided into.
+It must be a power of 2 (64, 128, 256, etc.), and the reason it's important
+is that it cannot be easily changed after the cluster has been created.
+The rule of thumb is that for performance you want at least 10 partitions
+per node/machine, so the default <code>ring_creation_size</code> of 64 is really only
+useful up to about 6 nodes. 128 scales to 10-12, 256 to 20-25, etc. For more
+info see the <a href="https://wiki.basho.com/display/RIAK/Configuration+Files">Riak Wiki</a>.</p>
+
+<p>Here's the script I use for configuring a new node on CentOS. The main
+things to tweak here are the <code>ring_creation_size</code> you want (here I'm using
+512, for a biggish cluster), and the interface to use to get the default ip
+address (here <code>eth0</code>, or you could just hardcode 0.0.0.0 instead of <code>$ip</code>).</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+# Riak configuration script for CentOS/RHEL
+
+# Install riak (and IO::Interface, for next)
+yum -y install riak perl-IO-Interface
+
+# To set app.config:web_ip to use primary ip, do:
+perl -MIO::Interface::Simple -i \
+  -pe "BEGIN { \$ip = IO::Interface::Simple-&gt;new(q/eth0/)-&gt;address; }
+      s/127\.0\.0\.1/\$ip/" /etc/riak/app.config
+
+# To add a ring_creation_size clause to app.config, do:
+perl -i \
+  -pe 's/^((\s*)%% riak_web_ip)/$2%% ring_creation_size is the no. of partitions to divide the hash
+$2%% space into (default: 64).
+$2\{ring_creation_size, 512\},
+
+$1/' /etc/riak/app.config
+
+# To set riak vm_args:name to hostname do:
+perl -MSys::Hostname -i -pe 's/127\.0\.0\.1/hostname/e' /etc/riak/vm.args
+
+# display (bits of) config files for checking
+echo
+echo '********************'
+echo /etc/riak/app.config
+echo '********************'
+head -n30 /etc/riak/app.config
+echo
+echo '********************'
+echo /etc/riak/vm.args
+echo '********************'
+cat /etc/riak/vm.args
+</pre>
+
+<p>Save this to a file called e.g. <code>riak_configure</code>, and then to configure a couple
+of nodes you do the following (note that <code>NODE</code> is any old internal hostname you use
+to ssh to the host in question, but <code>FIRST_NODE</code> needs to use the actual <code>-name</code>
+parameter defined in <code>/etc/riak/vm.args</code> on your first node):</p>
+
+<pre class="sh_sh">
+# First node
+NODE=node1
+cat riak_configure | ssh $NODE sh
+ssh $NODE 'chkconfig riak on; service riak start'
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+
+# All nodes after the first
+FIRST_NODE=riak@node1.example.com
+NODE=node2
+cat riak_configure | ssh $NODE sh
+ssh $NODE "chkconfig riak on; service riak start &amp;&amp; riak-admin join $FIRST_NODE"
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+</pre>
+
+<p>That's it. You should now have a working riak cluster accessible on port 8098 on your
+cluster nodes.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Remote Rebuild, CentOS-style]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/remote_rebuild_centos_style"/>
+    <id>tag:openfusion.net,2010:/linux/remote_rebuild_centos_style</id>
+    <published>2010-10-08T00:00:00Z</published>
+    <updated>2010-10-08T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p><em>Problem:</em> you've got a remote server that's significantly hosed, either
+through a screwup somewhere or a power outage that did nasty things to
+your root filesystem or something. You have no available remote hands,
+and/or no boot media anyway.</p>
+
+<p><em>Preconditions:</em> You have another server you can access on the same
+network segment, and remote access to the broken server, either through
+a DRAC or iLO type card, or through some kind of serial console server
+(like a Cyclades/Avocent box).</p>
+
+<p><em>Solution:</em> in extremis, you can do a remote rebuild. Here's the simplest
+recipe I've come up with. I'm rebuilding using centos5-x86_64 version
+5.5; adjust as necessary.</p>
+
+<p><strong>Note:</strong> <code>dnsmasq</code>, <code>mrepo</code> and <code>syslinux</code> are not core CentOS packages,
+so you need to enable the <a href="http://rpmrepo.org/RPMforge">rpmforge</a>
+repository to follow this recipe. This just involves:</p>
+
+<pre class="sh_sh">
+wget <a href="http://packages.sw.be/rpmforge-release/rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm">http://packages.sw.be/rpmforge-release/rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm</a>
+rpm -Uvh rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm
+</pre>
+
+<p>1. On your working box (which you're now going to press into service as a
+build server), install and configure <a href="http://www.thekelleys.org.uk/dnsmasq/">dnsmasq</a>
+to provide <code>dhcp</code> and <code>tftp</code> services:</p>
+
+<pre class="sh_sh">
+# Install dnsmasq
+yum install dnsmasq
+
+# Add the following lines to the bottom of your /etc/dnsmasq.conf file
+# Note that we don't use the following ip address, but the directive
+# itself is required for dnsmasq to turn dhcp functionality on
+dhcp-range=ignore,192.168.1.99,192.168.1.99
+# Here use the broken server's mac addr, hostname, and ip address
+dhcp-host=00:d0:68:09:19:80,broken.example.com,192.168.1.5,net:centos5x
+# Point the centos5x tag at the tftpboot environment you're going to setup
+dhcp-boot=net:centos5x,/centos5x-x86_64/pxelinux.0
+# And enable tftp
+enable-tftp
+tftp-root = /tftpboot
+#log-dhcp
+
+# Then start up dnsmasq
+service dnsmasq start
+</pre>
+
+<p>2. Install and configure <a href="http://dag.wieers.com/home-made/mrepo/">mrepo</a>
+to provide your CentOS build environment:</p>
+
+<pre class="sh_sh">
+# Install mrepo and syslinux
+yum install mrepo syslinux
+
+# Setup a minimal /etc/mrepo.conf e.g.
+cat &gt; /etc/mrepo.conf
+[main]
+srcdir = /var/mrepo
+wwwdir = /var/www/mrepo
+confdir = /etc/mrepo.conf.d
+arch = x86_64
+mailto = root@example.com
+smtp-server = localhost
+pxelinux = /usr/lib/syslinux/pxelinux.0
+tftpdir = /tftpboot
+
+[centos5]
+release = 5
+arch = x86_64
+metadata = repomd repoview
+name = Centos-$release $arch
+#iso = CentOS-$release.5-$arch-bin-DVD-?of2.iso
+#iso = CentOS-$release.5-$arch-bin-?of8.iso
+^D
+# (uncomment one of the iso lines above, either the DVD or the CD one)
+
+# Download the set of DVD or CD ISOs for the CentOS version you want
+# There are fewer DVD ISOs, but you need to use bittorrent to download
+mkdir -p /var/mrepo/iso
+cd /var/mrepo/iso
+elinks <a href="http://isoredirect.centos.org/centos/5.5/isos/x86_64/">http://isoredirect.centos.org/centos/5.5/isos/x86_64/</a>
+
+# Once your ISOs are available in /var/mrepo/iso, and the 'iso' line
+# in /etc/mrepo.conf updated appropriately, run mrepo itself
+mrepo -gvv
+</pre>
+
+<p>3. Finally, finish setting up your tftp environment. mrepo should have copied
+appropriate <code>pxelinux.0</code>, <code>initrd.img</code>, and <code>vmlinuz</code> files into your
+<code>/tftpboot/centos5-x86_64</code> directory, so all you need to supply is an
+appropriate grub boot config:</p>
+
+<pre class="sh_sh">
+cd /tftpboot/centos5-x86_64
+ls
+mkdir -p pxelinux.cfg
+
+# Setup a default grub config (adjust the serial/console and repo params as needed)
+cat &gt; pxelinux.cfg/default
+default linux
+serial 0,9600n8
+label linux
+  root (nd)
+  kernel vmlinuz
+  append initrd=initrd.img console=ttyS0,9600 repo=<a href="http://192.168.1.1/mrepo/centos5-x86_64">http://192.168.1.1/mrepo/centos5-x86_64</a>
+^D
+</pre>
+
+<p>Now get your server to do a PXE boot (via a boot option or the bios or whatever),
+and hopefully your broken server will find your dhcp/tftp environment and boot up
+in install mode, and away you go.</p>
+
+<p>If you have problems with the boot, try checking your <code>/var/log/messages</code> file on the
+boot server for hints.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Dell OMSA]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dell_omsa"/>
+    <id>tag:openfusion.net,2010:/linux/dell_omsa</id>
+    <published>2010-03-22T00:00:00Z</published>
+    <updated>2010-03-22T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Following on from my <a href="/linux/ipmi_on_centos">IPMI explorations</a>, here's the next
+chapter in my getting-down-and-dirty-with-dell-hardware-on-linux adventures.
+This time I'm setting up Dell's
+<a href="http://linux.dell.com/wiki/index.php/Repository/OMSA">OpenManage Server Administrator</a>
+software, primarily in order to explore being able to configure bios settings
+from within the OS. As before, I'm running CentOS 5, but OMSA supports any of
+RHEL4, RHEL5, SLES9, and SLES10, and various versions of Fedora Core and
+OpenSUSE.</p>
+
+<p>Here's what I did to get up and running:</p>
+
+<pre class="sh_sh">
+# Configure the Dell OMSA repository
+wget -O bootstrap.sh <a href="http://linux.dell.com/repo/hardware/latest/bootstrap.cgi">http://linux.dell.com/repo/hardware/latest/bootstrap.cgi</a>
+# Review the script to make sure you trust it, and then run it
+sh bootstrap.sh
+# OR, for CentOS5/RHEL5 x86_64 you can just install the following:
+rpm -Uvh <a href="http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/">http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/</a>\
+dell-omsa-repository-2-5.noarch.rpm
+
+# Install base version of OMSA, without gui (install srvadmin-all for more)
+yum install srvadmin-base
+
+# One of daemons requires /usr/bin/lockfile, so make sure you've got procmail installed
+yum install procmail
+
+# If you're running an x86_64 OS, there are a couple of additional 32-bit
+#   libraries you need that aren't dependencies in the RPMs
+yum install compat-libstdc++-33-3.2.3-61.i386 pam.i386
+
+# Start OMSA daemons
+for i in instsvcdrv dataeng dsm_om_shrsvc; do service $i start; done
+
+# Finally, you can update your path by doing logout/login, or just run:
+. /etc/profile.d/srvadmin-path.sh
+</pre>
+
+<p>Now to check whether you're actually functional you can try a few of the
+following (as root):</p>
+
+<pre class="sh_sh">
+omconfig about
+omreport about
+omreport system -?
+omreport chassis -?
+</pre>
+
+<p><code>omreport</code> is the OMSA CLI reporting/query tool, and <code>omconfig</code> is the
+equivalent update tool. The main documentation for the current version of
+OMSA is <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/index.htm">here</a>.
+I found the <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/CLI/pdf/OMSACLIUG.zip">CLI User's Guide</a>
+the most useful.</p>
+
+<p>Here's a sampler of interesting things to try:</p>
+
+<pre class="sh_sh">
+# Report system overview
+omreport chassis
+
+# Report system summary info (OS, CPUs, memory, PCIe slots, DRAC cards, NICs)
+omreport system summary
+
+# Report bios settings
+omreport chassis biossetup
+
+# Fan info
+omreport chassis fans
+
+# Temperature info
+omreport chassis temps
+
+# CPU info
+omreport chassis processors
+
+# Memory and memory slot info
+omreport chassis memory
+
+# Power supply info
+omreport chassis pwrsupplies
+
+# Detailed PCIe slot info
+omreport chassis slots
+
+# DRAC card info
+omreport chassis remoteaccess
+</pre>
+
+<p><code>omconfig</code> allows setting object attributes using a <code>key=value</code> syntax, which
+can get reasonably complex. See the CLI User's Guide above for details, but
+here are some examples of messing with various bios settings:</p>
+
+<pre class="sh_sh">
+# See available attributes and settings
+omconfig chassis biossetup -?
+
+# Turn the AC Power Recovery setting to On
+omconfig chassis biossetup attribute=acpwrrecovery setting=on
+
+# Change the serial communications setting (on with serial redirection via)
+omconfig chassis biossetup attribute=serialcom setting=com1
+omconfig chassis biossetup attribute=serialcom setting=com2
+
+# Change the external serial connector
+omconfig chassis biossetup attribute=extserial setting=com1
+omconfig chassis biossetup attribute=extserial setting=rad
+
+# Change the Console Redirect After Boot (crab) setting
+omconfig chassis biossetup attribute=crab setting=enabled
+omconfig chassis biossetup attribute=crab setting=disabled
+
+# Change NIC settings (turn on PXE on NIC1)
+omconfig chassis biossetup attribute=nic1 setting=enabledwithpxe
+</pre>
+
+<p>Finally, there are some interesting formatting options available to both
+omreport, for use in scripting e.g.</p>
+
+<pre class="sh_sh">
+# Custom delimiter format (default semicolon)
+omreport chassis -fmt cdv
+
+# XML format
+omreport chassis -fmt xml
+
+# To change the default cdv delimiter
+omconfig preferences cdvformat -?
+omconfig preferences cdvformat delimiter=pipe
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[IPMI on CentOS/RHEL]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/ipmi_on_centos"/>
+    <id>tag:openfusion.net,2010:/linux/ipmi_on_centos</id>
+    <published>2010-03-11T00:00:00Z</published>
+    <updated>2010-03-11T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Spent a few days deep in the bowels of a couple of datacentres last week,
+and realised I didn't know enough about Dell's DRAC base management
+controllers to use them properly. In particular, I didn't know how to
+mess with the drac settings from within the OS. So spent some of today
+researching that.</p>
+
+<p>Turns out there are a couple of routes to do this. You can use the Dell
+native tools (e.g. <code>racadm</code>) included in Dell's
+<a href="http://linux.dell.com/monitoring.shtml">OMSA product</a>, or you can use
+vendor-neutral <a href="http://en.wikipedia.org/wiki/Intelligent_Platform_Management_Interface">IPMI</a>,
+which is well-supported by Dell DRACs. I went with the latter as it's
+more cross-platform, and the tools come native with CentOS, instead of
+having to setup Dell's OMSA repositories. The Dell-native tools may give
+you more functionality, but for what I wanted to do IPMI seems to work
+just fine.</p>
+
+<p>So installation is just:</p>
+
+<pre class="sh_sh">
+yum install OpenIPMI OpenIPMI-tools
+chkconfig ipmi on
+service ipmi start
+</pre>
+
+<p>and then from the local machine you can use <code>ipmitool</code> to access and
+manipulate all kinds of useful stuff:</p>
+
+<pre class="sh_sh">
+# IPMI commands
+ipmitool help
+man ipmitool
+
+# To check firmware version
+ipmitool mc info
+# To reset the management controller
+ipmitool mc reset [ warm | cold ]
+
+# Show field-replaceable-unit details
+ipmitool fru print
+
+# Show sensor output
+ipmitool sdr list
+ipmitool sdr type list
+ipmitool sdr type Temperature
+ipmitool sdr type Fan
+ipmitool sdr type 'Power Supply'
+
+# Chassis commands
+ipmitool chassis status
+ipmitool chassis identify [&lt;interval&gt;]   # turn on front panel identify light (default 15s)
+ipmitool [chassis] power soft            # initiate a soft-shutdown via acpi
+ipmitool [chassis] power cycle           # issue a hard power off, wait 1s, power on
+ipmitool [chassis] power off             # issue a hard power off
+ipmitool [chassis] power on              # issue a hard power on
+ipmitool [chassis] power reset           # issue a hard reset
+
+# Modify boot device for next reboot
+ipmitool chassis bootdev pxe
+ipmitool chassis bootdev cdrom
+ipmitool chassis bootdev bios
+
+# Logging
+ipmitool sel info
+ipmitool sel list
+ipmitool sel elist                       # extended list (see manpage)
+ipmitool sel clear
+</pre>
+
+<p>For remote access, you need to setup user and network settings, either at boot time
+on the DRAC card itself, or from the OS via <code>ipmitool</code>:</p>
+
+<pre class="sh_sh">
+# Display/reset password for default root user (userid '2')
+ipmitool user list 1
+ipmitool user set password 2 &lt;new_password&gt;
+
+# Display/configure lan settings
+ipmitool lan print 1
+ipmitool lan set 1 ipsrc [ static | dhcp ]
+ipmitool lan set 1 ipaddr 192.168.1.101
+ipmitool lan set 1 netmask 255.255.255.0
+ipmitool lan set 1 defgw ipaddr 192.168.1.254
+</pre>
+
+<p>Once this is configured you should be able to connect using the 'lan' interface
+to ipmitool, like this:</p>
+
+<pre class="sh_sh">
+ipmitool -I lan -U root -H 192.168.1.101 chassis status
+</pre>
+
+<p>which will prompt you for your ipmi root password, or you can do the following:</p>
+
+<pre class="sh_sh">
+echo &lt;new_password&gt; &gt; ~/.racpasswd
+chmod 600 ~/.racpasswd
+</pre>
+
+<p>and then use that password file instead of manually entering it each time:</p>
+
+<pre class="sh_sh">
+ipmitool -I lan -U root -f ~/.racpasswd -H 192.168.1.101 chassis status
+</pre>
+
+<p>I'm using an 'ipmi' alias that looks like this:</p>
+
+<pre class="sh_sh">
+alias ipmi='ipmitool -I lan -U root -f ~/.racpasswd -H'
+
+# which then allows you to do the much shorter:
+ipmi 192.168.1.101 chassis status
+# OR
+ipmi &lt;hostname&gt; chassis status
+</pre>
+
+<p>Finally, if you configure serial console redirection in the bios as follows:</p>
+
+<pre class="sh_sh">
+Serial Communication -&gt; Serial Communication:       On with Console Redirection via COM2
+Serial Communication -&gt; External Serial Connector:  COM2
+Serial Communication -&gt; Redirection After Boot:     Disabled
+</pre>
+
+<p>then you can setup standard serial access in grub.conf and inittab on <code>com2/ttyS1</code>
+and get serial console access via IPMI serial-over-lan using the 'lanplus' interface:</p>
+
+<pre class="sh_sh">
+ipmitool -I lanplus -U root -f ~/.racpasswd -H 192.168.1.101 sol activate
+</pre>
+
+<p>which I typically use via a shell function:</p>
+
+<pre class="sh_sh">
+# ipmi serial-over-lan function
+isol() {
+   if [ -n "$1" ]; then
+       ipmitool -I lanplus -U root -f ~/.racpasswd -H $1 sol activate
+   else
+       echo "usage: sol &lt;sol_ip&gt;"
+   fi
+}
+
+# used like:
+isol 192.168.1.101
+isol &lt;hostname&gt;
+</pre>
+
+<p>Further reading:</p>
+
+<ul>
+<li><a href="http://www.cuddletech.com/blog/archives/archive_2008-m06.php"><a href="http://www.cuddletech.com/blog/archives/archive_2008-m06.php">http://www.cuddletech.com/blog/archives/archive_2008-m06.php</a></a></li>
+<li><a href="http://buttersideup.com/docs/howto/IPMI_on_Debian.html"><a href="http://buttersideup.com/docs/howto/IPMI_on_Debian.html">http://buttersideup.com/docs/howto/IPMI_on_Debian.html</a></a></li>
+<li><a href="http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles"><a href="http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles">http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles</a></a></li>
+<li><a href="http://openipmi.sourceforge.net/IPMI.pdf"><a href="http://openipmi.sourceforge.net/IPMI.pdf">http://openipmi.sourceforge.net/IPMI.pdf</a></a></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Mocking RPMs on CentOS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/mocking_rpms"/>
+    <id>tag:openfusion.net,2010:/linux/mocking_rpms</id>
+    <published>2010-02-26T00:00:00Z</published>
+    <updated>2010-02-26T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p><a href="http://fedoraproject.org/wiki/Projects/Mock">Mock</a> is a Fedora project that allows
+you to build RPM packages within a chroot environment, allowing you to build
+packages for other systems than the one you're running on (e.g. building CentOS 4
+32-bit RPMs on a CentOS 5 64-bit host), and ensuring that all the required build
+dependencies are specified correctly in the RPM spec file.</p>
+
+<p>It's also pretty under-documented, so these are my notes on things I've figured out
+over the last week setting up a decent mock environment on CentOS 5.</p>
+
+<p>First, I'm using mock 1.0.2 from the EPEL repository, rather than older 0.6.13
+available from CentOS Extras. There are apparently backward-compatibility problems
+with versions of mock > 0.6, but as I'm mostly building C5 packages I decided to go
+with the newer version. So installation is just:</p>
+
+<pre class="sh_sh">
+# Install mock and python-ctypes packages (the latter for better setarch support)
+$ sudo yum --enablerepo=epel install mock python-ctypes
+
+# Add yourself to the 'mock' group that will have now been created
+$ sudo usermod -G mock gavin
+</pre>
+
+<p>The mock package creates an <code>/etc/mock</code> directory with configs for various OS
+versions (mostly Fedoras). The first thing you want to tweak there is the
+<code>site-defaults.cfg</code> file which sets up various defaults for all your builds. Mine now
+looks like this:</p>
+
+<pre class="sh_sh">
+# /etc/mock/site-defaults.cfg
+
+# Set this to true if you've installed python-ctypes
+config_opts['internal_setarch'] = True
+
+# Turn off ccache since it was causing errors I haven't bothered debugging
+config_opts['plugin_conf']['ccache_enable'] = False
+
+# (Optional) Fake the build hostname to report
+config_opts['use_host_resolv'] = False
+config_opts['files']['etc/hosts'] = """
+127.0.0.1 buildbox.openfusion.com.au nox.openfusion.com.au localhost
+"""
+config_opts['files']['etc/resolv.conf'] = """
+nameserver 127.0.0.1
+"""
+
+# Setup various rpm macros to use
+config_opts['macros']['%packager'] = 'Gavin Carr &lt;gavin@openfusion.com.au&gt;'
+config_opts['macros']['%debug_package'] = '%{nil}'
+</pre>
+
+<p>You can use the <code>epel-5-{i386,x86_64}.cfg</code> configs as-is if you like; I copied them
+to <code>centos-5-{i386,x86_64}.cfg</code> versions and removed the epel 'extras', 'testing',
+and 'local' repositories from the <code>yum.conf</code> section, since I typically want to build
+using only 'core' and 'update' packages.</p>
+
+<p>You can then run a test by doing:</p>
+
+<pre class="sh_sh">
+# e.g. initialise a centos-5-i386 chroot environment
+$ CONFIG=centos-5-i386
+$ mock -r $CONFIG --init
+</pre>
+
+<p>which will setup an initial chroot environment using the given config. If that
+seemed to work (you weren't inundated with error messages), you can try a build:</p>
+
+<pre class="sh_sh">
+# Rebuild the given source RPM within the chroot environment
+# usage: mock -r &lt;mock_config&gt; --rebuild /path/to/SRPM e.g.
+$ mock -r $CONFIG --rebuild ~/rpmbuild/SRPMS/clix-0.3.4-1.of.src.rpm
+</pre>
+
+<p>If the build succeeds, it drops your packages into the <code>/var/lib/mock/$CONFIG/result</code>
+directory:</p>
+
+<pre class="sh_sh">
+$ ls -1 /var/lib/mock/$CONFIG/result
+build.log
+clix-0.3.4-1.of.noarch.rpm
+clix-0.3.4-1.of.src.rpm
+root.log
+state.log
+</pre>
+
+<p>If it fails, you can check mock output, the <code>*.log</code> files above for more info, and/or
+rerun mock with the <code>-v</code> flag for more verbose messaging.</p>
+
+<p>A couple of final notes:</p>
+
+<ul>
+<li><p>the chroot environments are cached, but rebuilding them and checking for updates
+can be pretty network intensive, so you might want to consider setting up a local
+repository to pull from. <a href="http://freshmeat.net/projects/mrepo">mrepo</a> (available
+from rpmforge) is pretty good for that.</p></li>
+<li><p>there don't seem to be any hooks in mock to allow you to sign packages you've
+built, so if you do want signed packages you need to sign them afterwards via a
+<code>rpm --resign $RPMS</code>.</p></li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Skype 2.1 on CentOS 5]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/skype_2.1_on_centos5"/>
+    <id>tag:openfusion.net,2009:/linux/skype_2.1_on_centos5</id>
+    <published>2009-09-19T00:00:00Z</published>
+    <updated>2009-09-19T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>The new <a href="http://www.skype.com/go/getskype-linux-beta-static">skype 2.1 beta</a>
+(woohoo - Linux users are now only 2.0 versions behind Windows, way to go Skype!)
+doesn't come with a CentOS rpm, unlike earlier versions. And the Fedora packages
+that are available are for FC9 and FC10, which are too recent to work on a stock
+RHEL/CentOS 5 system.</p>
+
+<p>So here's how I got skype working nicely on CentOS 5.3, using the static binary
+tarball.</p>
+
+<p>Note that while it appears skype has finally been ported to 64-bit architectures, the
+only current 64-bit builds are for Ubuntu 8.10+, so installing on a 64-bit CentOS
+box requires 32-bit libraries to be installed (sigh). Otherwise you get the error:
+<code>skype: /lib/ld-linux.so.2: bad ELF interpreter: No such file or directory</code>.</p>
+
+<pre class="sh_sh">
+# the available generic skype binaries are 32-bit, so if you're running a 64-bit
+# system you need to make sure you have various 32-bit libraries installed
+yum install glib2.i386 qt4.i386 zlib.i386 alsa-lib.i386 libX11.i386 \
+  libXv.i386 libXScrnSaver.i386
+
+# installing to /opt (tweak to taste)
+cd /tmp
+wget <a href="http://www.skype.com/go/getskype-linux-beta-static">http://www.skype.com/go/getskype-linux-beta-static</a>
+cd /opt
+tar jxvf /tmp/skype_static-2.1.0.47.tar.bz2
+ln -s skype_static-2.1.0.47 skype
+
+# Setup some symlinks (the first is required for sounds to work, the second is optional)
+ln -s /opt/skype /usr/share/skype
+ln -s /opt/skype/skype /usr/bin/skype
+</pre>
+
+<p>You don't seem to need <code>pulseaudio</code> installed (at least with the static binary - I assume it's
+linked in statically already).</p>
+
+<p>Tangentially, if you have any video problems with your webcam, you might want to check out
+the updated video drivers available in the
+<a href="http://elrepo.org/tiki/kmod-video4linux">kmod-video4linux package</a> from the shiny new
+<a href="http://elrepo.org/">ELRepo.org</a>. I'm using their updated <code>uvcvideo</code> module with a Logitech
+QuickCam Pro 9000 and Genius Slim 1322AF, and both are working well.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Yum Download SRPMs]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/yum_download_srpms"/>
+    <id>tag:openfusion.net,2009:/linux/yum_download_srpms</id>
+    <published>2009-09-19T00:00:00Z</published>
+    <updated>2009-09-19T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Found a nice post today on
+<a href="http://www.imminentweb.com/technologies/yum-download-source-rpm">how to use yum to download source RPMs</a>,
+rather than having to do a manual search on the relevant mirror.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Open Fusion RPM Repository]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/openfusion_rpm_repository"/>
+    <id>tag:openfusion.net,2009:/linux/openfusion_rpm_repository</id>
+    <published>2009-02-05T00:00:00Z</published>
+    <updated>2009-02-05T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p><strong>Updated</strong> 2014-09-26 for CentOS 7.</p>
+
+<p>Over the last few years I've built up quite a collection of packages
+for CentOS, and distribute them via a yum repository. They're typically
+packages that aren't included in
+<a href="http://dag.wieers.com/rpm/">DAG/RPMForge</a> when I need them, so I just
+build them myself. In case they're useful to other people, this post
+documents the repository locations, and how you can get setup to make
+use of it yourself.</p>
+
+<p><strong>Obligatory Warning:</strong> this is a personal repository, so it's
+primarily for packages I want to use myself on a particular platform
+i.e. coverage is uneven, and packages won't be as well tested as
+a large repository like RPMForge. Also, I routinely build packages
+that <em>replace</em> core packages, so you'll want the repo disabled by
+default if that concerns you. Use at your own risk, packages may nuke
+your system and cause global warming, etc. etc.</p>
+
+<p>Locations:</p>
+
+<ul>
+<li>Repository root: <a href="http://repo.openfusion.net/"><a href="http://repo.openfusion.net/">http://repo.openfusion.net/</a></a></li>
+<li>Source RPMs: <a href="http://www.openfusion.com.au/labs/srpms/"><a href="http://www.openfusion.com.au/labs/srpms">http://www.openfusion.com.au/labs/srpms</a></a></li>
+</ul>
+
+<p>To add the Open Fusion repository to your yum configuration, just
+install the following 'openfusion-release' package:</p>
+
+<pre class="sh_sh">
+# CentOS 5:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm">http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm</a>
+# CentOS 6:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm">http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm</a>
+# CentOS 7:
+sudo rpm -Uvh <a href="http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm">http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm</a>
+</pre>
+
+<p>And here are the openfusion-release packages as links:</p>
+
+<ul>
+<li><a href="http://repo.openfusion.net/centos5-x86_64/openfusion-release-0.7-1.of.el5.noarch.rpm">CentOS 5 openfusion-release package</a></li>
+<li><a href="http://repo.openfusion.net/centos6-x86_64/openfusion-release-0.7-1.of.el6.noarch.rpm">CentOS 6 openfusion-release package</a></li>
+<li><a href="http://repo.openfusion.net/centos7-x86_64/openfusion-release-0.7-1.of.el7.noarch.rpm">CentOS 7 openfusion-release package</a></li>
+</ul>
+
+<p>Feedback and suggestions are <a href="/about.html">welcome</a>. Packaging
+requests are also welcome, particularly when they involve my
+<a href="http://ofn.me/wishlist">wishlist</a>. ;-)</p>
+
+<p>Enjoy.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Basic KVM on CentOS 5]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/basic_kvm_on_centos5"/>
+    <id>tag:openfusion.net,2008:/linux/basic_kvm_on_centos5</id>
+    <published>2008-10-24T00:00:00Z</published>
+    <updated>2008-10-24T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been using kvm for my virtualisation needs lately, instead of
+xen, and finding it great. Disadvantages are that it requires hardware
+virtualisation support, and so only works on newer Intel/AMD CPUs.
+Advantages are that it's baked into recent linux kernels, and so more
+or less Just Works out of the box, no magic kernels required.</p>
+
+<p>There are some pretty useful resources covering this stuff out on the
+web - the following sites are particularly useful:</p>
+
+<ul>
+<li><a href="http://kvm.qumranet.com/kvmwiki/">The official KVM wiki</a></li>
+<li><a href="http://www.linux-kvm.com/">Hadyn Solomon's blog</a></li>
+</ul>
+
+<p>There's not too much specific to CentOS though, so here's the recipe
+I've been using for CentOS 5:</p>
+
+<pre class="sh_sh">
+# Confirm your CPU has virtualisation support
+egrep 'vmx|svm' /proc/cpuinfo
+
+# Install the kvm and qemu packages you need
+# From the CentOS Extras repository (older):
+yum install --enablerepo=extras kvm kmod-kvm qemu
+# OR from my repository (for most recent kernels only):
+ARCH=$(uname -i)
+OF_MREPO=<a href="http://www.openfusion.com.au/mrepo/centos5-">http://www.openfusion.com.au/mrepo/centos5-</a>$ARCH/RPMS.of/
+rpm -Uvh $OF_MREPO/openfusion-release-0.3-1.of.noarch.rpm
+yum install kvm kmod-kvm qemu
+
+# Install the appropriate kernel module - either:
+modprobe kvm-intel
+# OR:
+modprobe kvm-amd
+lsmod | grep kvm
+
+# Check the kvm device exists
+ls -l /dev/kvm
+
+# I like to run my virtual machines as a 'kvm' user, not as root
+chgrp kvm /dev/kvm
+chmod 660 /dev/kvm
+ls -l /dev/kvm
+useradd -r -g kvm kvm
+
+# Create a disk image to use
+cd /data/images
+IMAGE=centos5x.img
+# Note that the specified size is a maximum - the image only uses what it needs
+qemu-img create -f qcow2 $IMAGE 10G
+chown kvm $IMAGE
+
+# Boot an install ISO on your image and do the install
+MEM=1024
+ISO=/path/to/CentOS-5.2-x86_64-bin-DVD.iso
+# ISO=/path/to/WinXP.iso
+qemu-kvm -hda $IMAGE -m ${MEM:-512} -cdrom $ISO -boot d
+# I usually just do a minimal install with std defaults and dhcp, and configure later
+
+# After your install has completed restart without the -boot parameter
+# This should have outgoing networking working, but pings don't work (!)
+qemu-kvm -hda $IMAGE -m ${MEM:-512} &amp;
+</pre>
+
+<p>That should be sufficient to get you up and running with basic outgoing
+networking (for instance as a test desktop instance). In qemu terms this
+is using 'user mode' networking which is easy but slow, so if you want
+better performance, or if you want to allow incoming connections (e.g. as
+a server) you need some extra magic, which I'll cover in a
+"subsequent post":kvm_bridging.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Simple KVM Bridging]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/kvm_bridging"/>
+    <id>tag:openfusion.net,2008:/linux/kvm_bridging</id>
+    <published>2008-10-24T00:00:00Z</published>
+    <updated>2008-10-24T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Following on from my post yesterday on "Basic KVM on CentOS 5", here's
+how to setup simple bridging to allow incoming network connections to
+your VM (and to get other standard network functionality like pings
+working). This is a simplified/tweaked version of
+<a href="http://www.linux-kvm.com/content/tip-how-get-maximum-network-performance-using-paravirtual-drivers-and-bridged-networking">Hadyn Solomon's bridging instructions</a>.</p>
+
+<p>Note this this is all done on your <strong>HOST</strong> machine, not your guest.</p>
+
+<p>For CentOS:</p>
+
+<pre class="sh_sh">
+# Install bridge-utils
+yum install bridge-utils
+
+# Add a bridge interface config file
+vi /etc/sysconfig/network-scripts/ifcfg-br0
+# DHCP version
+ONBOOT=yes
+TYPE=Bridge
+DEVICE=br0
+BOOTPROTO=dhcp
+# OR, static version
+ONBOOT=yes
+TYPE=Bridge
+DEVICE=br0
+BOOTPROTO=static
+IPADDR=xx.xx.xx.xx
+NETMASK=255.255.255.0
+
+# Make your primary interface part of this bridge e.g.
+vi /etc/sysconfig/network-scripts/ifcfg-eth0
+# Add:
+BRIDGE=br0
+# Optional: comment out BOOTPROTO/IPADDR lines, since they're
+# no longer being used (the br0 takes precedence)
+
+# Add a script to connect your guest instance to the bridge on guest boot
+vi /etc/qemu-ifup
+#!/bin/bash
+BRIDGE=$(/sbin/ip route list | awk '/^default / { print $NF }')
+/sbin/ifconfig $1 0.0.0.0 up
+/usr/sbin/brctl addif $BRIDGE $1
+# END OF SCRIPT
+# Silence a qemu warning by creating a noop qemu-ifdown script
+vi /etc/qemu-ifdown
+#!/bin/bash
+# END OF SCRIPT
+chmod +x /etc/qemu-if*
+
+# Test - bridged networking uses a 'tap' networking device
+NAME=c5-1
+qemu-kvm -hda $NAME.img -name $NAME -m ${MEM:-512} -net nic -net tap &amp;
+</pre>
+
+<p>Done. This should give you VMs that are full network members, able to be
+pinged and accessed just like a regular host. Bear in mind that this means
+you'll want to setup firewalls etc. if you're not in a controlled
+environment.</p>
+
+<p>Notes:</p>
+
+<ul>
+<li>If you want to run more than one VM on your LAN, you need to set the
+guest MAC address explicitly, since otherwise qemu uses a static default
+that will conflict with any other similar VM on the LAN. e.g. do something
+like:</li>
+</ul>
+
+<pre class="sh_sh"># HOST_ID, identifying your host machine (2-digit hex)
+HOST_ID=91
+# INSTANCE, identifying the guest on this host (2-digit hex)
+INSTANCE=01
+# Startup, but with explicit macaddr
+NAME=c5-1
+qemu-kvm -hda $NAME.img -name $NAME -m ${MEM:-512} \
+  -net nic,macaddr=00:16:3e:${HOST_ID}:${INSTANCE}:00 -net tap &
+</pre>
+
+<ul>
+<li>This doesn't use the paravirtual ('virtio') drivers that Hadyn mentions,
+as these aren't available until kernel 2.6.25, so they're not available
+to CentOS linux guests without a kernel upgrade.</li>
+</ul>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Simple dual upstream gateways in CentOS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/dual_upstream_gateways_in_centos"/>
+    <id>tag:openfusion.net,2008:/linux/dual_upstream_gateways_in_centos</id>
+    <published>2008-05-23T00:00:00Z</published>
+    <updated>2008-05-23T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p><br></p>
+
+<p><strong>Update 2019-05-05:</strong> see <a href="/linux/dual_upstream_gateways_in_centos_take_2">this revised post</a>
+for a simpler implementation method and a gotcha to watch out for. HT to Jim
+MacLeod for suggested improvements in his comments below.</p>
+
+<p><br>
+<br></p>
+
+<p>Had to setup some simple policy-based routing on CentOS again recently, and had
+forgotten the exact steps. So here's the simplest recipe for CentOS that seems
+to work. This assumes you have two upstream gateways (gw1 and gw2), and that
+your default route is gw1, so all you're trying to do is have packets that come
+in on gw2 go back out gw2.</p>
+
+<p>1) Define an extra routing table e.g.</p>
+
+<pre><code>$ cat /etc/iproute2/rt_tables
+#
+# reserved values
+#
+255     local
+254     main
+253     default
+0       unspec
+#
+# local tables
+#
+102     gw2
+#
+</code></pre>
+
+<p>2) Add a default route via gw2 (here 172.16.2.254) to table gw2 on the
+appropriate interface (here <code>eth1</code>) e.g.</p>
+
+<pre><code>$ cat /etc/sysconfig/network-scripts/route-eth1
+default table gw2 via 172.16.2.254
+</code></pre>
+
+<p>3) Add an <code>ifup-local</code> script to add a rule to use table gw2 for <code>eth1</code> packets e.g.</p>
+
+<pre><code>$ cat /etc/sysconfig/network-scripts/ifup-local
+#!/bin/bash
+#
+# Script to add/delete routing rules for gw2 devices
+#
+
+GW2_DEVICE=eth1
+GW2_LOCAL_ADDR=172.16.2.1
+
+if [ $(basename $0) = ifdown-local ]; then
+  OP=del
+else
+  OP=add
+fi
+
+if [ "$1" = "$GW2_DEVICE" ]; then
+  ip rule $OP from $GW2_LOCAL_ADDR table gw2
+fi
+</code></pre>
+
+<p>4) Use the <code>ifup-local</code> script also as <code>ifdown-local</code>, to remove that rule</p>
+
+<pre><code>$ cd /etc/sysconfig/network-scripts
+$ ln -s ifup-local ifdown-local
+</code></pre>
+
+<p>5) Restart networking, and you're done!</p>
+
+<pre><code># service network restart
+</code></pre>
+
+<p>For more, see:</p>
+
+<ul>
+<li><a href="http://lartc.org/lartc.html">Linux Advanced Routing and Traffic Control HOWTO</a></li>
+<li><a href="http://www.policyrouting.org/PolicyRoutingBook/ONLINE/TOC.html">Policy Routing With Linux Book</a></li>
+</ul>
+]]></content>
+  </entry>
+</feed>

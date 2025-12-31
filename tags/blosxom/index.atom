@@ -1,0 +1,650 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/blosxom/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/blosxom/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Cronologue]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/cronologue"/>
+    <id>tag:openfusion.net,2010:/sysadmin/cronologue</id>
+    <published>2010-12-04T00:00:00Z</published>
+    <updated>2010-12-04T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Came across <a href="https://github.com/vvuksan/cronologger">cronologger</a>
+(<a href="http://vuksan.com/blog/2010/07/06/store-your-cron-output-with-cronologger/">blog post</a>)
+recently (via <a href="http://www.unixdaemon.net/tools/adventures-in-cronologger.html">Dean Wilson</a>),
+which is a simple wrapper script you use around your <code>cron(8)</code> jobs, which
+captures any stdout and stderr output and logs it to a couchdb database,
+instead of the traditional behaviour of sending it to you as email.</p>
+
+<p>It's a nice idea, particularly for jobs with important output where it
+would be nice to able to look back in time more easily than by trawling
+through a noisy inbox, or for sites with lots of cron jobs where the sheer
+volume is difficult to handle usefully as email.</p>
+
+<p>Cronologger comes with a simple web interface for displaying your cron jobs,
+but so far it's pretty rudimentary. I quickly realised that this was another
+place (cf. <a href="/blosxom/blosxom4nagios">blosxom4nagios</a>) where
+<a href="http://blosxom.sourceforge.net/">blosxom</a> could be used to provide a pretty
+useful gui with very little work.</p>
+
+<p>Thus: <a href="https://github.com/gavincarr/cronologue">cronologue</a>.</p>
+
+<p><code>cronologue(1)</code> is the wrapper, written in perl, which logs job records and
+and stdout/stderr output via standard HTTP PUTs back to a designated apache
+server, as flat text files. Parameters can be used to control whether job
+records are always created, or only when there is output produced. There's
+also a --passthru mode in which stdout and stderr streams are still output,
+allowing both email and cronologue output to be produced.</p>
+
+<p>On the server side a custom blosxom install is used to display the job records,
+which can be filtered by hostname or by date. There's also an RSS feed available.</p>
+
+<p>Obligatory screenshot:</p>
+
+<p><img src="/images/cronologue.png" width="600" height="564" alt="Cronologue GUI"></p>
+
+<p><strong>Update:</strong> I should add that RPMs for CentOS5 (but which will probably work on
+most RPM-based distros) are available from
+<a href="/linux/openfusion_rpm_repository">my yum repository</a>.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Blosxom4Nagios]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/blosxom4nagios"/>
+    <id>tag:openfusion.net,2008:/blosxom/blosxom4nagios</id>
+    <published>2008-03-19T00:00:00Z</published>
+    <updated>2008-03-19T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>A little whole ago at one of my client sites we decided that we wanted to
+monitor the bulk of our <a href="http://www.nagios.org/">Nagios</a> notifications via RSS
+rather than via email or jabber. The centralised river-of-news architecture
+of RSS is just a much better fit for high-volume notification flow than the
+individual silos and persistent messaging nature of email.</p>
+
+<p>There are a few nice RSS solutions out there for Nagios, including the
+following:</p>
+
+<ul>
+<li>S Sugar's <a href="http://www.nagiosexchange.org/Notifications.35.0.html?&amp;tx_netnagext_pi1%5Bp_view%5D=314">RSS Notifications</a></li>
+<li>Steve Shipway's <a href="http://www.nagiosexchange.org/Frontends.37.0.html?&amp;tx_netnagext_pi1%5Bp_view%5D=564">Nagios RSS</a></li>
+<li>Altinity's <a href="http://altinity.blogs.com/dotorg/2006/07/lessons_in_rss.html">RSS4NAGIOS</a></li>
+</ul>
+
+<p>We quite liked Altinity's RSS4NAGIOS because it was notifications (rather than
+alerts) based, and because it was pretty easy to just drop in and use. The
+only thing we didn't really like was that it was still relatively static - it
+provides nice per-user feeds, but you can't carve those feeds up or drill down
+to subsets of the data very easily. We wanted to be able to slice-and-dice
+things a bit more dynamically - be able to look at feeds for per-host,
+per-hostgroup, per-status, or date-filtered notifications, for example.</p>
+
+<p>I'm also a <a href="http://blosxom.sourceforge.net/">blosxom</a> developer, so I quickly
+realised that I could do everything I wanted pretty trivially using blosxom.
+All I needed was a script to capture and tag notifications as blosxom posts,
+and then I could have dynamic filtering, multi-dimensional tag-based feeds,
+etc., all pretty much for free.</p>
+
+<p>So a couple of afternoons later, Blosxom4Nagios was up and running. It's
+basically a single-purpose blosxom install that you drop into a directory
+somewhere (/var/log/nagios/blosxom, by default), hook into apache for
+display, hook into nagios to accept notifications, and away you go.</p>
+
+<p>Notifications are tagged by type (host/service), state (OK, WARNING, CRITICAL
+etc.), hostname, hostgroup, service name, service group, contact, and date,
+so you can filter notifications based on any of these, and produce feeds (both
+RSS2 and atom) on any of them as well e.g.</p>
+
+<ul>
+<li><a href="http://www.example.com/nagios/blosxom/tags/nagiosadmin">http://www.example.com/nagios/blosxom/tags/nagiosadmin</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/tags/hostgroup1/rss">http://www.example.com/nagios/blosxom/tags/hostgroup1/rss</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/tags/myhost/atom">http://www.example.com/nagios/blosxom/tags/myhost/atom</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/tags/servicegroup2">http://www.example.com/nagios/blosxom/tags/servicegroup2</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/tags/randomservice">http://www.example.com/nagios/blosxom/tags/randomservice</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/tags/CRITICAL/atom">http://www.example.com/nagios/blosxom/tags/CRITICAL/atom</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/2008/03/tags/nagiosadmin">http://www.example.com/nagios/blosxom/2008/03/tags/nagiosadmin</a></li>
+<li><a href="http://www.example.com/nagios/blosxom/2008/03/19/tags/myhost/rss">http://www.example.com/nagios/blosxom/2008/03/19/tags/myhost/rss</a></li>
+</ul>
+
+<p>etc.</p>
+
+<p>Screenshots:</p>
+
+<p><a href="http://www.openfusion.com.au/images/blosxom4nagios1.png"><img src="http://www.openfusion.com.au/images/thumb/blosxom4nagios1.png"></a> <b>Default View</b></p>
+
+<p><a href="http://www.openfusion.com.au/images/blosxom4nagios2.png"><img src="http://www.openfusion.com.au/images/thumb/blosxom4nagios2.png"></a> <b>Filtering by date</b></p>
+
+<p><a href="http://www.openfusion.com.au/images/blosxom4nagios3.png"><img src="http://www.openfusion.com.au/images/thumb/blosxom4nagios3.png"></a> <b>Filtering by host</b></p>
+
+<p>Blosxom4Nagios is available here:</p>
+
+<ul>
+<li><a href="http://www.openfusion.com.au/labs/dist/blosxom4nagios-0.2.3.tar.gz"><a href="http://www.openfusion.com.au/labs/dist/blosxom4nagios-0.2.3.tar.gz">http://www.openfusion.com.au/labs/dist/blosxom4nagios-0.2.3.tar.gz</a></a></li>
+</ul>
+
+<p>and is licensed under the same MIT Licence as blosxom itself.</p>
+
+<p>Comments and feedback welcome.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Blosxom hcard plugin]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/hcard"/>
+    <id>tag:openfusion.net,2007:/blosxom/hcard</id>
+    <published>2007-12-03T00:00:00Z</published>
+    <updated>2007-12-03T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Building on my initial set of <a href="/blosxom/microformat_plugins">blosxom microformat plugins</a>,
+the <code>hcard</code> plugin provides a global <a href="http://microformats.org/wiki/hcard">hcard</a>
+variable for inclusion in your blosxom templates.</p>
+
+<p>To use it, you simply define the set of hcard data to use in an 'hcard.yml'
+file in your blosxom data directory, and then include <code>$hcard::hcard</code>
+somewhere in your blosxom flavours/template. An example hcard.yml for me
+might be:</p>
+
+<pre><code>Name: Gavin Carr
+Organisation: Open Fusion
+Role: Chief Geek
+Email: gavin@openfusion.com.au
+URL: <a href="http://www.openfusion.net/">http://www.openfusion.net/</a>
+Suburb: Wahroonga
+State: NSW
+Postcode: 2076
+Country: Australia
+Latitude: -33.717718
+Longitude: 151.117158
+HCard-Class: nodisplay
+HCard-Style: div-span
+</code></pre>
+
+<p>I'm using <code>hcard</code> here, so if you have microformat support in your browser
+(e.g. via the <a href="https://addons.mozilla.org/en-US/firefox/addon/4106">Operator</a>
+plugin, if using firefox) you should be able to see my hcard on this page.</p>
+
+<p>As usual, available in the
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Blosxom Microformat Plugins]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/microformat_plugins"/>
+    <id>tag:openfusion.net,2007:/blosxom/microformat_plugins</id>
+    <published>2007-12-01T00:00:00Z</published>
+    <updated>2007-12-01T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been messing around recently with some ideas on adding some
+initial <a href="http://microformats.org/">microformats</a> support to blosxom.</p>
+
+<p>Microformats are fragments of html marked up with some standardised
+html class names, providing a minimalist method of adding simple
+structured data to html pages, primarily for machine parsing (try
+out the firefox <a href="https://addons.mozilla.org/en-US/firefox/addon/4106">Operator</a>
+plugin to see microformats in action). Some examples of currently
+defined microformats are contact details
+(<a href="http://microformats.org/wiki/hcard">hcard</a>), events
+(<a href="http://microformats.org/wiki/hcalendar">hcalendar</a>), links or bookmarks
+(<a href="http://microformats.org/wiki/xfolk">xfolk</a>), geolocation
+(<a href="http://microformats.org/wiki/geo">geo</a>), etc. See the main
+<a href="http://microformats.org/">microformats</a> website for more.</p>
+
+<p>With blosxom, one simple approach is to allow microformat attributes
+to be defined within story metadata, and either autoappend the
+microformat to the story itself, or simply define the microformat in
+a variable for explicit inclusion in the story. So for example, if
+you wanted to geocode a particular story, you could just add:</p>
+
+<pre><code>Latitude: -33.717770
+Longitude: 151.115886
+</code></pre>
+
+<p>or</p>
+
+<pre><code>meta-latitude: -33.717770
+meta-longitude: 151.115886
+</code></pre>
+
+<p>to your story headers (depending on which metadata plugin you're
+using).</p>
+
+<p>This is the initial approach I've taken, allowing you to attach
+microformats to stories with a minimum of fuss. So far, the
+following blosxom microformat plugins are available:</p>
+
+<ul>
+<li><code>uf_adr_meta</code> - <em>adr</em> support</li>
+<li><code>uf_geo_meta</code> - <em>geo</em> support</li>
+<li><code>uf_hcalendar_meta</code> - <em>hcalendar</em> support</li>
+<li><code>uf_hcard_meta</code> - <em>hcard</em> support</li>
+<li><code>uf_xfolk_meta</code> - <em>xfolk</em> support</li>
+</ul>
+
+<p>Note that these are <strong>beta</strong> quality, and may well contain bugs.
+Feedback especially welcome from microformat gurus. There's also
+a lot of other ways we might like to handle or integrate
+microformats - this is just a useful first step.</p>
+
+<p>All plugins are available in
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Blosxom Tags]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/tags"/>
+    <id>tag:openfusion.net,2007:/blosxom/tags</id>
+    <published>2007-11-08T00:00:00Z</published>
+    <updated>2007-11-08T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been using tags here right from the beginning, because they
+provide a much more powerful and flexible way of categorising
+content than do simpler more static categories. This seems to be
+pretty much the consensus in the blogosphere now.</p>
+
+<p>I started off using <a href="http://noone.org/blog">xtaran's</a>
+<a href="http://noone.org/blosxom/tagging">tagging</a> plugin. The one thing I
+didn't like about <code>tagging</code> was that it has a fairly brute-force
+approach to doing tag filtering - it basically just iterates over the
+set of candidate files and opens up and checks them all, every time.</p>
+
+<p>So I started messing around with adding some kind of tag cache to
+<code>tagging</code>, so that the set of tags on a post could be captured
+when a post was created or updated, and thereafter tag filtering
+could be done by just referencing the tag cache. That means that
+if you've got 100 posts, your tag query only needs to read one file -
+the tag cache - instead of all 100 posts.</p>
+
+<p>En route I realised I really wanted a more modular approach to
+tagging than the <code>tagging</code> plugin uses as well. For instance, I'm
+experimenting with various kinds of
+<a href="/tags/data%20blogging">data blogging</a>, like using dedicated
+special-purpose blogs for recording bookmarks or books or photos.
+And for some of these blogs I wanted to be able to do basic tagging
+and querying, but didn't need fancier interface stuff like
+tagclouds.</p>
+
+<p>So I've ended up creating a small set of blosxom plugins that
+provide most of the functionality of <code>tagging</code> using a tag cache.
+The plugins are:</p>
+
+<ul>
+<li><p><code>tags</code> - provides base tag functionality, including checking
+for new and updated stories, maintaining the tag cache, and
+providing tag-based filtering. Requires my <code>metamail</code> plugin.</p></li>
+<li><p><code>storytags</code> - provides a story level $storytags::taglist
+variable containing a formatted list of tags, suitable for
+inclusion in a story template. Requires <code>tags</code>.</p></li>
+<li><p><code>tagcloud</code> - provides a $tagcloud::cloud variable containing
+a formatted wikipedia:"tagcloud" of tags and counts, suitable
+for inclusion in a template somewhere. Requires a hashref of
+tags and counts, which <code>tags</code> provides, but should be able to
+work with other plugins.</p></li>
+</ul>
+
+<p>Note that these plugins are typically less featureful than the
+<code>tagging</code> plugin, and that <code>tagging</code> includes functionality
+(related tag functionality, in particular) not provided by any
+of these plugins. So <code>tagging</code> is still probably a good choice
+for many people. Nice to have choice, though, ain't it?</p>
+
+<p>All plugins are available in
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA['entries_timestamp' blosxom plugin]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/entries_timestamp"/>
+    <id>tag:openfusion.net,2007:/blosxom/entries_timestamp</id>
+    <published>2007-10-30T00:00:00Z</published>
+    <updated>2007-10-30T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've tried all three of the current blosxom 'entries' plugins on my
+blog in the last few months: <code>entries_cache_meta</code>, <code>entries_cache</code>, and the
+original <code>entries_index</code>.</p>
+
+<p><code>entries_cache_meta</code> is pretty nice, but it doesn't work in static mode,
+and its method of capturing the modification date as metadata didn't quite
+work how I wanted. I had similar problems with the <code>entries_cache</code> metadata
+features, and its caching and reindexing didn't seem to work reliably for me.
+<code>entries_index</code> is the simplest of the three, and offers no caching features,
+but it's pretty dense code, and didn't offer the killer feature I was after:
+the ability to easily update and maintain the publication timestamps it was
+indexing.</p>
+
+<p>Thus <code>entries_timestamp</code> is born.</p>
+
+<p><code>entries_timestamp</code> is based on Rael's <code>entries_index</code>, and like it offers
+no caching facilites (at least currently). Its main point of difference
+from <code>entries_index</code> is that it maintains <strong>two</strong> sets of creation
+timestamps for each post - a machine-friendly one (a <code>gmtime</code> timestamp)
+and a human-friendly one (a timestamp string).</p>
+
+<p>In normal use blosoxm just uses the machine timestamps and works just like
+<code>entries_index</code>, just using the timestamps to order posts for presentation.
+<code>entries_timestamp</code> also allows modification of the human timestamps,
+however, so that if you want to tweak the publish date you just modify
+the timestamp string in the <code>entries_timestamp.index</code> metadata file, and
+then tell blosxom to update its machine-timestamps from the human- ones by
+passing a <code>reindex=&lt;$entries_timestamp::reindex_password&gt;</code> argument to
+blosxom i.e.</p>
+
+<pre><code><a href="http://www.domain.com/blosxom.cgi?reindex=mypassword">http://www.domain.com/blosxom.cgi?reindex=mypassword</a>
+</code></pre>
+
+<p>It also supports migration from an <code>entries_index</code> index file, explicit
+symlink support (so you don't have to update timestamps to symlinked
+posts explicitly), and has been mostly rewritten to be (hopefully)
+easier to read and maintain.</p>
+
+<p>It's available in the
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Multiple Blosxom Instances]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/multiple-blosxoms"/>
+    <id>tag:openfusion.net,2007:/blosxom/multiple-blosxoms</id>
+    <published>2007-10-22T00:00:00Z</published>
+    <updated>2007-10-22T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>The <a href="http://blosxom.sourceforge.net/">blosxom SourceForge</a> developers
+have been foolish enough to give me a commit bit, so I've been doing
+some work lately on better separating code and configuration, primarily
+with a view to making blosxom easier to package.</p>
+
+<p>One of the consequences of these changes is that it's now reasonably
+easy to run multiple blosxom instances on the same host from a single
+blosxom.cgi executable.</p>
+
+<p>A typical cgi apache blosxom.conf might look something like this:</p>
+
+<pre><code>SetEnv BLOSXOM_CONFIG_DIR /etc/blosxom
+Alias /blog /usr/share/blosxom/cgi
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(.*)$ /blog/blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+</code></pre>
+
+<p>The only slightly tricky thing here is the use of mod_rewrite to allow
+the <code>blosxom.cgi</code> part to be omitted, so we can use URLs like:</p>
+
+<pre><code><a href="http://www.example.com/blog/foo/bar">http://www.example.com/blog/foo/bar</a>
+</code></pre>
+
+<p>instead of:</p>
+
+<pre><code><a href="http://www.example.com/blog/blosxom.cgi/foo/bar">http://www.example.com/blog/blosxom.cgi/foo/bar</a>
+</code></pre>
+
+<p>That's nice, but completely optional.</p>
+
+<p>The <code>SetEnv BLOSXOM_CONFIG_DIR</code> setting is the important bit for running
+multiple instances - it allows you to specify a location blosxom should
+look for all its configuration settings. If we can set this multiple
+times to different paths we get multiple blosxom instances quite
+straightforwardly.</p>
+
+<p>With separate virtual hosts this is easy - just put the <code>SetEnv
+BLOSXOM_CONFIG_DIR</code> inside your virtual host declaration and it gets
+scoped properly and everything just works e.g.</p>
+
+<pre><code>&lt;VirtualHost *:80&gt;
+ServerName bookmarks.example.com
+DocumentRoot /usr/share/blosxom/cgi
+AddHandler cgi-script .cgi
+SetEnv BLOSXOM_CONFIG_DIR '/home/gavin/bloglets/bookmarks/config'
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(.*)$ /blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+&lt;/VirtualHost&gt;
+</code></pre>
+
+<p>It's not quite that easy if you want two instances on same virtual host
+e.g. /blog for your blog proper, and /bookmarks for your link blog. You
+don't want the <code>SetEnv</code> to be global anymore, and you can't put it inside
+the <code>&lt;Directory&gt;</code> section either since you can't repeat that with a single
+directory.</p>
+
+<p>One solution - the hack - would be to just make another copy your
+blosxom.cgi somewhere else, and use that to give you two separate
+directory sections.</p>
+
+<p>The better solution, though, is to use an additional <code>&lt;Location&gt;</code>
+section for each of your instances. The only extra wrinkle with this is
+if you're using those optional rewrite rules, in which case you have to
+duplicate and further qualify them as well, since the rewrite rule itself
+is namespaced i.e.</p>
+
+<pre><code>Alias /blog /usr/share/blosxom/cgi
+Alias /bookmarks /usr/share/blosxom/cgi
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_URI} ^/blog
+  RewriteRule ^(.*)$ /blog/blosxom.cgi/$1 [L,QSA]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_URI} ^/bookmarks
+  RewriteRule ^(.*)$ /bookmarks/blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+&lt;Location /blog&gt;
+  SetEnv BLOSXOM_CONFIG_DIR /home/gavin/blog/config
+&lt;/Location&gt;
+&lt;Location /bookmarks&gt;
+  SetEnv BLOSXOM_CONFIG_DIR /home/gavin/bloglets/bookmarks/config
+&lt;/Location&gt;
+</code></pre>
+
+<p>Because one blosxom just ain't enough ...</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA['mason_blocks' blosxom plugin]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/mason_blocks"/>
+    <id>tag:openfusion.net,2007:/blosxom/mason_blocks</id>
+    <published>2007-09-10T00:00:00Z</published>
+    <updated>2007-09-10T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've just released my first <a href="http://blosxom.sourceforge.net/">blosxom</a>
+plugin into the wild. 'mason_blocks' is a blosxom plugin implementing
+simple conditional and comment blocks using
+<a href="http://www.masonhq.com">HTML::Mason</a>-style syntax, for use in
+blosxom flavour and template files.</p>
+
+<p>Examples:</p>
+
+<pre><code># Mason-style conditionals
+% if ($pagetype::pagetype ne 'story') {
+&lt;a href="$permalink::story#comments"&gt;Comments ($feedback::count)&lt;/a&gt;
+% } else {
+&lt;a href="$permalink::story#leave_comment"&gt;Leave a comment&lt;/a&gt;
+% }
+
+# Mason-style comments
+%# Only show a comments section if there are comments
+% if ($feedback::count &gt; 0) {
+$feedback::comments
+% }
+
+# Mason-style block comments
+</code></pre>
+
+<p>I wrote it when I couldn't get the interpolate_fancy plugin to work properly
+with nested tags, and because I wanted proper perl conditions and if-else
+support. mason_blocks provides all the conditional functionality of
+interpolate_fancy, but not other stuff like 'actions'.</p>
+
+<p>mason_blocks is available from the
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom plugins CVS repository</a>.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Blosphemy]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/blosphemy"/>
+    <id>tag:openfusion.net,2007:/blosxom/blosphemy</id>
+    <published>2007-08-19T00:00:00Z</published>
+    <updated>2007-08-19T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been trying out a few of my
+<a href="/blosxom/packaging-blosxom">blosxom wishlist</a>
+ideas over the last few days, and have now got an experimental version of
+<a href="http://blosxom.sourceforge.net/">blosxom</a> I'm calling
+<strong>blosphemy</strong> (<em>Gr. to speak against, to speak evil of</em>).</p>
+
+<p>It supports the following features over current blosxom:</p>
+
+<ul>
+<li><p>loads the main blosxom config from an external config file
+(e.g. blosxom.conf) rather than from inline in blosxom.cgi.
+This is similar to what is currently done in the debian blosxom
+package.</p></li>
+<li><p>supports loading the list of plugins to use from an external config
+file (e.g. plugins.conf) rather than deriving it by walking the
+plugin directory (but falls back to current behaviour for backwards
+compatibility).</p></li>
+<li><p>uses standard perl @INC to load blosxom plugins, instead of hardcoding
+the blosxom plugin directory. This allows blosxom to support CPAN
+blosxom plugins as well as stock $plugin_dir ones.</p></li>
+<li><p>uses a multi-value $plugin_path instead of a single value $plugin_dir
+to search for plugins. The intention with this is to allow, for
+instance, standard plugins to reside in /var/www/blosxom/plugins,
+but to allow the user to add their own or modify existing ones by
+copying them to (say) $HOME/blosxom/plugins.</p></li>
+</ul>
+
+<p>These changes isolate blosxom configuration from the cgi and plugin
+directories (configs can live in e.g. $HOME/blosxom/config for tarball/home
+directory installs, or /etc/blosxom for package installs), allowing nice
+clean upgrades. I've been upgrading using RPMs while developing, and the
+RPM upgrades are now working really smoothly.</p>
+
+<p>If anyone would like to try it out, releases are at:</p>
+
+<ul>
+<li><p>tarball: <a href="http://www.openfusion.com.au/labs/dist/blosphemy-2.0.4.tar.gz">blosphemy-2.0.4.tar.gz</a></p></li>
+<li><p>RPM: <a href="http://www.openfusion.com.au/labs/dist/blosphemy-2.0.4-1.of.noarch.rpm">blosphemy-2.0.4-1.of.noarch.rpm</a> (should work on any RPM-based distro)</p></li>
+</ul>
+
+<p>I've tried to keep the changes fairly minimalist and clean, so that
+some or all of them can be migrated upstream easily if desired. They
+should also be pretty much fully backward compatible with the current
+blosxom.</p>
+
+<p>Comments and feedback welcome.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Packaging Blosxom]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/packaging-blosxom"/>
+    <id>tag:openfusion.net,2007:/blosxom/packaging-blosxom</id>
+    <published>2007-08-16T00:00:00Z</published>
+    <updated>2007-08-16T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I'm currently working on packaging <a href="http://blosxom.sourceforge.net/">blosxom</a> as
+an RPM for deployment on a few different RedHat/CentOS servers I administer.
+With most small-medium software packages this is pretty straightforward - write
+a simple spec file, double-check the INSTALL instructions, and replicate those
+in the spec file. It's rather more challenging with blosxom.</p>
+
+<p>blosxom's roots are in supporting extremely minimalist environments. It's
+<a href="http://blosxom.sourceforge.net/documentation/users/install/dynamic/isp.html">reasonably straightforward</a>
+to setup blosxom on a 1990s shared web hosting account
+with only the most basic CGI support, and only FTP access to the server for your
+files.</p>
+
+<p>Blosxom itself is a single perl CGI script, which you configure by setting a few
+variables at the top of the script. Blosxom plugins, which are used to implement
+lots of the functionality in blosxom, are likewise little perl modules configured
+(if necessary) at the beginning of each plugin. In a shared web hosting
+environment you'd configure blosxom itself and your plugins the way you'd like,
+and then upload them to your server home directory via FTP.</p>
+
+<p>Fast forward to 2007, where virtual linux servers with full root access are
+available for US$15/month, with prices continually dropping. In this kind of
+environment the whole mixing-configuration-and-code thing becomes much more of a
+liability than a feature.</p>
+
+<p>There's a <a href="http://packages.debian.org/stable/web/blosxom">debian package</a>
+available, so the debian guys have made a start of wrestling with some of
+these issues - they patch blosxom to allow it to use an external config, for
+example. I've done something similar, and am realising I'm going to want to
+support the same kind of thing with plugins.</p>
+
+<p>So here's my current wishlist for a blosxom RPM:</p>
+
+<ul>
+<li><p>the ability to install one of more blosxom packages and get blosxom itself,
+a good set of blosxom plugins, and a good set of blosxom flavours and
+themes all ready to go</p></li>
+<li><p>a proper separation between config and code, so that I can upgrade any of
+my blosxom packages without having to worry about losing config settings</p></li>
+<li><p>an easy way of configuring exactly what plugins and themes are used for my
+blog</p></li>
+<li><p>most standard modern blog features available more-or-less out-of-the-box
+(e.g. comments and spam protection, support for sending
+"trackback":wikipedia:Trackback pings, support for receiving trackbacks and
+"pingbacks":wikipedia:Pingback, <a href="http://www.openid.org/">OpenID</a> support,
+support for <a href="http://www.microformats.org/">microformats</a>, etc.)</p></li>
+<li><p>multi-user and multi-blog support, so that an installed blosxom can be
+used for multiple blogs</p></li>
+<li><p>mod_perl support, for scalability</p></li>
+</ul>
+
+<p>That's my current wishlist anyway. I'm still trying to figure out whether
+others in the blosxom development community are interested in any of this
+stuff too, or whether they all just still use FTP. ;-)</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Why Blosxom?]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/blosxom/why-blosxom"/>
+    <id>tag:openfusion.net,2007:/blosxom/why-blosxom</id>
+    <published>2007-08-08T00:00:00Z</published>
+    <updated>2007-08-08T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I'm using <a href="http://blosxom.sf.net/">blosxom</a> for this blog. I'd played with
+it a while ago and really liked its simplicity and ethos, but never got it
+working quite the way I wanted. When returning to the blogging world recently
+I went and looked a few of the popular alternatives -
+<a href="http://typosphere.org/">Typo</a>, <a href="http://wordpress.org/">Wordpress</a>,
+<a href="http://www.movabletype.org/">Movable Type</a> - and didn't find anything that
+really grabbed me.</p>
+
+<p>Yes, all three are slicker, more modern, and have a lot more functionality
+out-of-the-box than blosxom, as far as I can tell. So why am I back with
+blosxom?</p>
+
+<p>For me, blosxom has two killer features:</p>
+
+<ul>
+<li><p>you can write your blog entries offline, using a real editor, and using
+nice sane rich-text formats like
+<a href="http://daringfireball.net/projects/markdown/">Markdown</a></p></li>
+<li><p>it is simple and pluggable, by design, which makes it immensely hackable</p></li>
+</ul>
+
+<p>In fact, blosxom isn't really full-blown blogging software at all, especially
+as it's presently packaged and distributed. Instead it's a lightweight pluggable
+toolkit with which to build a blog. If you're after something that Just Works,
+it's probably a bad choice; if you're after something you can play with and
+bend to your will, it's really nice.</p>
+
+<p>Blosxom's also suffered a bit from not having had much development love over
+the last few years. Be nice to see blosxom get a bit more support for the
+modern blogging world - have to see if I can help stir things up a bit ...</p>
+]]></content>
+  </entry>
+</feed>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/top list/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/top list/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Top Firefox Extensions]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/top_firefox_extensions"/>
+    <id>tag:openfusion.net,2007:/web/top_firefox_extensions</id>
+    <published>2007-10-02T00:00:00Z</published>
+    <updated>2007-10-02T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been meaning to document the set of firefox extensions I'm currently
+using, partly to share with others, partly so they're easy to find and install
+when I start using a new machine, and partly to track the way my usage changes
+over time. Here's the current list:</p>
+
+<h3 id="obligatoryextensions">Obligatory Extensions</h3>
+
+<ul>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/748">Greasemonkey</a> - the
+fantastic firefox <a href="http://userscripts.org/">user script</a> manager, allowing
+client-side javascript scripts to totally transform any web page before it
+gets to you. For me, this is firefox's "killer feature" (and see below for
+the user scripts I recommend).</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/433">Flash Block</a> - disable
+flash and shockwave content from running automatically, adding placeholders
+to allow running manually if desired (plus per-site whitelists, etc.)</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/1865">AdBlock Plus</a> - block
+ad images via a right-click menu option</p></li>
+<li><p>Chris Pederick's
+<a href="https://addons.mozilla.org/en-US/firefox/addon/60">Web Developer Toolbar</a> - a
+fantastic collection of tools for web developers</p></li>
+<li><p>Joe Hewitt's <a href="https://addons.mozilla.org/en-US/firefox/addon/1843">Firebug</a> -
+the premiere firefox web debugging tool - its html and css inspection
+features are especially cool</p></li>
+<li><p>Daniel Lindkvist's
+<a href="https://addons.mozilla.org/en-US/firefox/addon/11">Add Bookmark Here</a>
+extension, adding a menu item to bookmark toolbar dropdowns to add the
+current page directly in the right location</p></li>
+</ul>
+
+<h3 id="optionalextensions">Optional Extensions</h3>
+
+<ul>
+<li><p>Michael Kaply's <a href="https://addons.mozilla.org/en-US/firefox/addon/4106">Operator</a> -
+a very nice <a href="http://microformats.org/">microformats</a> toolbar, for discovering
+the shiny new microformats embedded in web pages, and providing operations you
+can perform on them</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/3504">Zotero</a> - a very
+interesting extension to help capture and organise research information,
+including webpages, notes, citations, and bibliographic information</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/1368">Colorful Tabs</a> - tabs +
+eye candy - mmmmm!</p></li>
+<li><p>Chris Pederick's
+<a href="https://addons.mozilla.org/en-US/firefox/addon/59">User Agent Switcher</a> -
+for braindead websites that only <strong>think</strong> they need IE</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/398">ForecastFox</a> - nice
+weather forecast widgets in your firefox status bar (and not just
+US-centric)</p></li>
+</ul>
+
+<h3 id="greasemonkeyuserscripts">Greasemonkey User Scripts</h3>
+
+<ul>
+<li><p><a href="http://userscripts.org/scripts/show/688">RSS+Atom Feed Subscribe Button Generator</a> -
+finds RSS or Atom feeds on a page and inserts floating feed subscription buttons</p></li>
+<li><p><a href="http://userscripts.org/scripts/show/4031">FindScripts</a> - finds greasemonkey scripts
+for the site you are currently viewing, invoked via a hotkey</p></li>
+</ul>
+
+<p>So what am I missing here?</p>
+
+<p><strong>Updates:</strong></p>
+
+<p>Since this post, I've added the following to my must-have list:</p>
+
+<ul>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/700">Tony Murray's Print Hint</a> -
+helps you find print stylesheets and/or printer-friendly versions of pages</p></li>
+<li><p>the <a href="https://addons.mozilla.org/en-US/firefox/addon/1386">Style Sheet Chooser II</a>
+extension, which extends firefox's standard alternate stylesheet selection
+functionality</p></li>
+<li><p>Ron Beck's <a href="https://addons.mozilla.org/en-US/firefox/addon/2076">JSView</a>
+extension, allowing you to view external javascript and css styles used
+by a page</p></li>
+<li><p>The <a href="https://addons.mozilla.org/en-US/firefox/addon/4125">It's All Text</a>
+extension, allowing textareas to be editing using the external editor of
+your choice.</p></li>
+<li><p>The <a href="https://addons.mozilla.org/en-US/firefox/addon/3829">Live HTTP Headers</a>
+plugin - invaluable for times when you need to see exactly what is going on
+between your browser and the server</p></li>
+<li><p>Gareth Hunt's <a href="https://addons.mozilla.org/en-US/firefox/addon/967">Modify Headers</a>
+plugin, for setting arbitrary HTTP headers for web development</p></li>
+<li><p>Sebastian Tschan's <a href="https://addons.mozilla.org/en-US/firefox/addon/4775">Autofill Forms</a>
+extension - amazingly useful for autofilling forms quickly and efficiently</p></li>
+</ul>
+]]></content>
+  </entry>
+</feed>

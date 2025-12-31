@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/riak/index.atom"/>
+  <updated>2013-10-14T01:45:02Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/riak/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Exploring Riak]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/sysadmin/exploring_riak"/>
+    <id>tag:openfusion.net,2010:/sysadmin/exploring_riak</id>
+    <published>2010-11-16T00:00:00Z</published>
+    <updated>2010-11-16T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Been playing with <a href="http://www.basho.com/Riak.html">Riak</a> recently, which is
+one of the modern dynamo-derived nosql databases (the other main ones being
+Cassandra and Voldemort). We're evaluating it for use as a really large
+<a href="http://code.google.com/p/brackup/">brackup</a> datastore, the primary attraction
+being the near linear scalability available by adding (relatively cheap) new
+nodes to the cluster, and decent availability options in the face of node
+failures.</p>
+
+<p>I've built riak packages for RHEL/CentOS 5, available at my
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">repository</a>,
+and added support for a riak 'target' to the
+<a href="http://search.cpan.org/dist/Brackup/">latest version (1.10)</a> of brackup
+(packages also available at my repo).</p>
+
+<p>The first thing to figure out is the maximum number of nodes you expect
+your riak cluster to get to. This you use to size the <code>ring_creation_size</code>
+setting, which is the number of partitions the hash space is divided into.
+It must be a power of 2 (64, 128, 256, etc.), and the reason it's important
+is that it cannot be easily changed after the cluster has been created.
+The rule of thumb is that for performance you want at least 10 partitions
+per node/machine, so the default <code>ring_creation_size</code> of 64 is really only
+useful up to about 6 nodes. 128 scales to 10-12, 256 to 20-25, etc. For more
+info see the <a href="https://wiki.basho.com/display/RIAK/Configuration+Files">Riak Wiki</a>.</p>
+
+<p>Here's the script I use for configuring a new node on CentOS. The main
+things to tweak here are the <code>ring_creation_size</code> you want (here I'm using
+512, for a biggish cluster), and the interface to use to get the default ip
+address (here <code>eth0</code>, or you could just hardcode 0.0.0.0 instead of <code>$ip</code>).</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+# Riak configuration script for CentOS/RHEL
+
+# Install riak (and IO::Interface, for next)
+yum -y install riak perl-IO-Interface
+
+# To set app.config:web_ip to use primary ip, do:
+perl -MIO::Interface::Simple -i \
+  -pe "BEGIN { \$ip = IO::Interface::Simple-&gt;new(q/eth0/)-&gt;address; }
+      s/127\.0\.0\.1/\$ip/" /etc/riak/app.config
+
+# To add a ring_creation_size clause to app.config, do:
+perl -i \
+  -pe 's/^((\s*)%% riak_web_ip)/$2%% ring_creation_size is the no. of partitions to divide the hash
+$2%% space into (default: 64).
+$2\{ring_creation_size, 512\},
+
+$1/' /etc/riak/app.config
+
+# To set riak vm_args:name to hostname do:
+perl -MSys::Hostname -i -pe 's/127\.0\.0\.1/hostname/e' /etc/riak/vm.args
+
+# display (bits of) config files for checking
+echo
+echo '********************'
+echo /etc/riak/app.config
+echo '********************'
+head -n30 /etc/riak/app.config
+echo
+echo '********************'
+echo /etc/riak/vm.args
+echo '********************'
+cat /etc/riak/vm.args
+</pre>
+
+<p>Save this to a file called e.g. <code>riak_configure</code>, and then to configure a couple
+of nodes you do the following (note that <code>NODE</code> is any old internal hostname you use
+to ssh to the host in question, but <code>FIRST_NODE</code> needs to use the actual <code>-name</code>
+parameter defined in <code>/etc/riak/vm.args</code> on your first node):</p>
+
+<pre class="sh_sh">
+# First node
+NODE=node1
+cat riak_configure | ssh $NODE sh
+ssh $NODE 'chkconfig riak on; service riak start'
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+
+# All nodes after the first
+FIRST_NODE=riak@node1.example.com
+NODE=node2
+cat riak_configure | ssh $NODE sh
+ssh $NODE "chkconfig riak on; service riak start &amp;&amp; riak-admin join $FIRST_NODE"
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+</pre>
+
+<p>That's it. You should now have a working riak cluster accessible on port 8098 on your
+cluster nodes.</p>
+]]></content>
+  </entry>
+</feed>

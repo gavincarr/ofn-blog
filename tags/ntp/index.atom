@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/ntp/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/ntp/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Poor Man's NTP]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/poor_mans_ntp"/>
+    <id>tag:openfusion.net,2011:/linux/poor_mans_ntp</id>
+    <published>2011-06-29T00:00:00Z</published>
+    <updated>2011-06-29T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>One of today's annoyances was a third-party complaining about clock
+skew on a server at their site that they're testing against. No, they
+don't have a local ntp server, and no, they couldn't allow us to
+connect out to a designated ntp server externally. All we have is an
+ssh forward in.</p>
+
+<p>They wanted me to manually set the clock on the server whenever they
+noticed it was out of synch! Real professionals.</p>
+
+<p>I thought about tunneling an ntp stream out, but that requires
+udp-to-tcp fudging at each end, or using ssh's Tunnel facility, which
+requires root at both ends.</p>
+
+<p>In the end, I settled for the low-tech approach - a once a day cron
+job that resets the time based on a local clock. Ugly, but good enough:</p>
+
+<pre class="sh_sh">
+ssh root@server date --utc $(date --utc "+%m%d%H%M%Y.%S")
+</pre>
+]]></content>
+  </entry>
+</feed>

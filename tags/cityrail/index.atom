@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/cityrail/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/cityrail/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Cityrail Timetables Greasemonkey Script]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/cityrail_timetables_greasemonkey_script"/>
+    <id>tag:openfusion.net,2009:/web/cityrail_timetables_greasemonkey_script</id>
+    <published>2009-03-09T00:00:00Z</published>
+    <updated>2009-03-09T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I got sufficiently annoyed over last week's
+<a href="http://bit.ly/14xy69">Cityrail</a>
+<a href="http://www.smh.com.au/articles/2009/03/05/1235842537210.html">Timetable</a>
+<a href="http://www.smh.com.au/articles/2009/03/09/1236447097082.html">fiasco</a>
+that I thought I'd contribute something to the making-Cityrail-bearable
+software ecosystem.</p>
+
+<p>So this post is to announce a new <a href="http://greasespot.net/">Greasemonkey</a> script
+called <a href="http://userscripts.org/scripts/show/43905">Cityrail Timetables Reloaded</a>
+[CTR], available at the standard Greasemonkey repository on
+<a href="http://userscripts.org/">userscripts.org</a>, that cleans up and extensively
+refactors Cityrail's standard timetable pages.</p>
+
+<p>Here's a screenshot of Cityrail's initial timetable page for the Northern
+line:</p>
+
+<p><a href="/images/cityrail_std41.png"><img src="/images/cityrail_std41_small.png" alt="Cityrail standard timetable" width="454" height="480"></a></p>
+
+<p>and here's the same page with CTR loaded:</p>
+
+<p><a href="/images/cityrail_ctr41.png"><img src="/images/cityrail_ctr41_small.png" alt="Cityrail timetable via CTR" width="454" height="480"></a></p>
+
+<p>CTR loads a configurable number of pages rather than forcing you to click
+through them one by one, and in fact will load the whole set if you tell it
+to.</p>
+
+<p>It also has support for you specifying the 'from' and 'to' stations you're
+travelling between, and will highlight them for you, as well as omit stations
+well before or well after yours, and any trains that don't actually stop at
+your stations. This can compress the output a lot, allowing you to fit more
+pages on your screen:</p>
+
+<p><a href="/images/cityrail_ctr42.png"><img src="/images/cityrail_ctr42_small.png" alt="Cityrail timetable via CTR" width="454" height="480"></a></p>
+
+<p>I can't see Cityrail having a problem with this script since it's just
+taking their pages and cleaning them up, but we shall see.</p>
+
+<p>If you're a firefox/greasemonkey user please try it out and post your
+comments/feedback here or on the userscripts site.</p>
+
+<p>Enjoy!</p>
+]]></content>
+  </entry>
+</feed>

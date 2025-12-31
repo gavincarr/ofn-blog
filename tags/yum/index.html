@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="yum_error_performing_checksum" href="/linux/yum_error_performing_checksum" title="Permalink: Yum Error Performing Checksum">Yum Error Performing Checksum</a></h2>
+<p class="story_meta"><span class="story_date">Tue 08 May 2012</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/yum" title="Posts tagged 'yum'">yum</a></p>
+<p>Ok, this has bitten me enough times now that I'm going to blog it so I
+don't forget it again.</p>
+
+<p>Symptom: you're doing a yum update on a centos5 or rhel5 box, using rpms
+from a repository on a centos6 or rhel6 server (or anywhere else with
+a more modern <code>createrepo</code> available), and you get errors like this:</p>
+
+<pre><code><a href="http://example.com/repodata/filelists.sqlite.bz2:">http://example.com/repodata/filelists.sqlite.bz2:</a> [Errno -3] Error performing checksum
+<a href="http://example.com/repodata/primary.sqlite.bz2:">http://example.com/repodata/primary.sqlite.bz2:</a> [Errno -3] Error performing checksum
+</code></pre>
+
+<p>What this really means that yum is too stupid to calculate the sha256
+checksum correctly (and also too stupid to give you a sensible error
+message like "Sorry, primary.sqlite.bz2 is using a sha256 checksum,
+but I don't know how to calculate that").</p>
+
+<p>The fix is simple:</p>
+
+<pre><code>yum install python-hashlib
+</code></pre>
+
+<p>from either rpmforge or epel, which makes the necessary libraries
+available for yum to calculate the new checksums correctly. Sorted.</p>
+<div class="comments"><a href="/linux/yum_error_performing_checksum#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="yum_download_srpms" href="/linux/yum_download_srpms" title="Permalink: Yum Download SRPMs">Yum Download SRPMs</a></h2>
+<p class="story_meta"><span class="story_date">Sat 19 Sep 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/yum" title="Posts tagged 'yum'">yum</a></p>
+<p>Found a nice post today on
+<a href="http://www.imminentweb.com/technologies/yum-download-source-rpm">how to use yum to download source RPMs</a>,
+rather than having to do a manual search on the relevant mirror.</p>
+<div class="comments"><a href="/linux/yum_download_srpms#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

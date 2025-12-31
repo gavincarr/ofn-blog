@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="ebilling_still_sucks" href="/web/ebilling_still_sucks" title="Permalink: e-billing Still Sucks">e-billing Still Sucks</a></h2>
+<p class="story_meta"><span class="story_date">Wed 10 Sep 2014</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/finance" title="Posts tagged 'finance'">finance</a>, <a rel="tag" href="/tags/billing" title="Posts tagged 'billing'">billing</a>, <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a></p>
+<p>You'd think that 20 years into the Web we'd have billing all sorted out.
+(I've got in view here primarily bill/invoice <em>delivery</em>, rather than
+<em>payments</em>, and consumer-focussed billing, rather than B2B invoicing).</p>
+
+<p>We don't. Our bills are probably as likely to still come on paper as in
+digital versions, and the current "e-billing" options all come with
+significant limitations (at least here in Australia - I'd love to hear
+about awesome implementations elsewhere!)</p>
+
+<p>Here, for example, are a representative set of my current vendors, and
+their billing delivery options (I'm not picking on anyone here, just
+grounding the discussion in some specific examples).</p>
+
+<table>
+<col>
+<col>
+<thead>
+<tr>
+	<th>Vendor</th>
+	<th>Billing Delivery Options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td><a href="http://www.citibank.com.au/aus/credit_cards/cards_faqs.htm">Citibank</a></td>
+	<td>email, paper, web</td>
+</tr>
+<tr>
+	<td><a href="https://iihelp.iinet.net.au/Billing_%2526_Accounts_Quick_Help">iinet</a></td>
+	<td>email, paper?, web</td>
+</tr>
+<tr>
+	<td><a href="http://www.kmc.nsw.gov.au/Your_Council/Organisation/Rates_levies_fees_charges/Pay_rates">Kuringai Council</a></td>
+	<td>BPayView, paper</td>
+</tr>
+<tr>
+	<td><a href="https://www.originenergy.com.au/4280/Go-paperless">Origin Energy</a></td>
+	<td>email, paper</td>
+</tr>
+<tr>
+	<td><a href="http://www.sydneywater.com.au/SW/accounts-billing/managing-your-account/online-bills/index.htm">Sydney Water</a></td>
+	<td>Australia Post Digital Mailbox, BPayView, paper</td>
+</tr>
+</tbody>
+</table>
+
+<p>So that all looks pretty reasonable, you might say. All your vendors have
+some kind of e-billing option. What's the problem?</p>
+
+<h3 id="thecurrente-billingoptions">The current e-billing options</h3>
+
+<p>Here's how I'd rate the various options available:</p>
+
+<ul>
+<li><p><em>email</em>: email is IMO the best current option for bill delivery - it's
+decentralised, lightweight, push-rather-than-pull, and relatively easy
+to integrate/automate. Unfortunately, not everyone offers it, and sometimes
+(e.g. Citibank) they insist on putting passwords on the documents they send
+out via email on the grounds of 'security'. (On the other hand, emails
+<em>are</em> notoriously easy to fake, so faking a bill email is a straightforward
+attack vector if you can figure out customer-vendor relationships.)</p>
+
+<p>(Note too that most of the non-email e-billing options still use email
+for sending alerts about a new bill, they just don't also send the bill
+through as an attachment.)</p></li>
+<li><p><em>web</em> (i.e. a company portal of some kind which you log into and can
+then download your bill): this is efficient for the vendor, but pretty
+inefficient for the customer - it requires going to the particular
+website, logging in, and navigating to the correct location before you
+can view or download your bill. So it's an inefficient, pull-based
+solution, requiring yet another username/password, and with few
+integration/automation options (and security issues if you try).</p></li>
+<li><p><a href="http://www.bpay.com.au/Personal/Receiving-bills-with-BPAY-View.aspx">BillPayView</a>
+/ <a href="https://digitalmailbox.com.au/">Australia Post Digital Mailbox</a>:
+for non-Australians, these are free (for consumers) solutions for
+storing and paying bills offered by a consortium of banks
+(BillPayView) and Australia Post (Digital Mailbox) respectively.
+These provide a pretty decent user experience in that your bills are
+centralised, and they can often parse the bill payment options and
+make the payment process easy and less error-prone. On the other
+hand, centralisation is a two-edged sword, as it makes it harder to
+change providers (can you get your data <em>out</em> of these providers?);
+it narrows your choices in terms of bill payment (or at least makes
+certain kinds of payment options easier than others); and it's
+basically still a web-based solution, requiring login and navigation,
+and very difficult to automate or integrate elsewhere. I'm also
+suspicious of 'free' services from corporates - clearly there is value
+in driving you through their preferred payment solutions and/or in the
+transaction data itself, or they wouldn't be offering it to you.</p>
+
+<p>Also, why are there limited providers at all? There should be a
+standard in place so that vendors don't have to integrate separately
+with each provider, and so that customers have maximum choice in whom
+they wish to deal with. Wins all-round.</p></li>
+</ul>
+
+<p>And then there's the issue of formats. I'm not aware of any Australian
+vendors that bill customers in any format except PDF - are there any?</p>
+
+<p>PDFs are reasonable for human consumption, but billing should really be
+done (instead of, or as well as) in a format meant for computer consumption,
+so they can be parsed and processed reliably. This presumably means billing
+in a standardised XML or JSON format of some kind (XBRL?).</p>
+
+<h3 id="howbillingshouldwork">How billing <em>should</em> work</h3>
+
+<p>Here's a strawman workflow for how I think billing should work:</p>
+
+<ul>
+<li><p>the customer's profile with the vendor includes a billing delivery
+URL, which is a vendor-specific location supplied by the customer to
+which their bills are to be HTTP POST-ed. It should be an HTTPS URL to
+secure the content during transmission, and the URL should be treated
+by the vendor as sensitive, since its possession would allow someone
+to post fake invoices to the customer</p></li>
+<li><p>if the vendor supports more than one bill/invoice format, the customer
+should be able to select the format they'd like</p></li>
+<li><p>the vendor posts invoices to the customer's URL and gets back a URL
+referencing the customer's record of that invoice. (The vendor might,
+for instance, be able to query that record for status information, or
+they might supply a webhook of their own to have status updates on the
+invoice pushed back to them.)</p></li>
+<li><p>the customer's billing system should check that the posted invoice has
+the correct customer details (at least, for instance, the vendor/customer
+account number), and ideally should also check the bill payment methods
+against an authoritative set maintained by the vendor (this provides
+protection against someone injecting a fake invoice into the system with
+bogus bill payment details)</p></li>
+<li><p>the customer's billing system is then responsible for facilitating the
+bill payment manually or automatically at or before the due date, using
+the customer's preferred payment method. This might involve billing
+calendar feeds, global or per-vendor preferred payment methods, automatic
+checks on invoice size against vendor history, etc.</p></li>
+<li><p>all billing data (ideally fully parsed, categorised, and tagged) is then
+available for further automation / integration e.g. personal financial
+analytics, custom graphing, etc.</p></li>
+</ul>
+
+<p>This kind of solution would give the customer full control over their
+billing data, the ability to choose a billing provider that's separate from
+(and more agile than) their vendors and banks, as well as significant
+flexibility to integrate and automate further. It should also be pretty
+straightforward on the vendor side - it just requires a standard HTTP POST
+and provides immediate feedback to the vendor on success or failure.</p>
+
+<p>Why doesn't this exist already - it doesn't seem hard?</p>
+<div class="comments"><a href="/web/ebilling_still_sucks#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="paying_bills" href="/web/paying_bills" title="Permalink: Paying Bills">Paying Bills</a></h2>
+<p class="story_meta"><span class="story_date">Wed 05 Mar 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/billing" title="Posts tagged 'billing'">billing</a>, <a rel="tag" href="/tags/finance" title="Posts tagged 'finance'">finance</a>, <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a></p>
+<p>Was thinking in the weekend about places where I waste time, areas of
+inefficiency in my extremely well-ordered life (<em>cough splutter</em>).</p>
+
+<p>One of the more obvious was bill handling. I receive paper bills during
+the month from the likes of Energy Australia, Sydney Water, David Jones,
+our local council for rates, etc. These all go into a pending file in the
+filing cabinet, in date order, and I then periodically check that file
+during the month and pay any bills that are coming due. If I get busy or
+forgetful I may miss a due date and pay a bill late. If a bill gets lost
+in the post I may not pay it at all. And the process is all dependent on
+me polling my billing file at some reasonable frequency.</p>
+
+<p>There are variants to this process too. Some of my friends do all their
+bills once a month, and just queue the payments in their bank accounts
+for future payment on or near the due date. That's a lower workload
+system than mine, but for some (mostly illogical) reason I find myself
+not really trusting future-dated bill payments in the same way as
+immediate ones.</p>
+
+<p>There's also a free (for users) service available in Australia called
+<a href="http://www.bpay.com.au/consumers/bpay_view/receivebills.aspx">BPay View</a>
+which allows you to receive your bills electronically directly into your
+internet banking account, and pay them from there. This is nice in that
+it removes the paper and data entry pieces of the problem, but it's
+still a pull model - I still have to remember to check the BPay View
+page periodically - and it's limited to vendors that have signed up for
+the program.</p>
+
+<p>As I see it, there are two main areas of friction in this process:</p>
+
+<ol>
+<li><p>using a pull model i.e. the process all being dependent on me
+remembering to check my bill status periodically and pay those that
+are coming due. My mental world is quite cluttered enough without
+having to remember administrivia like bills.</p></li>
+<li><p>the automation friction around paper-based or PDF-based bills,
+and the consequent data entry requirements, the scope for user
+errors, etc.</p></li>
+</ol>
+
+<p>BPay View mostly solves the second of these, but it's a solution that's
+closely coupled with your Internet Banking provider. This has security
+benefits, but it also limits you to your Internet Banking platform. For
+me, the first of these is a bigger issue, so I'd probably prefer a
+solution that was decoupled from my internet banking, and accept a few
+more issues with #2.</p>
+
+<p>So here's what I want:</p>
+
+<ul>
+<li><p>a billing service that receives bills from vendors on my behalf
+and enters them into its system. Ideally this is via email (or even
+a web service) and an XML bill attachment; in the real world it
+probably still involves paper bills and data entry for the short to
+medium term.</p></li>
+<li><p>a flexible notification system that pushes alerts to me when bills
+are due based on per-vendor criteria I configure. This should
+include at least options like email, IM, SMS, twitter, etc.
+Notifications could be fire-once or fire-until-acknowledged, as the
+user chooses.</p></li>
+<li><p>for bonus points, an easy method of transferring bills into my
+internet banking. The dumb solution is probably just a per-bill
+view from which I can cut and paste fields; smarter solutions
+would be great, but are probably dependent on the internet
+banking side. Or maybe we do some kind of per-vendor pay online
+magic, if it's possible to figure out the security side of not
+storing credit card info. Hmmm.</p></li>
+</ul>
+
+<p>That sounds pretty tractable. Anyone know anything like this?</p>
+<div class="comments"><a href="/web/paying_bills#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

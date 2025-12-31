@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="delicious_css" href="/web/delicious_css" title="Permalink: Delicious CSS">Delicious CSS</a></h2>
+<p class="story_meta"><span class="story_date">Sat 30 May 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/delicious_css" title="Posts tagged 'delicious_css'">delicious_css</a>, <a rel="tag" href="/tags/delicious" title="Posts tagged 'delicious'">delicious</a>, <a rel="tag" href="/tags/css" title="Posts tagged 'css'">css</a>, <a rel="tag" href="/tags/user styles" title="Posts tagged 'user styles'">user styles</a></p>
+<p>And from the quick-weekend-hack department ...</p>
+
+<p>Ever wanted to quickly add a style to a page you were on to make it
+more usable? If you're a Firefox user with Firebug installed you can
+do that directly, but it's a temporary and local-only solution. User
+stylesheets are more permanent, but at least in Firefox
+(<a href="/web/site_specific_user_stylesheets">as I've complained before</a>)
+they're relatively difficult to use, and they're still a single-host
+solution.</p>
+
+<p>I've wanted a lightweight method of defining and applying user styles
+on the network for ages now, and this weekend it struck me that a simple
+and relatively elegant hack would be to just store user styles as
+<a href="http://delicious.com/">delicious</a> tags, applying them to a page via
+a <a href="http://www.greasespot.net">greasemonkey</a> script.</p>
+
+<p>So here it is: available at <a href="http://userscripts.org">userscripts.org</a> is a
+relatively trivial <a href="http://userscripts.org/scripts/show/50451">Delicious CSS</a>
+greasemonkey script. It looks for delicious bookmarks belonging to a list
+of  specified delicious usernames that are tagged with
+<code>delicious_css=&lt;current_domain&gt;</code>,
+and applies any 'style tags' it finds on that bookmark to the current
+page.</p>
+
+<p>Say if for example you wanted to hide the sidebar on my blog and make
+the content wider, you might do this in CSS:</p>
+
+<pre class="sh_css">
+div#sidebar { display: none }
+div#main    { width: 100% }
+</pre>
+
+<p>To define these rules for Delicious CSS you'd just create a bookmark
+for <code>www.openfusion.net</code> with the following tags:</p>
+
+<pre class="sh_css">
+delicious_css
+delicious_css=www.openfusion.net
+div#sidebar=display:none
+div#main=width:100%
+</pre>
+
+<p>Note that since delicious tags are space-separated, you have to be
+careful to avoid spaces.</p>
+
+<p>The general format of the style tags is:</p>
+
+<pre><code>ELT[,ELT...]=STYLE[;STYLE...]
+</code></pre>
+
+<p>so more complex styles are fine too. Here for example are the styles
+I'm using for the Sydney Morning Herald:</p>
+
+<pre class="sh_css">
+div.header,div.sidebar,div.aside,div.ad,div.footer=display:none
+div#content,div.col1,.span-11=width:100%
+body=background:none
+</pre>
+
+<p>which turns this:</p>
+
+<p><a href="/images/delicious_css_smh1.png"><img src="/images/delicious_css_smh1_small.png" alt="SMH Article, unstyled" width="640" height="400"></a></p>
+
+<p>into this:</p>
+
+<p><a href="/images/delicious_css_smh2.png"><img src="/images/delicious_css_smh2_small.png" alt="SMH Article, restyled" width="640" height="400"></a></p>
+
+<p>And to setup a new machine, all you need to do is install the
+Delicious CSS greasemonkey script, adjust the usernames you're
+trusting, and all your styles are available immediately.</p>
+
+<p>I'll be setting up my userstyles under my 'gavincarr' delicious account,
+so you should be able to find additional examples at
+<a href="http://delicious.com/gavincarr/delicious_css"><a href="http://delicious.com/gavincarr/delicious_css">http://delicious.com/gavincarr/delicious_css</a></a>.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

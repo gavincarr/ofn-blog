@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="incron_tips_and_traps" href="/linux/incron_tips_and_traps" title="Permalink: incron tips and traps">incron tips and traps</a></h2>
+<p class="story_meta"><span class="story_date">Fri 31 Aug 2018</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>(<em>Updated April 2020</em>: added new no. 7 after being newly bitten...)</p>
+
+<p><a href="http://inotify.aiken.cz/?section=incron&amp;page=about&amp;lang=en">incron</a>
+is a useful little cron-like utility that lets you run arbitrary jobs
+(like <code>cron</code>), but instead of being triggered at certain times, your
+jobs are triggered by changes to files or directories.</p>
+
+<p>It uses the linux kernel <a href="https://en.wikipedia.org/wiki/Inotify">inotify</a>
+facility (hence the name), and so it isn't cross-platform, but on linux
+it can be really useful for monitoring file changes or uploads, reporting
+or forwarding based on status files, simple synchronisation schemes, etc.</p>
+
+<p>Again like <code>cron</code>, <code>incron</code> supports the notion of job 'tables' where
+commands are configured, and users can have manage their own tables
+using an <code>incrontab</code> command, while root can manage multiple system
+tables.</p>
+
+<p>So it's a really useful linux utility, but it's also fairly old (the
+last release, v0.5.10, is from 2012), doesn't appear to be under
+active development any more, and it has a few frustrating quirks that
+can make using it unnecessarily difficult.</p>
+
+<p>So this post is intended to highlight a few of the 'gotchas' I've
+experienced using <code>incron</code>:</p>
+
+<ol>
+<li><p>You can't monitor recursively i.e. if you create a watch on a
+directory incron will only be triggered on events in <em>that</em>
+directory itself, not in any subdirectories below it. This isn't
+really an incron issue since it's a limitation of the underlying 
+<code>inotify</code> mechanism, but it's definitely something you'll want
+to be aware of going in.</p></li>
+<li><p>The <code>incron</code> interface is enough like <code>cron</code> (<code>incrontab -l</code>,
+<code>incrontab -e</code>, <code>man 5 incrontab</code>, etc.) that you might think
+that all your nice crontab features are available. Unfortunately
+that's not the case - most significantly, you can't have comments
+in incron tables (<code>incron</code> will try and parse your comment lines and
+fail), and you can't set environment variables to be available for
+your commands. (This includes PATH, so you might need to explicitly
+set a PATH inside your incron scripts if you need non-standard
+locations. The default PATH is documented as
+<code>/usr/local/bin:/usr/bin:/bin:/usr/X11R6/bin</code>.)</p></li>
+<li><p>That means that <code>cron</code> <code>MAILTO</code> support is not available, and in
+general there's no easy way of getting access to the stdout or
+stderr of your jobs. You can't even use shell redirects in your
+command to capture the output (e.g. <code>echo $@/$# &gt;&gt; /tmp/incron.log</code>
+doesn't work). If you're debugging, the best you can do is add a
+layer of indirection by using a wrapper script that does the
+redirection you need (e.g. <code>echo $1 2&amp;&gt;1 &gt;&gt; /tmp/incron.log</code>)
+and calling the wrapper script in your incrontab with the incron
+arguments (e.g. <code>debug.sh $@/$#</code>). This all makes debugging
+misbehaving commands pretty painful. The main place to check if
+your commands are running is the cron log (<code>/var/log/cron</code>) on
+RHEL/CentOS, and syslog (<code>/var/log/syslog</code>) on Ubuntu/Debian.</p></li>
+<li><p>incron is also very picky about whitespace in your incrontab.
+If you put more than one space (or a tab) between the inotify
+masks and your command, you'll get an error in your cron log
+saying <code>cannot exec process: No such file or directory</code>, because
+incron will have included everything after the first space as part
+of your command e.g. <code>(gavin) CMD ( echo /home/gavin/tmp/foo)</code>
+(note the evil space before the <code>echo</code>).</p></li>
+<li><p>It's often difficult (and non-intuitive) to figure out what inotify
+events you want to trigger on in your incrontab masks. For instance,
+does 'IN_CREATE' get fired when you replace an existing file with a
+new version? What events are fired when you do a <code>mv</code> or a <code>cp</code>?
+If you're wanting to trigger on an incoming remote file copy, should
+you use 'IN_CREATE' or 'IN_CLOSE_WRITE'? In general, you don't want to guess,
+you actually want to <em>test</em> and see what events actually get fired on
+the operations you're interested in. The easiest way to do this is
+use <code>inotifywait</code> from the <code>inotify-tools</code> package, and run it using
+<code>inotifywait -m &lt;dir&gt;</code>, which will report to you all the inotify
+events that get triggered on that directory (hit <code>&lt;Ctrl-C&gt;</code> to exit).</p></li>
+<li><p>The "If you're wanting to trigger on an incoming remote file copy,
+should you use 'IN_CREATE' or 'IN_CLOSE_WRITE'?" above was a trick
+question - it turns out it depends <em>how</em> you're doing the copy! If
+you're just going a simple copy in-place (e.g. with <code>scp</code>), then
+(assuming you want the completed file) you're going to want to trigger
+on 'IN_CLOSE_WRITE', since that's signalling all writing is complete and
+the full file will be available. If you're using a vanilla <code>rsync</code>,
+though, that's not going to work, as rsync does a clever
+write-to-a-hidden-file trick, and then moves the hidden file to
+the destination name atomically. So in that case you're going to want
+to trigger on 'IN_MOVED_TO', which will give you the destination
+filename once the rsync is completed. So again, make sure you test
+thoroughly before you deploy.</p></li>
+<li><p>Though cron works fine with symlinks to crontab files (in e.g.
+<code>/etc/cron.d</code>, incron doesn't support this in <code>/etc/incron.d</code> -
+symlinks just seem to be quietly ignored. (Maybe this is for
+security, but it's not documented, afaict.)</p></li>
+</ol>
+
+<p>Have I missed any? Any other nasties bitten you using <code>incron</code>?</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+<a href="/index4" class="newer">Newer posts &raquo;</a>
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="hcard" href="/blosxom/hcard" title="Permalink: Blosxom hcard plugin">Blosxom hcard plugin</a></h2>
+<p class="story_meta"><span class="story_date">Mon 03 Dec 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a>, <a rel="tag" href="/tags/microformats" title="Posts tagged 'microformats'">microformats</a></p>
+<p>Building on my initial set of <a href="/blosxom/microformat_plugins">blosxom microformat plugins</a>,
+the <code>hcard</code> plugin provides a global <a href="http://microformats.org/wiki/hcard">hcard</a>
+variable for inclusion in your blosxom templates.</p>
+
+<p>To use it, you simply define the set of hcard data to use in an 'hcard.yml'
+file in your blosxom data directory, and then include <code>$hcard::hcard</code>
+somewhere in your blosxom flavours/template. An example hcard.yml for me
+might be:</p>
+
+<pre><code>Name: Gavin Carr
+Organisation: Open Fusion
+Role: Chief Geek
+Email: gavin@openfusion.com.au
+URL: <a href="http://www.openfusion.net/">http://www.openfusion.net/</a>
+Suburb: Wahroonga
+State: NSW
+Postcode: 2076
+Country: Australia
+Latitude: -33.717718
+Longitude: 151.117158
+HCard-Class: nodisplay
+HCard-Style: div-span
+</code></pre>
+
+<p>I'm using <code>hcard</code> here, so if you have microformat support in your browser
+(e.g. via the <a href="https://addons.mozilla.org/en-US/firefox/addon/4106">Operator</a>
+plugin, if using firefox) you should be able to see my hcard on this page.</p>
+
+<p>As usual, available in the
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+<div class="comments"><a href="/blosxom/hcard#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="microformat_plugins" href="/blosxom/microformat_plugins" title="Permalink: Blosxom Microformat Plugins">Blosxom Microformat Plugins</a></h2>
+<p class="story_meta"><span class="story_date">Sat 01 Dec 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a>, <a rel="tag" href="/tags/microformats" title="Posts tagged 'microformats'">microformats</a></p>
+<p>I've been messing around recently with some ideas on adding some
+initial <a href="http://microformats.org/">microformats</a> support to blosxom.</p>
+
+<p>Microformats are fragments of html marked up with some standardised
+html class names, providing a minimalist method of adding simple
+structured data to html pages, primarily for machine parsing (try
+out the firefox <a href="https://addons.mozilla.org/en-US/firefox/addon/4106">Operator</a>
+plugin to see microformats in action). Some examples of currently
+defined microformats are contact details
+(<a href="http://microformats.org/wiki/hcard">hcard</a>), events
+(<a href="http://microformats.org/wiki/hcalendar">hcalendar</a>), links or bookmarks
+(<a href="http://microformats.org/wiki/xfolk">xfolk</a>), geolocation
+(<a href="http://microformats.org/wiki/geo">geo</a>), etc. See the main
+<a href="http://microformats.org/">microformats</a> website for more.</p>
+
+<p>With blosxom, one simple approach is to allow microformat attributes
+to be defined within story metadata, and either autoappend the
+microformat to the story itself, or simply define the microformat in
+a variable for explicit inclusion in the story. So for example, if
+you wanted to geocode a particular story, you could just add:</p>
+
+<pre><code>Latitude: -33.717770
+Longitude: 151.115886
+</code></pre>
+
+<p>or</p>
+
+<pre><code>meta-latitude: -33.717770
+meta-longitude: 151.115886
+</code></pre>
+
+<p>to your story headers (depending on which metadata plugin you're
+using).</p>
+
+<p>This is the initial approach I've taken, allowing you to attach
+microformats to stories with a minimum of fuss. So far, the
+following blosxom microformat plugins are available:</p>
+
+<ul>
+<li><code>uf_adr_meta</code> - <em>adr</em> support</li>
+<li><code>uf_geo_meta</code> - <em>geo</em> support</li>
+<li><code>uf_hcalendar_meta</code> - <em>hcalendar</em> support</li>
+<li><code>uf_hcard_meta</code> - <em>hcard</em> support</li>
+<li><code>uf_xfolk_meta</code> - <em>xfolk</em> support</li>
+</ul>
+
+<p>Note that these are <strong>beta</strong> quality, and may well contain bugs.
+Feedback especially welcome from microformat gurus. There's also
+a lot of other ways we might like to handle or integrate
+microformats - this is just a useful first step.</p>
+
+<p>All plugins are available in
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+<div class="comments"><a href="/blosxom/microformat_plugins#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="future_of_advertising" href="/web/future_of_advertising" title="Permalink: The Future of Advertising">The Future of Advertising</a></h2>
+<p class="story_meta"><span class="story_date">Thu 08 Nov 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/advertising" title="Posts tagged 'advertising'">advertising</a></p>
+<p>Great quote from <a href="http://www.scripting.com/">Dave Winer</a> on
+<a href="http://www.scripting.com/stories/2007/11/06/whyGoogleLaunchedOpensocia.html">Why Google launched OpenSocial</a>:</p>
+
+<blockquote>
+  <p>Advertising is on its way to being obsolete. Facebook is just another
+    step along the path. Advertising will get more and more targeted until
+    it disappears, because perfectly targeted advertising is just
+    information.</p>
+</blockquote>
+
+<p>I don't see Facebook seriously threatening Google, as Dave does, but that
+quote is a classic, and long-term (surely!) spot on the money.</p>
+
+<p>I'm much more in agreement with Tim O'Reilly's
+<a href="http://feeds.feedburner.com/~r/oreilly/radar/atom/~3/181186758/opensocial_social_mashups.html">critique of OpenSocial</a>.
+Somehow OpenSocial seems all backwards from the company whose maps openness
+help make mashups a whole new class of application.</p>
+
+<p>It smells a lot like OpenSocial was hastily conceived just to get
+<strong>something</strong> out the door in advance of the Facebook announcements today,
+by Googlers who don't quite grok the power of the <em>open juice</em>.</p>
+<div class="comments"><a href="/web/future_of_advertising#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="tags" href="/blosxom/tags" title="Permalink: Blosxom Tags">Blosxom Tags</a></h2>
+<p class="story_meta"><span class="story_date">Thu 08 Nov 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a></p>
+<p>I've been using tags here right from the beginning, because they
+provide a much more powerful and flexible way of categorising
+content than do simpler more static categories. This seems to be
+pretty much the consensus in the blogosphere now.</p>
+
+<p>I started off using <a href="http://noone.org/blog">xtaran's</a>
+<a href="http://noone.org/blosxom/tagging">tagging</a> plugin. The one thing I
+didn't like about <code>tagging</code> was that it has a fairly brute-force
+approach to doing tag filtering - it basically just iterates over the
+set of candidate files and opens up and checks them all, every time.</p>
+
+<p>So I started messing around with adding some kind of tag cache to
+<code>tagging</code>, so that the set of tags on a post could be captured
+when a post was created or updated, and thereafter tag filtering
+could be done by just referencing the tag cache. That means that
+if you've got 100 posts, your tag query only needs to read one file -
+the tag cache - instead of all 100 posts.</p>
+
+<p>En route I realised I really wanted a more modular approach to
+tagging than the <code>tagging</code> plugin uses as well. For instance, I'm
+experimenting with various kinds of
+<a href="/tags/data%20blogging">data blogging</a>, like using dedicated
+special-purpose blogs for recording bookmarks or books or photos.
+And for some of these blogs I wanted to be able to do basic tagging
+and querying, but didn't need fancier interface stuff like
+tagclouds.</p>
+
+<p>So I've ended up creating a small set of blosxom plugins that
+provide most of the functionality of <code>tagging</code> using a tag cache.
+The plugins are:</p>
+
+<ul>
+<li><p><code>tags</code> - provides base tag functionality, including checking
+for new and updated stories, maintaining the tag cache, and
+providing tag-based filtering. Requires my <code>metamail</code> plugin.</p></li>
+<li><p><code>storytags</code> - provides a story level $storytags::taglist
+variable containing a formatted list of tags, suitable for
+inclusion in a story template. Requires <code>tags</code>.</p></li>
+<li><p><code>tagcloud</code> - provides a $tagcloud::cloud variable containing
+a formatted wikipedia:"tagcloud" of tags and counts, suitable
+for inclusion in a template somewhere. Requires a hashref of
+tags and counts, which <code>tags</code> provides, but should be able to
+work with other plugins.</p></li>
+</ul>
+
+<p>Note that these plugins are typically less featureful than the
+<code>tagging</code> plugin, and that <code>tagging</code> includes functionality
+(related tag functionality, in particular) not provided by any
+of these plugins. So <code>tagging</code> is still probably a good choice
+for many people. Nice to have choice, though, ain't it?</p>
+
+<p>All plugins are available in
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+<div class="comments"><a href="/blosxom/tags#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="mysql_blocked_hosts" href="/sysadmin/mysql_blocked_hosts" title="Permalink: MySQL blocked hosts">MySQL blocked hosts</a></h2>
+<p class="story_meta"><span class="story_date">Wed 31 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/mysql" title="Posts tagged 'mysql'">mysql</a>, <a rel="tag" href="/tags/nagios" title="Posts tagged 'nagios'">nagios</a></p>
+<p>Here's an interesting one: one of my clients has been seeing mysql
+db connections from one of their app servers (and only one) being
+periodically locked out, with the following error message reported
+when attempting to connect:</p>
+
+<pre><code>Host _hostname_ is blocked because of many connection errors.
+Unblock with 'mysqladmin flush-hosts'.
+</code></pre>
+
+<p>There's no indication in any of the database logs of anything
+untoward, or any connection errors at all, in fact. As a workaround,
+we've bumped up the <code>max_connect_errors</code> setting on the mysql
+instance, and haven't really had time to dig much further.</p>
+
+<p>Till tonight, when I decided to figure out what was going on.</p>
+
+<p>Turns out there's plenty of other people seeing this too, although
+MySQL seems to be in "it's not a bug, it's a feature" mode - see
+<a href="http://bugs.mysql.com/bug.php?id=24761">this bug report</a>.</p>
+
+<p>That thread helped clue me in, however. Turns out that mysql counts
+<strong>any</strong> connection to the database, even ones that don't attempt to
+make an actual database connection, as a connection error, but they
+only <strong>log</strong> ones that attempt to login. So there's a nice class of
+silent errors - and in fact, a nice DOS attack against MySQL - if
+you make standard TCP connections to mysql without logging in.</p>
+
+<p>We, being clever and careful, were doing exactly that with
+<a href="http://www.nagios.org/">nagios</a> - making a simple TCP connection to
+port 3306 - in order to simply and cheaply check that mysql was
+listening on that port. Hmmmm.</p>
+
+<p>Easy enough to remedy, of course, once you figure out what's going
+on. I even had a nice nagios plugin lying around to let me do more
+sophisticated database checks -
+<a href="http://www.openfusion.com.au/labs/nagios/">check_db_query_rowcount</a> -
+so just had to replace the simple check_tcp check with that, and all
+is right with the world.</p>
+
+<p>But it's a plain and simple bug, and MySQL need to get it fixed.
+Personally I think a simple tcp connection should not count as a
+connection error at all without a login attempt (assuming it's not
+left half-open etc.). Alternatively, if you do want to count that
+as a connection error fine, but at least log some kind of error so
+the issue is discoverable and can be handled by someone.</p>
+
+<p>Silent errors are deadly.</p>
+<div class="comments"><a href="/sysadmin/mysql_blocked_hosts#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="entries_timestamp" href="/blosxom/entries_timestamp" title="Permalink: 'entries_timestamp' blosxom plugin">'entries_timestamp' blosxom plugin</a></h2>
+<p class="story_meta"><span class="story_date">Tue 30 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a></p>
+<p>I've tried all three of the current blosxom 'entries' plugins on my
+blog in the last few months: <code>entries_cache_meta</code>, <code>entries_cache</code>, and the
+original <code>entries_index</code>.</p>
+
+<p><code>entries_cache_meta</code> is pretty nice, but it doesn't work in static mode,
+and its method of capturing the modification date as metadata didn't quite
+work how I wanted. I had similar problems with the <code>entries_cache</code> metadata
+features, and its caching and reindexing didn't seem to work reliably for me.
+<code>entries_index</code> is the simplest of the three, and offers no caching features,
+but it's pretty dense code, and didn't offer the killer feature I was after:
+the ability to easily update and maintain the publication timestamps it was
+indexing.</p>
+
+<p>Thus <code>entries_timestamp</code> is born.</p>
+
+<p><code>entries_timestamp</code> is based on Rael's <code>entries_index</code>, and like it offers
+no caching facilites (at least currently). Its main point of difference
+from <code>entries_index</code> is that it maintains <strong>two</strong> sets of creation
+timestamps for each post - a machine-friendly one (a <code>gmtime</code> timestamp)
+and a human-friendly one (a timestamp string).</p>
+
+<p>In normal use blosoxm just uses the machine timestamps and works just like
+<code>entries_index</code>, just using the timestamps to order posts for presentation.
+<code>entries_timestamp</code> also allows modification of the human timestamps,
+however, so that if you want to tweak the publish date you just modify
+the timestamp string in the <code>entries_timestamp.index</code> metadata file, and
+then tell blosxom to update its machine-timestamps from the human- ones by
+passing a <code>reindex=&lt;$entries_timestamp::reindex_password&gt;</code> argument to
+blosxom i.e.</p>
+
+<pre><code><a href="http://www.domain.com/blosxom.cgi?reindex=mypassword">http://www.domain.com/blosxom.cgi?reindex=mypassword</a>
+</code></pre>
+
+<p>It also supports migration from an <code>entries_index</code> index file, explicit
+symlink support (so you don't have to update timestamps to symlinked
+posts explicitly), and has been mostly rewritten to be (hopefully)
+easier to read and maintain.</p>
+
+<p>It's available in the
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom sourceforge CVS</a>
+repository.</p>
+<div class="comments"><a href="/blosxom/entries_timestamp#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="multiple-blosxoms" href="/blosxom/multiple-blosxoms" title="Permalink: Multiple Blosxom Instances">Multiple Blosxom Instances</a></h2>
+<p class="story_meta"><span class="story_date">Mon 22 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/tips" title="Posts tagged 'tips'">tips</a></p>
+<p>The <a href="http://blosxom.sourceforge.net/">blosxom SourceForge</a> developers
+have been foolish enough to give me a commit bit, so I've been doing
+some work lately on better separating code and configuration, primarily
+with a view to making blosxom easier to package.</p>
+
+<p>One of the consequences of these changes is that it's now reasonably
+easy to run multiple blosxom instances on the same host from a single
+blosxom.cgi executable.</p>
+
+<p>A typical cgi apache blosxom.conf might look something like this:</p>
+
+<pre><code>SetEnv BLOSXOM_CONFIG_DIR /etc/blosxom
+Alias /blog /usr/share/blosxom/cgi
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(.*)$ /blog/blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+</code></pre>
+
+<p>The only slightly tricky thing here is the use of mod_rewrite to allow
+the <code>blosxom.cgi</code> part to be omitted, so we can use URLs like:</p>
+
+<pre><code><a href="http://www.example.com/blog/foo/bar">http://www.example.com/blog/foo/bar</a>
+</code></pre>
+
+<p>instead of:</p>
+
+<pre><code><a href="http://www.example.com/blog/blosxom.cgi/foo/bar">http://www.example.com/blog/blosxom.cgi/foo/bar</a>
+</code></pre>
+
+<p>That's nice, but completely optional.</p>
+
+<p>The <code>SetEnv BLOSXOM_CONFIG_DIR</code> setting is the important bit for running
+multiple instances - it allows you to specify a location blosxom should
+look for all its configuration settings. If we can set this multiple
+times to different paths we get multiple blosxom instances quite
+straightforwardly.</p>
+
+<p>With separate virtual hosts this is easy - just put the <code>SetEnv
+BLOSXOM_CONFIG_DIR</code> inside your virtual host declaration and it gets
+scoped properly and everything just works e.g.</p>
+
+<pre><code>&lt;VirtualHost *:80&gt;
+ServerName bookmarks.example.com
+DocumentRoot /usr/share/blosxom/cgi
+AddHandler cgi-script .cgi
+SetEnv BLOSXOM_CONFIG_DIR '/home/gavin/bloglets/bookmarks/config'
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(.*)$ /blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+&lt;/VirtualHost&gt;
+</code></pre>
+
+<p>It's not quite that easy if you want two instances on same virtual host
+e.g. /blog for your blog proper, and /bookmarks for your link blog. You
+don't want the <code>SetEnv</code> to be global anymore, and you can't put it inside
+the <code>&lt;Directory&gt;</code> section either since you can't repeat that with a single
+directory.</p>
+
+<p>One solution - the hack - would be to just make another copy your
+blosxom.cgi somewhere else, and use that to give you two separate
+directory sections.</p>
+
+<p>The better solution, though, is to use an additional <code>&lt;Location&gt;</code>
+section for each of your instances. The only extra wrinkle with this is
+if you're using those optional rewrite rules, in which case you have to
+duplicate and further qualify them as well, since the rewrite rule itself
+is namespaced i.e.</p>
+
+<pre><code>Alias /blog /usr/share/blosxom/cgi
+Alias /bookmarks /usr/share/blosxom/cgi
+&lt;Directory /usr/share/blosxom/cgi&gt;
+  DirectoryIndex blosxom.cgi
+  RewriteEngine on
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_URI} ^/blog
+  RewriteRule ^(.*)$ /blog/blosxom.cgi/$1 [L,QSA]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_URI} ^/bookmarks
+  RewriteRule ^(.*)$ /bookmarks/blosxom.cgi/$1 [L,QSA]
+  &lt;FilesMatch "\.cgi$"&gt;
+    Options +ExecCGI
+  &lt;/FilesMatch&gt;
+&lt;/Directory&gt;
+&lt;Location /blog&gt;
+  SetEnv BLOSXOM_CONFIG_DIR /home/gavin/blog/config
+&lt;/Location&gt;
+&lt;Location /bookmarks&gt;
+  SetEnv BLOSXOM_CONFIG_DIR /home/gavin/bloglets/bookmarks/config
+&lt;/Location&gt;
+</code></pre>
+
+<p>Because one blosxom just ain't enough ...</p>
+<div class="comments"><a href="/blosxom/multiple-blosxoms#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="how_to_not_sell_stuff" href="/web/how_to_not_sell_stuff" title="Permalink: Rant&#58; How To Not Sell Stuff">Rant&amp;#58; How To Not Sell Stuff</a></h2>
+<p class="story_meta"><span class="story_date">Thu 04 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/rant" title="Posts tagged 'rant'">rant</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a></p>
+<p>Today I've been reminded that while the web revolution continues
+apace - witness Web 2.0, ajax, mashups, RESTful web services, etc. -
+much of the web hasn't yet made it to Web 1.0, let alone Web 2.0.</p>
+
+<p>Take ecommerce.</p>
+
+<p>One of this afternoon's tasks was this: order some graphics cards
+for a batch of workstations. We had a pretty good idea of the kind
+of cards we wanted - PCIe Nvidia 8600GT-based cards. The unusual
+twist today was this: ideally we wanted ones that would only take
+up a single PCIe slot, so we could use them okay even if the
+neighbouring slot was filled i.e.</p>
+
+<pre><code>select * from graphics_cards
+where chipset_vendor = 'nvidia'
+and chipset = '8600GT'
+order by width desc;
+</code></pre>
+
+<p>or something. Note that we don't even really care much about price.
+We just need some retailer to expose the data on their cards in a
+useful sortable fashion, and they would get our order.</p>
+
+<p>In practice, this is Mission Impossible.</p>
+
+<p>Mostly, merchants will just allow me to drill down to their
+graphics cards page and browse the gazillion cards they have
+available. If I'm lucky, I'll be able to get a view that only
+includes Nvidia PCIe cards. If I'm very lucky, I might even be
+able to drill down to only 8000-series cards, or even 8600GTs.</p>
+
+<p>Some merchants also allow ordering on certain columns, which
+is actually pretty useful when you're buying on price. But none
+seem to expose RAM or clockspeeds in list view, let alone card
+dimensions.</p>
+
+<p>And even when I manually drill down to the cards themselves,
+very few have much useful information there. I did find two
+sites that actually quoted the physical dimensions for some
+cards, but the in both cases the numbers they were quoting
+seemed bogus.</p>
+
+<p>Okay, so how about we try and figure it out from the
+manufacturer's websites?</p>
+
+<p>This turns out to be Mission Impossible II. The manufacturer's
+websites are all controlled by their marketing departments and
+largely consist of flash demos and brochureware. Even finding
+a particular card is an impressive feat, even if you have the
+merchant's approximation of its name. And when you do they often
+have <strong>less</strong> information than the retailers'. If there is any
+significant data available for a card, it's usually in a pdf
+datasheet or a manual, rather than available on a webpage.</p>
+
+<p>Arrrghh!</p>
+
+<p>So here are a few free suggestions for all and sundry, born
+out of today's frustration.</p>
+
+<p>For manufacturers:</p>
+
+<ul>
+<li><p>use part numbers - all products need a unique identifier,
+like books have an ISBN. That means I don't have to try and
+guess whether your 'SoFast HyperFlapdoodle 8600GT' is the
+same things as the random mislabel the merchant put on it.</p></li>
+<li><p>provide a standard url for getting to a product page given
+your part number. I know, that's pretty revolutionary, but
+maybe take a few tips from google instead of just listening
+to your marketing department e.g.
+<code><a href="http://www.supervidio.com.tw/?q=sofast-hf-8600gt-256">http://www.supervidio.com.tw/?q=sofast-hf-8600gt-256</a></code></p></li>
+<li><p>keep old product pages around, since people don't just buy
+your latest and greatest, and products take a long time to
+clear in some parts of the world</p></li>
+<li><p>include some <strong>data</strong> on your product pages, rather than
+just your brochureware. Put it way down the bottom of the
+page so your marketing people don't complain as much. For
+bonus points, mark it up with semantic microformat-type
+classes to make parsing easier.</p></li>
+<li><p>alternatively, provide dedicated data product pages, perhaps
+in xml, optimised for machine use rather than marketing.
+They don't even have to be visible via browse paths, just
+available via search urls given product ids.</p></li>
+</ul>
+
+<p>For merchants:</p>
+
+<ul>
+<li><p>include manufacturer's part numbers, even if you want to
+use your own as the primary key. It's <strong>good</strong> to let your
+customers get additional information from the manufacturer,
+of course.</p></li>
+<li><p>provide links at least to the manufacturer's home page, and
+ideally to individual product pages</p></li>
+<li><p>invest in your web interface, particularly in terms of
+filtering results. If you have 5 items that are going to
+meet my requirements, I want to be able to filter down to
+exactly and only those five, instead of having to hunt for
+them among 50. Price is usually an important determiner of
+shopping decisions, of course, but if I have two merchants
+with similar pricing, one of whom let me find exactly the
+target set I was interested in, guess who I'm going to buy
+from?</p></li>
+<li><p>do provide as much data as possible as conveniently as
+possible for shopping aggregators, particularly product
+information and stock levels. People will build useful
+interfaces on top of your data if you let them, and will
+send traffic your way for free. Pricing is important, but
+it's only one piece of the equation.</p></li>
+<li><p>simple and useful beats pretty and painful - in particular,
+don't use frames, since they break lots of standard web
+magic like bookmarking and back buttons; don't do things
+like magic javascript links that don't work in standard
+browser fashion; and don't open content in new windows for
+me - I can do that myself</p></li>
+<li><p>actively solicit feedback from your customers - very few
+people will give you feedback unless you make it very clear
+you welcome and appreciate it, and when you get it, take it
+seriously</p></li>
+</ul>
+
+<p>End of rant.</p>
+
+<p>So tell me, are there any clueful manufacturers and merchants
+out there? I don't like just hurling brickbats ...</p>
+<div class="comments"><a href="/web/how_to_not_sell_stuff#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="top_firefox_extensions" href="/web/top_firefox_extensions" title="Permalink: Top Firefox Extensions">Top Firefox Extensions</a></h2>
+<p class="story_meta"><span class="story_date">Tue 02 Oct 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/firefox" title="Posts tagged 'firefox'">firefox</a>, <a rel="tag" href="/tags/greasemonkey" title="Posts tagged 'greasemonkey'">greasemonkey</a>, <a rel="tag" href="/tags/top list" title="Posts tagged 'top list'">top list</a></p>
+<p>I've been meaning to document the set of firefox extensions I'm currently
+using, partly to share with others, partly so they're easy to find and install
+when I start using a new machine, and partly to track the way my usage changes
+over time. Here's the current list:</p>
+
+<h3 id="obligatoryextensions">Obligatory Extensions</h3>
+
+<ul>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/748">Greasemonkey</a> - the
+fantastic firefox <a href="http://userscripts.org/">user script</a> manager, allowing
+client-side javascript scripts to totally transform any web page before it
+gets to you. For me, this is firefox's "killer feature" (and see below for
+the user scripts I recommend).</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/433">Flash Block</a> - disable
+flash and shockwave content from running automatically, adding placeholders
+to allow running manually if desired (plus per-site whitelists, etc.)</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/1865">AdBlock Plus</a> - block
+ad images via a right-click menu option</p></li>
+<li><p>Chris Pederick's
+<a href="https://addons.mozilla.org/en-US/firefox/addon/60">Web Developer Toolbar</a> - a
+fantastic collection of tools for web developers</p></li>
+<li><p>Joe Hewitt's <a href="https://addons.mozilla.org/en-US/firefox/addon/1843">Firebug</a> -
+the premiere firefox web debugging tool - its html and css inspection
+features are especially cool</p></li>
+<li><p>Daniel Lindkvist's
+<a href="https://addons.mozilla.org/en-US/firefox/addon/11">Add Bookmark Here</a>
+extension, adding a menu item to bookmark toolbar dropdowns to add the
+current page directly in the right location</p></li>
+</ul>
+
+<h3 id="optionalextensions">Optional Extensions</h3>
+
+<ul>
+<li><p>Michael Kaply's <a href="https://addons.mozilla.org/en-US/firefox/addon/4106">Operator</a> -
+a very nice <a href="http://microformats.org/">microformats</a> toolbar, for discovering
+the shiny new microformats embedded in web pages, and providing operations you
+can perform on them</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/3504">Zotero</a> - a very
+interesting extension to help capture and organise research information,
+including webpages, notes, citations, and bibliographic information</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/1368">Colorful Tabs</a> - tabs +
+eye candy - mmmmm!</p></li>
+<li><p>Chris Pederick's
+<a href="https://addons.mozilla.org/en-US/firefox/addon/59">User Agent Switcher</a> -
+for braindead websites that only <strong>think</strong> they need IE</p></li>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/398">ForecastFox</a> - nice
+weather forecast widgets in your firefox status bar (and not just
+US-centric)</p></li>
+</ul>
+
+<h3 id="greasemonkeyuserscripts">Greasemonkey User Scripts</h3>
+
+<ul>
+<li><p><a href="http://userscripts.org/scripts/show/688">RSS+Atom Feed Subscribe Button Generator</a> -
+finds RSS or Atom feeds on a page and inserts floating feed subscription buttons</p></li>
+<li><p><a href="http://userscripts.org/scripts/show/4031">FindScripts</a> - finds greasemonkey scripts
+for the site you are currently viewing, invoked via a hotkey</p></li>
+</ul>
+
+<p>So what am I missing here?</p>
+
+<p><strong>Updates:</strong></p>
+
+<p>Since this post, I've added the following to my must-have list:</p>
+
+<ul>
+<li><p><a href="https://addons.mozilla.org/en-US/firefox/addon/700">Tony Murray's Print Hint</a> -
+helps you find print stylesheets and/or printer-friendly versions of pages</p></li>
+<li><p>the <a href="https://addons.mozilla.org/en-US/firefox/addon/1386">Style Sheet Chooser II</a>
+extension, which extends firefox's standard alternate stylesheet selection
+functionality</p></li>
+<li><p>Ron Beck's <a href="https://addons.mozilla.org/en-US/firefox/addon/2076">JSView</a>
+extension, allowing you to view external javascript and css styles used
+by a page</p></li>
+<li><p>The <a href="https://addons.mozilla.org/en-US/firefox/addon/4125">It's All Text</a>
+extension, allowing textareas to be editing using the external editor of
+your choice.</p></li>
+<li><p>The <a href="https://addons.mozilla.org/en-US/firefox/addon/3829">Live HTTP Headers</a>
+plugin - invaluable for times when you need to see exactly what is going on
+between your browser and the server</p></li>
+<li><p>Gareth Hunt's <a href="https://addons.mozilla.org/en-US/firefox/addon/967">Modify Headers</a>
+plugin, for setting arbitrary HTTP headers for web development</p></li>
+<li><p>Sebastian Tschan's <a href="https://addons.mozilla.org/en-US/firefox/addon/4775">Autofill Forms</a>
+extension - amazingly useful for autofilling forms quickly and efficiently</p></li>
+</ul>
+<div class="comments"><a href="/web/top_firefox_extensions#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="data_blogging_reviews" href="/web/data_blogging_reviews" title="Permalink: Data Blogging Scenarios 1 - Reviews">Data Blogging Scenarios 1 - Reviews</a></h2>
+<p class="story_meta"><span class="story_date">Wed 12 Sep 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/web2.0" title="Posts tagged 'web2.0'">web2.0</a>, <a rel="tag" href="/tags/lifebits" title="Posts tagged 'lifebits'">lifebits</a>, <a rel="tag" href="/tags/microformats" title="Posts tagged 'microformats'">microformats</a>, <a rel="tag" href="/tags/data blogging" title="Posts tagged 'data blogging'">data blogging</a></p>
+<p>Following on from my earlier <a href="/web/data_blogging">data blogging post</a>, and along the
+lines of Jon Udell's
+<a href="http://blog.jonudell.net/2007/08/22/hosted-lifebits-scenarios/">lifebits scenarios</a>,
+here's the first in a series of posts exploring some ideas about how data blogging
+might be interesting in today's Web 2.0 world.</p>
+
+<p>Easy one first: <strong>Reviews</strong>.</p>
+
+<p>When I write a review on my blog of a book I've read or a movie I've seen,
+it should be trivial to syndicate this as a review to multiple relevant
+websites. My book reviews might go to Amazon (who else does good user
+book review aggregation out there?), movies reviews to IMDB, Yahoo Movies,
+Netflix, etc.</p>
+
+<p>I'm already writing prose, so I should just be able to mark it up as a
+microformats microformats:"hReview", add some tags to control syndication,
+and have that content available via one or more RSS or Atom feeds.</p>
+
+<p>I should then just be able to go to my Amazon account, give it the url
+for the feed I want it to monitor for reviews, and - voila! - instant
+user-driven content syndication.</p>
+
+<p>This is a win-win isn't it? Amazon gets to use my review on its website,
+but I get to retain a lot more control in the process:</p>
+
+<ul>
+<li><p>I can author content using my choice of tools instead of filling out a
+textarea on the Amazon website</p></li>
+<li><p>I can easily syndicate content to multiple sites, and/or syndicate
+content selectively as well</p></li>
+<li><p>I can make updates and corrections according to my policies, rather than
+Amazon's (Amazon would of course still be able to decide what to do with
+such updates)</p></li>
+<li><p>I should be able to revoke access to my content to specific websites
+if they do <a href="http://www.gnu.org/philosophy/amazon.html">stupid stuff</a></p></li>
+<li><p>I and my readers get the benefit of retaining and aggregating my content
+on my blog, and all your standard blogging magic (comments, trackbacks,
+tagclouds, etc.) still apply</p></li>
+</ul>
+
+<p>It would probably also be nice if Amazon included a link back to the
+review on my blog which would drive additional traffic my way, and allow
+interested Amazon users to follow any further conversations (comments and
+trackbacks etc.) that have happened there.</p>
+
+<p>So are there any sites out there already doing this?</p>
+<div class="comments"><a href="/web/data_blogging_reviews#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="mason_blocks" href="/blosxom/mason_blocks" title="Permalink: 'mason_blocks' blosxom plugin">'mason_blocks' blosxom plugin</a></h2>
+<p class="story_meta"><span class="story_date">Mon 10 Sep 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/blosxom plugins" title="Posts tagged 'blosxom plugins'">blosxom plugins</a></p>
+<p>I've just released my first <a href="http://blosxom.sourceforge.net/">blosxom</a>
+plugin into the wild. 'mason_blocks' is a blosxom plugin implementing
+simple conditional and comment blocks using
+<a href="http://www.masonhq.com">HTML::Mason</a>-style syntax, for use in
+blosxom flavour and template files.</p>
+
+<p>Examples:</p>
+
+<pre><code># Mason-style conditionals
+% if ($pagetype::pagetype ne 'story') {
+&lt;a href="$permalink::story#comments"&gt;Comments ($feedback::count)&lt;/a&gt;
+% } else {
+&lt;a href="$permalink::story#leave_comment"&gt;Leave a comment&lt;/a&gt;
+% }
+
+# Mason-style comments
+%# Only show a comments section if there are comments
+% if ($feedback::count &gt; 0) {
+$feedback::comments
+% }
+
+# Mason-style block comments
+</code></pre>
+
+<p>I wrote it when I couldn't get the interpolate_fancy plugin to work properly
+with nested tags, and because I wanted proper perl conditions and if-else
+support. mason_blocks provides all the conditional functionality of
+interpolate_fancy, but not other stuff like 'actions'.</p>
+
+<p>mason_blocks is available from the
+<a href="http://blosxom.cvs.sourceforge.net/blosxom/blosxom2-plugins/gavinc/">blosxom plugins CVS repository</a>.</p>
+<div class="comments"><a href="/blosxom/mason_blocks#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="data_blogging" href="/web/data_blogging" title="Permalink: Data Blogging for Fun and Profit">Data Blogging for Fun and Profit</a></h2>
+<p class="story_meta"><span class="story_date">Thu 06 Sep 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/web2.0" title="Posts tagged 'web2.0'">web2.0</a>, <a rel="tag" href="/tags/lifebits" title="Posts tagged 'lifebits'">lifebits</a>, <a rel="tag" href="/tags/microformats" title="Posts tagged 'microformats'">microformats</a>, <a rel="tag" href="/tags/data blogging" title="Posts tagged 'data blogging'">data blogging</a>, <a rel="tag" href="/tags/inverted web" title="Posts tagged 'inverted web'">inverted web</a></p>
+<p>I've been spending some time thinking about
+<a href="http://blog.jonudell.net/2007/05/22/hosted-lifebits/">a couple</a> of
+<a href="http://blog.jonudell.net/2007/08/22/hosted-lifebits-scenarios/">intriguing posts</a>
+by Jon Udell, in which he discusses a hypothetical "lifebits" service
+which would host his currently scattered "digital assets" and syndicate
+them out to various services.</p>
+
+<p>Jon's partly interested in the storage and persistence guarantees such a
+service could offer, but I find myself most intrigued by the way in which
+he inverts the current web model, applying the publish-and-subscribe
+pull-model of the blogging world to traditional upload/push environments
+like Flickr or MySpace, email, and even health records.</p>
+
+<p>The basic idea is that instead of creating your data in some online app,
+or uploading your data to some Web 2.0 service, you instead create it in
+your own space - blog it, if you like - and then syndicate it to the
+service you want to share it with. You retain control and authority over
+your content, you get to syndicate it to multiple services instead of
+having it tied to just one, and you still get the nice aggregation and
+wikipedia:"folksonomy" effects from the social networks you're part of.</p>
+
+<p>I think it's a fascinating idea.</p>
+
+<p>One way to think of this is as a kind of "data blogging", where we blog
+not ideas for consumption by human readers, but structured data of
+various kinds for consumption by upstream applications and services.
+Data blogs act as drivers of applications and transactions, rather than
+of conversations.</p>
+
+<p>The syndication piece is presumably pretty well covered via RSS and Atom.
+We really just need to define some standard data formats between the
+producers - that's us, remember! - and the consumers - which are the
+applications and services - and we've got most of the necessary components
+ready to go.</p>
+
+<p>Some of the specialised XML vocabularies out there are presumably useful
+on the data formats side. But perhaps the most interesting possibility is
+the new swag of <a href="http://microformats.org/">microformats</a> currently being
+put to use in adding structured data to web pages. If we can blog
+<a href="http://www.microformats.org/wiki/hcard">people and organisations</a>,
+<a href="http://www.microformats.org/wiki/hcalendar">events</a>,
+<a href="http://microformats.org/wiki/xfolk">bookmarks</a>,
+<a href="http://microformats.org/wiki/geo">map points</a>,
+<a href="http://microformats.org/wiki/rel-tag">tags</a>, and
+<a href="http://microformats.org/wiki/XFN">social networks</a>, we've got halfway
+decent coverage of a lot of the Web 2.0 landscape.</p>
+
+<p>Anyone else interested in inverting the web?</p>
+<div class="comments"><a href="/web/data_blogging#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="network-driver-images" href="/linux/network-driver-images" title="Permalink: Using Network Driver Images on RedHat/CentOS Installs">Using Network Driver Images on RedHat/CentOS Installs</a></h2>
+<p class="story_meta"><span class="story_date">Thu 30 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a>, <a rel="tag" href="/tags/tips" title="Posts tagged 'tips'">tips</a></p>
+<p>I was building a shiny new CentOS 5.0 server today with a very nice
+<a href="http://www.3ware.com/products/serial_ata2-9650.asp">3ware 9650SE raid card</a>.</p>
+
+<p>Problem #1: the RedHat anaconda installer kernel doesn't support these cards
+yet, so no hard drives were detected.</p>
+
+<p>If you are dealing with a clueful
+Linux vendor like 3ware, though, you can just go to their comprehensive
+<a href="http://www.3ware.com/KB/article.aspx?id=14546">download driver page</a>,
+grab the right driver you need for your kernel, drop the files onto a
+floppy disk, and boot with a 'dd' (for 'driverdisk') kernel parameter
+i.e. type 'linux dd' at your boot prompt.</p>
+
+<p>Problem #2: no floppy disks! So the choices were: actually exit the office
+and go and buy a floppy disk, or (since this was a kickstart anyway) figure
+out how to build and use a network driver image. Hmmm ...</p>
+
+<p>Turns out the dd kernel parameter supports networked images out of the box.
+You just specify dd=http://..., dd=ftp://..., or dd=nfs://..., giving it
+the path to your driver image. So the only missing piece was putting the
+3ware drivers onto a suitable disk image. I ended up doing the following:</p>
+
+<pre><code># Decide what name you'll give to your image e.g.
+DRIVER=3ware-c5-x86_64
+mkdir /tmp/$DRIVER
+cd /tmp/$DRIVER
+# download your driver from wherever and save as $DRIVER.zip (or whatever)
+# e.g. wget -O $DRIVER.zip <a href="http://www.3ware.com/KB/article.aspx?id=15080">http://www.3ware.com/KB/article.aspx?id=15080</a>
+#   though this doesn't work with 3ware, as you need to agree to their
+#   licence agreement
+# unpack your archive (assume zip here)
+mkdir files
+unzip -d files $DRIVER.zip
+# download a suitable base image from somewhere
+wget -O $DRIVER.img \
+  <a href="http://ftp.usf.edu/pub/freedos/files/distributions/1.0/fdboot.img">http://ftp.usf.edu/pub/freedos/files/distributions/1.0/fdboot.img</a>
+# mount your dos image
+mkdir mnt
+sudo mount $DRIVER.img mnt -o loop,rw
+sudo cp files/* mnt
+ls mnt
+sudo umount mnt
+</code></pre>
+
+<p>Then you can just copy your $DRIVER.img somewhere web- or ftp- or
+nfs-accessible, and give it the appropriate url with your dd kernel
+parameter e.g.</p>
+
+<pre><code>dd=<a href="http://web/pub/3ware/3ware-c5-x86_64.img">http://web/pub/3ware/3ware-c5-x86_64.img</a>
+</code></pre>
+
+<p>Alternatives: here's an
+<a href="http://lists.centos.org/pipermail/centos/2005-October/054638.html">interesting post</a>
+about how to this with USB keys as well, but I didn't end up going that way.</p>
+<div class="comments"><a href="/linux/network-driver-images#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="orpheus_lost" href="/books/orpheus_lost" title="Permalink: Orpheus Lost">Orpheus Lost</a></h2>
+<p class="story_meta"><span class="story_date">Mon 27 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/books" title="Posts tagged 'books'">books</a></p>
+<p>Finished Janette Turner Hospital's latest novel, <em>Orpheus Lost</em>, on
+Saturday, and am still thinking about it two days later. It's a great read -
+an imaginative reworking of the Orpheus myth against a backdrop of current-day
+terrorism. It has lovely quirky characters, beautiful but highly readable prose,
+and a story that is told from multiple points of view, but manages to stay
+coherent and whole.</p>
+
+<p>And like her earlier <em>Due Preparations for the Plague</em>, rather than
+slowing down towards the end, <em>Orpheus Lost</em> seems to actually accelerate,
+finishing with an emotional punch that left me satisfied but also slightly
+shell-shocked. So it's a compelling read, but it's not light material, with
+happiness and tragedy portrayed as flipsides of the same love, particularly in a
+complicated and neurotic world. Orpheus was a tragedy, after all.</p>
+
+<p>Highly recommended.</p>
+<div class="comments"><a href="/books/orpheus_lost#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="fuzzy-dual-nvidia-8xxx-cards" href="/linux/fuzzy-dual-nvidia-8xxx-cards" title="Permalink: Fuzzy Displays and Dual NVIDIA 8xxx Cards">Fuzzy Displays and Dual NVIDIA 8xxx Cards</a></h2>
+<p class="story_meta"><span class="story_date">Tue 21 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a></p>
+<p>We've been chasing a problem recently with trying to use dual
+nvidia 8000-series cards with four displays. 7000-series cards
+work just fine (we're mostly using 7900GSs), but with 8000-series
+cards (mostly 8600GTs) we're seeing an intermittent problem with
+one of the displays (and only one) going badly 'fuzzy'. It's not
+a hardware problem because it moves displays and cables and
+cards.</p>
+
+<p>Turns out it's an nvidia driver issue, and present on the latest
+100.14.11 linux drivers. Lonni from nvidia got back to us saying:</p>
+
+<blockquote>
+  <p>This is a known bug ... it is specific to G8x GPUs ... The
+    issue is still being investigated, and there is not currently
+    a resolution timeframe.</p>
+</blockquote>
+
+<p>So this is a heads-up for anyone trying to run dual 8000-series
+cards on linux and seeing this. And props to nvidia for getting
+back to us really quickly and acknowledging the problem. Hopefully
+there's a fix soonish so we can put these lovely cards to use.</p>
+<div class="comments"><a href="/linux/fuzzy-dual-nvidia-8xxx-cards#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="blosphemy" href="/blosxom/blosphemy" title="Permalink: Blosphemy">Blosphemy</a></h2>
+<p class="story_meta"><span class="story_date">Sun 19 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a>, <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a></p>
+<p>I've been trying out a few of my
+<a href="/blosxom/packaging-blosxom">blosxom wishlist</a>
+ideas over the last few days, and have now got an experimental version of
+<a href="http://blosxom.sourceforge.net/">blosxom</a> I'm calling
+<strong>blosphemy</strong> (<em>Gr. to speak against, to speak evil of</em>).</p>
+
+<p>It supports the following features over current blosxom:</p>
+
+<ul>
+<li><p>loads the main blosxom config from an external config file
+(e.g. blosxom.conf) rather than from inline in blosxom.cgi.
+This is similar to what is currently done in the debian blosxom
+package.</p></li>
+<li><p>supports loading the list of plugins to use from an external config
+file (e.g. plugins.conf) rather than deriving it by walking the
+plugin directory (but falls back to current behaviour for backwards
+compatibility).</p></li>
+<li><p>uses standard perl @INC to load blosxom plugins, instead of hardcoding
+the blosxom plugin directory. This allows blosxom to support CPAN
+blosxom plugins as well as stock $plugin_dir ones.</p></li>
+<li><p>uses a multi-value $plugin_path instead of a single value $plugin_dir
+to search for plugins. The intention with this is to allow, for
+instance, standard plugins to reside in /var/www/blosxom/plugins,
+but to allow the user to add their own or modify existing ones by
+copying them to (say) $HOME/blosxom/plugins.</p></li>
+</ul>
+
+<p>These changes isolate blosxom configuration from the cgi and plugin
+directories (configs can live in e.g. $HOME/blosxom/config for tarball/home
+directory installs, or /etc/blosxom for package installs), allowing nice
+clean upgrades. I've been upgrading using RPMs while developing, and the
+RPM upgrades are now working really smoothly.</p>
+
+<p>If anyone would like to try it out, releases are at:</p>
+
+<ul>
+<li><p>tarball: <a href="http://www.openfusion.com.au/labs/dist/blosphemy-2.0.4.tar.gz">blosphemy-2.0.4.tar.gz</a></p></li>
+<li><p>RPM: <a href="http://www.openfusion.com.au/labs/dist/blosphemy-2.0.4-1.of.noarch.rpm">blosphemy-2.0.4-1.of.noarch.rpm</a> (should work on any RPM-based distro)</p></li>
+</ul>
+
+<p>I've tried to keep the changes fairly minimalist and clean, so that
+some or all of them can be migrated upstream easily if desired. They
+should also be pretty much fully backward compatible with the current
+blosxom.</p>
+
+<p>Comments and feedback welcome.</p>
+<div class="comments"><a href="/blosxom/blosphemy#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="packaging-blosxom" href="/blosxom/packaging-blosxom" title="Permalink: Packaging Blosxom">Packaging Blosxom</a></h2>
+<p class="story_meta"><span class="story_date">Thu 16 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a></p>
+<p>I'm currently working on packaging <a href="http://blosxom.sourceforge.net/">blosxom</a> as
+an RPM for deployment on a few different RedHat/CentOS servers I administer.
+With most small-medium software packages this is pretty straightforward - write
+a simple spec file, double-check the INSTALL instructions, and replicate those
+in the spec file. It's rather more challenging with blosxom.</p>
+
+<p>blosxom's roots are in supporting extremely minimalist environments. It's
+<a href="http://blosxom.sourceforge.net/documentation/users/install/dynamic/isp.html">reasonably straightforward</a>
+to setup blosxom on a 1990s shared web hosting account
+with only the most basic CGI support, and only FTP access to the server for your
+files.</p>
+
+<p>Blosxom itself is a single perl CGI script, which you configure by setting a few
+variables at the top of the script. Blosxom plugins, which are used to implement
+lots of the functionality in blosxom, are likewise little perl modules configured
+(if necessary) at the beginning of each plugin. In a shared web hosting
+environment you'd configure blosxom itself and your plugins the way you'd like,
+and then upload them to your server home directory via FTP.</p>
+
+<p>Fast forward to 2007, where virtual linux servers with full root access are
+available for US$15/month, with prices continually dropping. In this kind of
+environment the whole mixing-configuration-and-code thing becomes much more of a
+liability than a feature.</p>
+
+<p>There's a <a href="http://packages.debian.org/stable/web/blosxom">debian package</a>
+available, so the debian guys have made a start of wrestling with some of
+these issues - they patch blosxom to allow it to use an external config, for
+example. I've done something similar, and am realising I'm going to want to
+support the same kind of thing with plugins.</p>
+
+<p>So here's my current wishlist for a blosxom RPM:</p>
+
+<ul>
+<li><p>the ability to install one of more blosxom packages and get blosxom itself,
+a good set of blosxom plugins, and a good set of blosxom flavours and
+themes all ready to go</p></li>
+<li><p>a proper separation between config and code, so that I can upgrade any of
+my blosxom packages without having to worry about losing config settings</p></li>
+<li><p>an easy way of configuring exactly what plugins and themes are used for my
+blog</p></li>
+<li><p>most standard modern blog features available more-or-less out-of-the-box
+(e.g. comments and spam protection, support for sending
+"trackback":wikipedia:Trackback pings, support for receiving trackbacks and
+"pingbacks":wikipedia:Pingback, <a href="http://www.openid.org/">OpenID</a> support,
+support for <a href="http://www.microformats.org/">microformats</a>, etc.)</p></li>
+<li><p>multi-user and multi-blog support, so that an installed blosxom can be
+used for multiple blogs</p></li>
+<li><p>mod_perl support, for scalability</p></li>
+</ul>
+
+<p>That's my current wishlist anyway. I'm still trying to figure out whether
+others in the blosxom development community are interested in any of this
+stuff too, or whether they all just still use FTP. ;-)</p>
+<div class="comments"><a href="/blosxom/packaging-blosxom#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="gigabyte-ga-m59sli-s5" href="/linux/gigabyte-ga-m59sli-s5" title="Permalink: Linux on Gigabyte GA-M59SLI-S5/S4 Motherboards">Linux on Gigabyte GA-M59SLI-S5/S4 Motherboards</a></h2>
+<p class="story_meta"><span class="story_date">Thu 09 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/hardware" title="Posts tagged 'hardware'">hardware</a></p>
+<p>We've been having a bit of trouble with these motherboards under linux
+recently. The two S4/S5 variants are basically identical
+except that the S5 has two Gbit ethernet ports where the S4 has only one,
+and the S5 has a couple of extra SATA connections - we've been using both
+variants. We chose these boards primarily because we wanted AM2 boards
+with multiple PCIe 16x slots to use with multiple displays.</p>
+
+<p>We're running on the latest BIOS, and have tested various kernels from 2.6.9
+up to about 2.6.19 so far - all evidence the same the same problems. Note
+that these are much more likely to be BIOS bugs, we think, than kernel
+problems.</p>
+
+<p>The problems we're seeing are:</p>
+
+<ul>
+<li><p>kernel panics on boot due to apic problems - we can workaround by specifying
+a 'noapic' kernel parameter at boot time</p></li>
+<li><p>problems with IRQ 7 - we get the following message in the messages log
+soon after boot:</p>
+
+<pre><code>kernel: irq 7: nobody cared (try booting with the "irqpoll" option)
+kernel:  [&lt;c044aacb&gt;] __report_bad_irq+0x2b/0x69
+kernel:  [&lt;c044acb8&gt;] note_interrupt+0x1af/0x1e7
+kernel:  [&lt;c05700ba&gt;] usb_hcd_irq+0x23/0x50
+kernel:  [&lt;c044a2ff&gt;] handle_IRQ_event+0x23/0x49
+kernel:  [&lt;c044a3d8&gt;] __do_IRQ+0xb3/0xe8
+kernel:  [&lt;c04063f4&gt;] do_IRQ+0x93/0xae
+kernel:  [&lt;c040492e&gt;] common_interrupt+0x1a/0x20
+kernel:  [&lt;c0402b98&gt;] default_idle+0x0/0x59
+kernel:  [&lt;c0402bc9&gt;] default_idle+0x31/0x59
+kernel:  [&lt;c0402c90&gt;] cpu_idle+0x9f/0xb9
+kernel:  =======================
+kernel: handlers:
+kernel: [&lt;c0570097&gt;] (usb_hcd_irq+0x0/0x50)
+kernel: Disabling IRQ #7
+</code></pre>
+
+<p>after which IRQ 7 is disabled and whatever device is using IRQ 7 seems to
+fail intermittently or just behave strangely (and "irqpoll" would just
+cause hangs early in the boot process).</p></li>
+</ul>
+
+<p>This second problem has been pretty annoying, and hard to diagnose because it
+would affect different devices on different machines depending on what bios
+settings were on and what slots devices were in. I spent a lot of time chasing
+weird nvidia video card hangs which we were blaming on the binary nvidia
+kernel module, which turned out to be this interrupt problem.</p>
+
+<p>Similarly, if it was the sound device that happened to get that interrupt,
+you'd just get choppy or garbled sound out of your sound device, when other
+machines would be working flawlessly.</p>
+
+<p>So after much pain, we've even managed to come up with a workaround: it turns
+out that IRQ 7 is the traditional LPT port interrupt - if you ensure the
+parallel port is turned on in the bios (we were religiously turning it off as
+unused!) it will grab IRQ 7 for itself and all your IRQ problems just go away.</p>
+
+<p>Hope that saves someone else some pain ...</p>
+<div class="comments"><a href="/linux/gigabyte-ga-m59sli-s5#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="why-blosxom" href="/blosxom/why-blosxom" title="Permalink: Why Blosxom?">Why Blosxom?</a></h2>
+<p class="story_meta"><span class="story_date">Wed 08 Aug 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a></p>
+<p>I'm using <a href="http://blosxom.sf.net/">blosxom</a> for this blog. I'd played with
+it a while ago and really liked its simplicity and ethos, but never got it
+working quite the way I wanted. When returning to the blogging world recently
+I went and looked a few of the popular alternatives -
+<a href="http://typosphere.org/">Typo</a>, <a href="http://wordpress.org/">Wordpress</a>,
+<a href="http://www.movabletype.org/">Movable Type</a> - and didn't find anything that
+really grabbed me.</p>
+
+<p>Yes, all three are slicker, more modern, and have a lot more functionality
+out-of-the-box than blosxom, as far as I can tell. So why am I back with
+blosxom?</p>
+
+<p>For me, blosxom has two killer features:</p>
+
+<ul>
+<li><p>you can write your blog entries offline, using a real editor, and using
+nice sane rich-text formats like
+<a href="http://daringfireball.net/projects/markdown/">Markdown</a></p></li>
+<li><p>it is simple and pluggable, by design, which makes it immensely hackable</p></li>
+</ul>
+
+<p>In fact, blosxom isn't really full-blown blogging software at all, especially
+as it's presently packaged and distributed. Instead it's a lightweight pluggable
+toolkit with which to build a blog. If you're after something that Just Works,
+it's probably a bad choice; if you're after something you can play with and
+bend to your will, it's really nice.</p>
+
+<p>Blosxom's also suffered a bit from not having had much development love over
+the last few years. Be nice to see blosxom get a bit more support for the
+modern blogging world - have to see if I can help stir things up a bit ...</p>
+<div class="comments"><a href="/blosxom/why-blosxom#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="beware" href="/general/beware" title="Permalink: Beware">Beware</a></h2>
+<p class="story_meta"><span class="story_date">Mon 23 Jul 2007</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/general" title="Posts tagged 'general'">general</a></p>
+<p>Ok, so after much resistance I'm finally clambering aboard the
+juggernaut and starting a blog.</p>
+
+<p>Beware the gibberish to follow.</p>
+<div class="comments"><a href="/general/beware#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+<a href="/index4" class="newer">Newer posts &raquo;</a>
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

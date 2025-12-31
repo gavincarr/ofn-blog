@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+<a href="/index3" class="older">&laquo; Older posts</a>
+<a href="/" class="newer">Newer posts &raquo;</a>
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="extract" href="/sysadmin/extract" title="Permalink: Extract - some devops yang">Extract - some devops yang</a></h2>
+<p class="story_meta"><span class="story_date">Wed 26 Sep 2012</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/devops" title="Posts tagged 'devops'">devops</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>If you're a modern sysadmin you've probably been sipping at the devops
+koolaid and trying out one or more of the current system configuration
+management tools like puppet or chef.</p>
+
+<p>These tools are awesome - particularly for homogenous large-scale
+deployments of identical nodes.</p>
+
+<p>In practice in the enterprise, though, things get more messy. You can
+have legacy nodes that can't be puppetised due to their sensitivity and
+importance; or nodes that are sufficiently unusual that the payoff of
+putting them under configuration management doesn't justify the work;
+or just systems which you don't have full control over.</p>
+
+<p>We've been using a simple tool called extract in these kinds of
+environments, which pulls a given set of files from remote hosts and
+stores them under version control in a set of local per-host trees.</p>
+
+<p>You can think of it as the yang to puppet or chef's yin - instead of
+pushing configs onto remote nodes, it's about pulling configs <em>off</em>
+nodes, and storing them for tracking and change control.</p>
+
+<p>We've been primarily using it in a RedHat/CentOS environment, so we
+use it in conjunction with
+<a href="http://www.openfusion.net/linux/rpm_find_changes">rpm-find-changes</a>,
+which identifies all the config files under /etc that have been
+changed from their deployment versions, or are custom files not
+belonging to a package.</p>
+
+<p>Extract doesn't care where its list of files to extract comes from, so
+it should be easily customised for other environments.</p>
+
+<p>It uses a simple <code>extract.conf</code> shell-variable-style config file,
+like this:</p>
+
+<pre class="sh_sh">
+# Where extracted files are to be stored (in per-host trees)
+EXTRACT_ROOT=/data/extract
+
+# Hosts from which to extract (space separated)
+EXTRACT_HOSTS=host1 host2 host3
+
+# File containing list of files to extract (on the remote host, not locally)
+EXTRACT_FILES_REMOTE=/var/cache/rpm-find-changes/etc.txt
+</pre>
+
+<p>Extract also allows arbitrary scripts to be called at the beginning
+(setup) and end (teardown) of a run, and before and/or after each host.
+Extract ships with some example shell scripts for loading ssh keys, and
+checking extracted changes into git or bzr. These hooks are also
+configured in the <code>extract.conf</code> config e.g.:</p>
+
+<pre class="sh_sh">
+# Pre-process scripts
+# PRE_EXTRACT_SETUP - run once only, before any extracts are done
+PRE_EXTRACT_SETUP=pre_extract_load_ssh_keys
+# PRE_EXTRACT_HOST - run before each host extraction
+#PRE_EXTRACT_HOST=pre_extract_noop
+
+# Post process scripts
+# POST_EXTRACT_HOST - run after each host extraction
+POST_EXTRACT_HOST=post_extract_git
+# POST_EXTRACT_TEARDOWN - run once only, after all extracts are completed
+#POST_EXTRACT_TEARDOWN=post_extract_touch
+</pre>
+
+<p>Extract is available on <a href="https://github.com/gavincarr/extract">github</a>, and
+packages for RHEL/CentOS 5 and 6 are available from
+<a href="http://ofn.me/ofrepo">my repository</a>.</p>
+
+<p>Feedback/pull requests always welcome.</p>
+<div class="comments"><a href="/sysadmin/extract#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="yum_error_performing_checksum" href="/linux/yum_error_performing_checksum" title="Permalink: Yum Error Performing Checksum">Yum Error Performing Checksum</a></h2>
+<p class="story_meta"><span class="story_date">Tue 08 May 2012</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/yum" title="Posts tagged 'yum'">yum</a></p>
+<p>Ok, this has bitten me enough times now that I'm going to blog it so I
+don't forget it again.</p>
+
+<p>Symptom: you're doing a yum update on a centos5 or rhel5 box, using rpms
+from a repository on a centos6 or rhel6 server (or anywhere else with
+a more modern <code>createrepo</code> available), and you get errors like this:</p>
+
+<pre><code><a href="http://example.com/repodata/filelists.sqlite.bz2:">http://example.com/repodata/filelists.sqlite.bz2:</a> [Errno -3] Error performing checksum
+<a href="http://example.com/repodata/primary.sqlite.bz2:">http://example.com/repodata/primary.sqlite.bz2:</a> [Errno -3] Error performing checksum
+</code></pre>
+
+<p>What this really means that yum is too stupid to calculate the sha256
+checksum correctly (and also too stupid to give you a sensible error
+message like "Sorry, primary.sqlite.bz2 is using a sha256 checksum,
+but I don't know how to calculate that").</p>
+
+<p>The fix is simple:</p>
+
+<pre><code>yum install python-hashlib
+</code></pre>
+
+<p>from either rpmforge or epel, which makes the necessary libraries
+available for yum to calculate the new checksums correctly. Sorted.</p>
+<div class="comments"><a href="/linux/yum_error_performing_checksum#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="low_tech_pubsub_pattern" href="/linux/low_tech_pubsub_pattern" title="Permalink: A Low Tech Pub-Sub Pattern">A Low Tech Pub-Sub Pattern</a></h2>
+<p class="story_meta"><span class="story_date">Tue 13 Mar 2012</span></p>
+<p>I've been enjoying playing around with <a href="http://www.zeromq.org/">ZeroMQ</a>
+lately, and exploring some of the ways it changes the way you approach
+system architecture.</p>
+
+<p>One of the revelations for me has been how powerful the pub-sub (Publish-
+Subscribe) pattern is. An architecture that makes it straightforward for
+multiple consumers to process a given piece of data promotes lots of
+small simple consumers, each performing a single task, instead of a
+complex monolithic processor.</p>
+
+<p>This is both simpler and more complex, since you end up with more
+pieces, but each piece is radically simpler. It's also more flexible and
+more scalable, since you can move components around individually, and it
+allows greater language and library flexibility, since you can write
+individual components in completely different languages.</p>
+
+<p>What's also interesting is that the benefits of this pattern don't
+necessarily require an advanced toolkit like ZeroMQ, particularly for
+low-volume applications. Here's a sketch of a low-tech pub-sub pattern
+that uses files as the pub-sub inflection point, and
+<a href="http://inotify.aiken.cz/">incron</a>, the 'inotify cron' daemon, as our
+dispatcher.</p>
+
+<p>Recipe:</p>
+
+<ol>
+<li><p>Install <code>incron</code>, the inotify cron daemon, to monitor our data directory
+for changes. On RHEL/CentOS this is available from the rpmforge or EPEL
+repositories: <code>yum install incron</code>.</p></li>
+<li><p>Capture data to files in our data directory in some useful format
+e.g. json, yaml, text, whatever.</p></li>
+<li><p>Setup an <code>incrontab</code> entry for each consumer monitoring CREATE operations
+on our data directory e.g.</p>
+
+<pre><code>/data/directory IN_CREATE /path/to/consumer1 $@/$#
+/data/directory IN_CREATE /path/to/consumer2 $@/$#
+/data/directory IN_CREATE /path/to/consumer3 $@/$#
+</code></pre>
+
+<p>The <code>$@/$#</code> magic passes the full file path to your consumer - see <code>man 5
+incrontab</code> for details and further options.</p></li>
+</ol>
+
+<p>Done. Working pub-sub with minimal moving parts.</p>
+<div class="comments"><a href="/linux/low_tech_pubsub_pattern#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="aoe_on_rhel_centos" href="/linux/aoe_on_rhel_centos" title="Permalink: AoE on RHEL/CentOS">AoE on RHEL/CentOS</a></h2>
+<p class="story_meta"><span class="story_date">Fri 13 Jan 2012</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/aoe" title="Posts tagged 'aoe'">aoe</a>, <a rel="tag" href="/tags/coraid" title="Posts tagged 'coraid'">coraid</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a></p>
+<p><strong>Updated 2012-07-24:</strong> packages updated to aoe-80 and aoetools-34,
+respectively.</p>
+
+<p><br></p>
+
+<p>I'm a big fan of <a href="http://www.coraid.com/">Coraid</a> and their relatively
+low-cost <a href="http://www.coraid.com/products/san_storage">storage units</a>.
+I've been using them for 5+ years now, and they've always been pretty
+well engineered, reliable, and performant.</p>
+
+<p>They talk <a href="http://en.wikipedia.org/wiki/ATA_over_Ethernet">ATA-over-Ethernet (AoE)</a>,
+which is a very simple non-routable protocol for transmitting ATA
+commands directly via Ethernet frames, without the overhead of higher
+level layers like IP and TCP. So they're a lighter protocol than
+something like iSCSI, and so theoretically higher performance.</p>
+
+<p>One issue with them on linux is that the in-kernel 'aoe' driver is
+typically pretty old. Coraid's
+<a href="http://support.coraid.com/support/linux/">latest aoe driver</a> is version
+78, for instance, while the RHEL6 kernel (2.6.32) comes with aoe v47,
+and the RHEL5 kernel (2.6.18) comes with aoe v22. So updating to the
+latest version is highly recommended, but also a bit of a pain, because
+if you do it manually it has to be recompiled for each new kernel
+update.</p>
+
+<p>The modern way to handle this is to use a
+<a href="http://elrepo.org/tiki/FAQ">kernel-ABI tracking kmod</a>, which gives you
+a driver that will work across multiple kernel updates for a given EL
+generation, without having to recompile each time.</p>
+
+<p>So I've created a kmod-aoe package that seems to work nicely here. It's
+downloadable below, or you can install it from my
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">yum repository</a>.
+The kmod depends on the 'aoetools' package, which supplies the command
+line utilities for managing your AoE devices.</p>
+
+<p>kmod-aoe (v80):</p>
+
+<ul>
+<li>SRPM: <a href="http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm"><a href="http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm">http://www.openfusion.com.au/labs/srpms/aoe-kmod-80-1.of.el6.src.rpm</a></a></li>
+<li>CentOS5-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/kmod-aoe-80-1.of.el5.x86_64.rpm</a></a></li>
+<li>CentOS6-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/kmod-aoe-80-1.of.el6.x86_64.rpm</a></a></li>
+</ul>
+
+<p>aoetools (v34):</p>
+
+<ul>
+<li>SRPM: <a href="http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm"><a href="http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm">http://www.openfusion.com.au/labs/srpms/aoetools-34-1.of.el6.src.rpm</a></a></li>
+<li>CentOS5-i386 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm">http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/aoetools-34-1.of.el5.i386.rpm</a></a></li>
+<li>CentOS5-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos5-x86_64/RPMS.of/aoetools-34-1.of.el5.x86_64.rpm</a></a></li>
+<li>CentOS6-i386 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm">http://www.openfusion.com.au/mrepo/centos6-i386/RPMS.of/aoetools-34-1.of.el6.i686.rpm</a></a></li>
+<li>CentOS6-x86_64 RPM: <a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm"><a href="http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm">http://www.openfusion.com.au/mrepo/centos6-x86_64/RPMS.of/aoetools-34-1.of.el6.x86_64.rpm</a></a></li>
+</ul>
+
+<p>There's an init script in the aoetools package that loads the kernel module,
+activates any configured LVM volume groups, and mounts any filesystems.
+All configuration is done via <code>/etc/sysconfig/aoe</code>.</p>
+<div class="comments"><a href="/linux/aoe_on_rhel_centos#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="openldap_tips_and_tricks" href="/linux/openldap_tips_and_tricks" title="Permalink: OpenLDAP Tips and Tricks">OpenLDAP Tips and Tricks</a></h2>
+<p class="story_meta"><span class="story_date">Fri 28 Oct 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/ldap" title="Posts tagged 'ldap'">ldap</a>, <a rel="tag" href="/tags/openldap" title="Posts tagged 'openldap'">openldap</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>Having spent too much of this week debugging problems around migrating
+ldap servers from RHEL5 to RHEL6, here are some miscellaneous notes
+to self:</p>
+
+<ol>
+<li><p>The service is named <code>ldap</code> on RHEL5, and <code>slapd</code> on RHEL6 e.g.
+you do <code>service ldap start</code> on RHEL5, but <code>service slapd start</code>
+on RHEL6</p></li>
+<li><p>On RHEL6, you want all of the following packages installed on your clients:</p>
+
+<pre><code>yum install openldap-clients pam_ldap nss-pam-ldapd
+</code></pre></li>
+<li><p>This seems to be the magic incantation that works for me (with real SSL
+certificates, though):</p>
+
+<pre><code>authconfig --enableldap --enableldapauth \
+  --ldapserver ldap.example.com \
+  --ldapbasedn="dc=example,dc=com" \
+  --update
+</code></pre></li>
+<li><p>Be aware that there are <em>multiple</em> ldap configuration files involved now.
+All of the following end up with ldap config entries in them and need to
+be checked:</p>
+
+<ul>
+<li>/etc/openldap/ldap.conf</li>
+<li>/etc/pam_ldap.conf</li>
+<li>/etc/nslcd.conf</li>
+<li>/etc/sssd/sssd.conf</li>
+</ul>
+
+<p>Note too that <code>/etc/openldap/ldap.conf</code> uses uppercased directives (e.g. <code>URI</code>)
+that get lowercased in the other files (<code>URI</code> -> <code>uri</code>). Additionally, some
+directives are confusingly renamed as well - e.g. <code>TLA_CACERT</code> in
+<code>/etc/openldap/ldap.conf</code> becomes <code>tla_cacertfile</code> in most of the others.
+:-(</p></li>
+<li><p>If you want to do SSL or TLS, you should know that the default behaviour
+is for ldap clients to verify certificates, and give misleading bind errors
+if they can't validate them. This means:</p>
+
+<ul>
+<li><p>if you're using self-signed certificates, add <code>TLS_REQCERT allow</code> to
+<code>/etc/openldap/ldap.conf</code> on your clients, which means allow certificates
+the clients can't validate</p></li>
+<li><p>if you're using CA-signed certificates, and want to verify them, add
+your CA PEM certificate to a directory of your choice (e.g.
+<code>/etc/openldap/certs</code>, or <code>/etc/pki/tls/certs</code>, for instance), and point
+to it using <code>TLA_CACERT</code> in <code>/etc/openldap/ldap.conf</code>, and
+<code>tla_cacertfile</code> in <code>/etc/ldap.conf</code>.</p></li>
+</ul></li>
+<li><p>RHEL6 uses a new-fangled <code>/etc/openldap/slapd.d</code> directory for the old
+<code>/etc/openldap/slapd.conf</code> config data, and the
+<a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Guide</a>
+tells you to how to convert from one to the other. But if you simply
+rename the default <code>slapd.d</code> directory, slapd will use the old-style
+<code>slapd.conf</code> file quite happily, which is much easier to read/modify/debug,
+at least while you're getting things working.</p></li>
+<li><p>If you run into problems on the server, there are lots of helpful utilities
+included with the <code>openldap-servers</code> package. Check out the manpages for
+<code>slaptest(8)</code>, <code>slapcat(8)</code>, <code>slapacl(8)</code>, <code>slapadd(8)</code>, etc.</p></li>
+</ol>
+
+<p>Further reading:</p>
+
+<ul>
+<li><a href="http://docs.redhat.com/docs/en-US/Red_Hat_Enterprise_Linux/6/html/Migration_Planning_Guide/ch07s03.html">RHEL6 Migration Planning Guide</a></li>
+<li><a href="http://people.redhat.com/alikins/ldap/ldap.html"><a href="http://people.redhat.com/alikins/ldap/ldap.html">http://people.redhat.com/alikins/ldap/ldap.html</a></a></li>
+<li><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate"><a href="http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate">http://islandlinux.org/howto/installing-secure-ldap-openldap-ssl-ubuntu-using-self-signed-certificate</a></a></li>
+</ul>
+<div class="comments"><a href="/linux/openldap_tips_and_tricks#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="rpm_find_changes" href="/linux/rpm_find_changes" title="Permalink: rpm-find-changes">rpm-find-changes</a></h2>
+<p class="story_meta"><span class="story_date">Tue 18 Oct 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a></p>
+<p>rpm-find-changes is a little script I wrote a while ago for rpm-based
+systems (RedHat, CentOS, Mandriva, etc.). It finds files in a filesystem
+tree that are not owned by any rpm package (orphans), or are modified
+from the version distributed with their rpm. In other words, any file
+that has been introduced or changed from it's distributed version.</p>
+
+<p>It's intended to help identify candidates for backup, or just for
+tracking interesting changes. I run it nightly on /etc on most of my
+machines, producing a list of files that I copy off the machine (using
+another tool, which I'll blog about later) and store in a git
+repository.</p>
+
+<p>I've also used it for tracking changes to critical configuration trees
+across multiple machines, to make sure everything is kept in sync, and
+to be able to track changes over time.</p>
+
+<p>Available on github:
+<a href="https://github.com/gavincarr/rpm-find-changes"><a href="https://github.com/gavincarr/rpm-find-changes">https://github.com/gavincarr/rpm-find-changes</a></a></p>
+<div class="comments"><a href="/linux/rpm_find_changes#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="google-hangouts-on-centos" href="/linux/google-hangouts-on-centos" title="Permalink: Google Hangout on CentOS 6">Google Hangout on CentOS 6</a></h2>
+<p class="story_meta"><span class="story_date">Mon 08 Aug 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/googleplus" title="Posts tagged 'googleplus'">googleplus</a>, <a rel="tag" href="/tags/hangout" title="Posts tagged 'hangout'">hangout</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p>Kudos to Google for providing linux plugins for their
+<a href="http://google.com/">Google Plus</a>+
+Hangouts (a multi-way video chat system), for both debian-based and
+rpm-based systems. The library requirements don't seem to be
+documented anywhere though, so here's the magic incantation required
+for installation on CentOS6 x86_64:</p>
+
+<pre class="sh_sh">
+yum install libstdc++.i686 gtk2.i686 \
+  libXrandr.i686 libXcomposite.i686 libXfixes.i686 \
+  pulseaudio-libs.i686 alsa-lib.i686
+</pre>
+<div class="comments"><a href="/linux/google-hangouts-on-centos#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="poor_mans_ntp" href="/linux/poor_mans_ntp" title="Permalink: Poor Man's NTP">Poor Man's NTP</a></h2>
+<p class="story_meta"><span class="story_date">Wed 29 Jun 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/date" title="Posts tagged 'date'">date</a>, <a rel="tag" href="/tags/hacks" title="Posts tagged 'hacks'">hacks</a>, <a rel="tag" href="/tags/ntp" title="Posts tagged 'ntp'">ntp</a></p>
+<p>One of today's annoyances was a third-party complaining about clock
+skew on a server at their site that they're testing against. No, they
+don't have a local ntp server, and no, they couldn't allow us to
+connect out to a designated ntp server externally. All we have is an
+ssh forward in.</p>
+
+<p>They wanted me to manually set the clock on the server whenever they
+noticed it was out of synch! Real professionals.</p>
+
+<p>I thought about tunneling an ntp stream out, but that requires
+udp-to-tcp fudging at each end, or using ssh's Tunnel facility, which
+requires root at both ends.</p>
+
+<p>In the end, I settled for the low-tech approach - a once a day cron
+job that resets the time based on a local clock. Ugly, but good enough:</p>
+
+<pre class="sh_sh">
+ssh root@server date --utc $(date --utc "+%m%d%H%M%Y.%S")
+</pre>
+<div class="comments"><a href="/linux/poor_mans_ntp#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="hosttag" href="/sysadmin/hosttag" title="Permalink: Hosttag - Tagging for Hosts">Hosttag - Tagging for Hosts</a></h2>
+<p class="story_meta"><span class="story_date">Wed 23 Feb 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/redis" title="Posts tagged 'redis'">redis</a>, <a rel="tag" href="/tags/ruby" title="Posts tagged 'ruby'">ruby</a></p>
+<p>When you have more than a handful of hosts on your network, you need to
+start keeping track of what services are living where, what roles
+particular servers have, etc. This can be documentation-based (say on a
+wiki, or offline), or it can be implicit in a configuration management
+system. Old-school sysadmins often used dns TXT records for these kind of
+notes, on the basis that it was easy to look them up from the command
+line from anywhere.</p>
+
+<p>I've been experimenting with the idea of using lightweight tags attached
+to hostnames for this kind of data, and it's been working really nicely.
+Hosttag is just a couple of ruby command line utilities, one (<code>hosttag</code>
+or <code>ht</code>) for doing tag or host lookups, and one (<code>htset</code>/<code>htdel</code>) for
+doing adds and deletes. Both are network based, so you can do lookups
+from wherever you are, rather than having to go to somewhere centralised.</p>
+
+<p>Hosttag uses a <a href="http://redis.io/">redis</a> server to store the hostname-tag
+and tag-hostname mappings as redis sets, which makes queries lightning
+fast, and setup straightforward.</p>
+
+<p>So let's see it in action (rpms available in
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">my yum repo</a>):</p>
+
+<pre class="sh_sh">
+# Installation - first install redis somewhere, and setup a 'hosttag'
+# dns alias to the redis host (or use the `-s &lt;server&gt;` option in
+# the examples that follow). e.g. on CentOS:
+$ yum install redis rubygem-redis
+
+# Install hosttag as an rpm package (from my yum repo).
+# Also requires/installs the redis rubygem.
+$ yum install hosttag
+# gem version coming soon (gem install hosttag)
+
+# Setup some test data (sudo is required for setting and deleting)
+# Usage: htset --tag &lt;host&gt; &lt;tag1&gt; &lt;tag2&gt; &lt;tag3&gt; ...
+$ sudo htset --tag server1 dns dell ldap server centos centos5 i386 syd
+$ sudo htset --tag server2 dns dell ldap server debian debian6 x86_64 mel
+$ sudo htset --tag server3 hp nfs server centos centos6 x86_64 syd
+$ sudo htset --tag lappy laptop ubuntu maverick i386 syd
+
+# Now run some queries
+# Query by tag
+$ ht dns
+server1 server2
+$ ht i386
+lappy server1
+
+# Query by host
+$ ht server2
+debian debian6 dell dns ldap mel server x86_64
+
+# Multiple arguments
+$ ht --or centos debian
+server1 server2 server3
+$ ht --and dns ldap
+server1 server2
+
+# All hosts
+$ ht --all
+lappy server1 server2 server3
+# All tags
+$ ht --all-tags
+centos centos5 centos6 debian debian6 dell dns hp i386 laptop ldap \
+maverick mel nfs server syd ubuntu x86_64
+</pre>
+
+<p>An obvious use case is to perform actions on multiple hosts using your
+ssh loop of choice e.g.</p>
+
+<pre class="sh_sh">
+$ sshr $(ht centos) 'yum -y update'
+</pre>
+
+<p>Finally, a warning: hosttag doesn't have any security built in yet, so it
+should only be used on trusted networks.</p>
+
+<p>Source code is on <a href="https://github.com/gavincarr/hosttag">github</a> - patches
+welcome :-).</p>
+<div class="comments"><a href="/sysadmin/hosttag#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="planetaux" href="/web/planetaux" title="Permalink: Introducing PlanetAUX">Introducing PlanetAUX</a></h2>
+<p class="story_meta"><span class="story_date">Mon 31 Jan 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/shares" title="Posts tagged 'shares'">shares</a>, <a rel="tag" href="/tags/investing" title="Posts tagged 'investing'">investing</a>, <a rel="tag" href="/tags/atom" title="Posts tagged 'atom'">atom</a>, <a rel="tag" href="/tags/rss" title="Posts tagged 'rss'">rss</a>, <a rel="tag" href="/tags/planetaux" title="Posts tagged 'planetaux'">planetaux</a></p>
+<p>I wrote a <a href="/web/asx20_announcements">post</a> a couple of years ago surveying
+the 20 biggest Australian listed companies in terms of how they syndicate
+the ASX announcements they make when they have news for the market.</p>
+
+<p>All of the companies made their announcements available on their (or an
+associated) website, but that obviously requires that an interested investor
+or follower of the company regularly check the announcements page of each
+company they're interested in - not ideal, timely, or scalable.</p>
+
+<p>"Push" or broadcast approaches are much more useful for this sort of thing,
+and back then 14 or the 20 did make their announcements available via email
+- which is useful enough - and 7 of the 20 also published RSS or Atom feeds,
+which are better still, because they're more lightweight, centralised, and
+standardised/re-mixable.</p>
+
+<p>On the other hand, 7/20 is a pretty ordinary score, especially considering
+these are the biggest Australian listed companies. Smaller companies with
+fewer resources are presumably going to fare even worse.</p>
+
+<p>Two years on the number of ASX20 companies with announcements feeds has now
+leapt to ... 9. :-/</p>
+
+<p>And so towards the end of last year I decided to scratch this particular
+itch, and built an announcement aggregator site called
+<a href="http://www.planetaux.com/">PlanetAUX</a>. It aggregates the announcements
+feeds of the ASX20 companies with them, and generates announcements feeds
+for those that don't have them.</p>
+
+<p>Of the companies in the ASX20, there was only one whose HTML was so terrible
+that I couldn't manage to parse it. I figured 19/20 isn't bad for starters.</p>
+
+<p>Plans are to add more companies as time and interest demands, presumably
+the remainder of the ASX50 initially, and then we'll see how things go.</p>
+
+<p>Happy feeding.</p>
+<div class="comments"><a href="/web/planetaux#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="rhel6-gdm-session-workaround" href="/linux/rhel6-gdm-session-workaround" title="Permalink: RHEL6 GDM Sessions Workaround">RHEL6 GDM Sessions Workaround</a></h2>
+<p class="story_meta"><span class="story_date">Fri 14 Jan 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/rhel6" title="Posts tagged 'rhel6'">rhel6</a>, <a rel="tag" href="/tags/centos6" title="Posts tagged 'centos6'">centos6</a>, <a rel="tag" href="/tags/gdm" title="Posts tagged 'gdm'">gdm</a></p>
+<p><strong>Update:</strong> <em>ilaiho</em> has provided a better solution in the comments,
+which is to install the <code>xorg-x11-xinit-session</code> package, which adds
+a "User script" session option. This will invoke your (executable)
+<code>~/.xsession</code> or <code>~/.Xclients</code> configs, if selected, and works well,
+so I'd recommend you go that route instead of using this patch now.</p>
+
+<p><br></p>
+
+<p>The GDM Greeter in RHEL6 seems to have lost the ability to select
+'session types' (or window managers), which apparently means you're
+stuck using Gnome, even if you have other better options installed.
+One workaround is to install KDM instead, and set <code>DISPLAYMANAGER=KDE</code>
+in your <code>/etc/sysconfig/desktop</code> config, as KDM does still support
+selectable session types.</p>
+
+<p>Since I've become a big fan of
+<a href="http://en.wikipedia.org/wiki/Tiling_window_managers">tiling window managers</a>
+in general, and <a href="http://en.wikipedia.org/wiki/Ion_%28window_manager%29">ion</a>
+in particular, this was pretty annoying, so I wasted a few hours
+today working through the /etc/X11 scripts and figuring out how
+they hung together on RHEL6.</p>
+
+<p>So for any other gnome-haters out there who don't want to have to
+go to KDM, here's a patch to <code>/etc/X11/xinit/Xsession</code> that ignores
+the default 'gnome-session' set by GDM, which allows proper window
+manager selection either by user <code>.xsession</code> or <code>.Xclients</code> files,
+or by the <code>/etc/sysconfig/desktop</code> DISPLAY setting.</p>
+
+<pre class="sh_diff">
+diff --git a/xinit/Xsession b/xinit/Xsession
+index e12e0ee..ab94d28 100755
+--- a/xinit/Xsession
++++ b/xinit/Xsession
+@@ -30,6 +30,14 @@ SWITCHDESKPATH=/usr/share/switchdesk
+ # Xsession and xinitrc scripts which has been factored out to avoid duplication
+ . /etc/X11/xinit/xinitrc-common
+
++# RHEL6 GDM doesn't seem to support selectable sessions, and always requests a
++# gnome-session. So we unset this default here, to allow things like user
++# .xsession or .Xclients files to be checked, and /etc/sysconfig/desktop
++# settings (via /etc/X11/xinit/Xclients) honoured.
++if [ -n "$GDMSESSION" -a $# -eq 1 -a "$1" = gnome-session ]; then
++  shift
++fi
++
+ # This Xsession.d implementation, is intended to obsolte and replace the
+ # various mechanisms present in the 'case' statement which follows, and to
+ # eventually be able to easily remove all hard coded window manager specific
+
+</pre>
+
+<p>Apply as root:</p>
+
+<pre class="sh_sh">
+cd /etc/X11
+patch -p1 &lt; /tmp/xsession.patch
+</pre>
+<div class="comments"><a href="/linux/rhel6-gdm-session-workaround#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="rebuild_inventory" href="/linux/rebuild_inventory" title="Permalink: Rebuild Inventory">Rebuild Inventory</a></h2>
+<p class="story_meta"><span class="story_date">Sun 09 Jan 2011</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>Here's what I use to take a quick inventory of a machine before a rebuild,
+both to act as a reference during the rebuild itself, and in case something
+goes pear-shaped. The whole chunk after <code>script</code> up to <code>exit</code> is
+cut-and-pastable.</p>
+
+<pre class="sh_sh">
+# as root, where you want your inventory file
+script $(hostname).inventory
+export PS1='\h:\w\$ '               # reset prompt to avoid ctrl chars
+fdisk -l /dev/sd?                   # list partition tables
+cat /proc/mdstat                    # list raid devices
+pvs                                 # list lvm stuff
+vgs
+lvs
+df -h                               # list mounts
+ip addr                             # list network interfaces
+ip route                            # list network routes
+cat /etc/resolv.conf                # show resolv.conf
+exit
+
+# Cleanup control characters in the inventory
+perl -i -pe 's/\r//g; s/\033\]\d+;//g; s/\033\[\d+m//g; s/\007/\//g' \
+  $(hostname).inventory
+
+# And then copy it somewhere else in case of problems ;-)
+scp $(hostname).inventory somewhere:
+</pre>
+
+<p>Anything else useful I've missed?</p>
+<div class="comments"><a href="/linux/rebuild_inventory#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="cronologue" href="/sysadmin/cronologue" title="Permalink: Cronologue">Cronologue</a></h2>
+<p class="story_meta"><span class="story_date">Sat 04 Dec 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/cronologue" title="Posts tagged 'cronologue'">cronologue</a>, <a rel="tag" href="/tags/blosxom" title="Posts tagged 'blosxom'">blosxom</a></p>
+<p>Came across <a href="https://github.com/vvuksan/cronologger">cronologger</a>
+(<a href="http://vuksan.com/blog/2010/07/06/store-your-cron-output-with-cronologger/">blog post</a>)
+recently (via <a href="http://www.unixdaemon.net/tools/adventures-in-cronologger.html">Dean Wilson</a>),
+which is a simple wrapper script you use around your <code>cron(8)</code> jobs, which
+captures any stdout and stderr output and logs it to a couchdb database,
+instead of the traditional behaviour of sending it to you as email.</p>
+
+<p>It's a nice idea, particularly for jobs with important output where it
+would be nice to able to look back in time more easily than by trawling
+through a noisy inbox, or for sites with lots of cron jobs where the sheer
+volume is difficult to handle usefully as email.</p>
+
+<p>Cronologger comes with a simple web interface for displaying your cron jobs,
+but so far it's pretty rudimentary. I quickly realised that this was another
+place (cf. <a href="/blosxom/blosxom4nagios">blosxom4nagios</a>) where
+<a href="http://blosxom.sourceforge.net/">blosxom</a> could be used to provide a pretty
+useful gui with very little work.</p>
+
+<p>Thus: <a href="https://github.com/gavincarr/cronologue">cronologue</a>.</p>
+
+<p><code>cronologue(1)</code> is the wrapper, written in perl, which logs job records and
+and stdout/stderr output via standard HTTP PUTs back to a designated apache
+server, as flat text files. Parameters can be used to control whether job
+records are always created, or only when there is output produced. There's
+also a --passthru mode in which stdout and stderr streams are still output,
+allowing both email and cronologue output to be produced.</p>
+
+<p>On the server side a custom blosxom install is used to display the job records,
+which can be filtered by hostname or by date. There's also an RSS feed available.</p>
+
+<p>Obligatory screenshot:</p>
+
+<p><img src="/images/cronologue.png" width="600" height="564" alt="Cronologue GUI"></p>
+
+<p><strong>Update:</strong> I should add that RPMs for CentOS5 (but which will probably work on
+most RPM-based distros) are available from
+<a href="/linux/openfusion_rpm_repository">my yum repository</a>.</p>
+<div class="comments"><a href="/sysadmin/cronologue#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="parallel_processing_perl_modules" href="/perl/parallel_processing_perl_modules" title="Permalink: Parallel Processing Perl Modules">Parallel Processing Perl Modules</a></h2>
+<p class="story_meta"><span class="story_date">Wed 24 Nov 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/perl" title="Posts tagged 'perl'">perl</a>, <a rel="tag" href="/tags/parallel" title="Posts tagged 'parallel'">parallel</a>, <a rel="tag" href="/tags/fork" title="Posts tagged 'fork'">fork</a></p>
+<p>Needed to parallelise some processing in perl the last few days, and
+did a quick survey of some of the parallel processing modules on CPAN,
+of which there is the normal
+<a href="http://search.cpan.org/search?query=parallel+fork&amp;mode=module">bewildering diversity</a>.</p>
+
+<p>As usual, it depends exactly what you're trying to do. In my case I
+just needed to be able to fork a bunch of processes off, have them
+process some data, and hand the results back to the parent.</p>
+
+<p>So here are my notes on a random selection of the available modules.
+The example each time is basically a parallel version of the following
+map:</p>
+
+<pre class="sh_perl">
+my %out = map { $_ ** 2 } 1 .. 50;
+</pre>
+
+<h3 id="parallel::forkmanagerhttp:search.cpan.orgdluxparallel-forkmanager"><a href="http://search.cpan.org/~dlux/Parallel-ForkManager/">Parallel::ForkManager</a></h3>
+
+<p>Object oriented wrapper around 'fork'. Supports parent callbacks.
+Passing data back to parent uses files, and feels a little bit clunky.
+Dependencies: none.</p>
+
+<pre class="sh_perl">
+use Parallel::ForkManager 0.7.6;
+
+my @num = 1 .. 50;
+
+my $pm = Parallel::ForkManager-&gt;new(5);
+
+my %out;
+$pm-&gt;run_on_finish(sub {    # must be declared before first 'start'
+    my ($pid, $exit_code, $ident, $exit_signal, $core_dump, $data) = @_;
+    $out{ $data-&gt;[0] } = $data-&gt;[1];
+});
+
+for my $num (@num) {
+    $pm-&gt;start and next;   # Parent nexts
+
+    # Child
+    my $sq = $num ** 2;
+
+    $pm-&gt;finish(0, [ $num, $sq ]);   # Child exits
+}
+$pm-&gt;wait_all_children;
+</pre>
+
+<p>[Version 0.7.9]</p>
+
+<h3 id="parallel::iteratorhttp:search.cpan.organdyaparallel-iterator"><a href="http://search.cpan.org/~andya/Parallel-Iterator/">Parallel::Iterator</a></h3>
+
+<p>Basically a parallel version of 'map'. Dependencies: none.</p>
+
+<pre class="sh_perl">
+use Parallel::Iterator qw(iterate);
+
+my @num = 1 .. 50;
+
+my $it = iterate( sub {
+    # sub is a closure, return outputs
+    my ($id, $num) = @_;
+    return $num ** 2;
+}, \@num );
+
+my %out = ();
+while (my ($num, $square) = $it-&gt;()) {
+  $out{$num} = $square;
+}
+</pre>
+
+<p>[Version 1.00]</p>
+
+<h3 id="parallel::loopshttp:search.cpan.orgpmorchparallel-loops"><a href="http://search.cpan.org/~pmorch/Parallel-Loops/">Parallel::Loops</a></h3>
+
+<p>Provides parallel versions of 'foreach' and 'while'. It uses 'tie' to allow
+shared data structures between the parent and children. Dependencies:
+Parallel::ForkManager.</p>
+
+<pre class="sh_perl">
+use Parallel::Loops;
+
+my @num = 1 .. 50;
+
+my $pl = Parallel::Loops-&gt;new(5);
+
+my %out;
+$pl-&gt;share(\%out);
+
+$pl-&gt;foreach( \@num, sub {
+    my $num = $_;           # note this uses $_, not @_
+    $out{$num} = $num ** 2;
+});
+</pre>
+
+<p>You can also return values from the subroutine like Iterator, avoiding
+the explicit 'share':</p>
+
+<pre class="sh_perl">
+my %out = $pl-&gt;foreach( \@num, sub {
+    my $num = $_;           # note this uses $_, not @_
+    return ( $num, $num ** 2 );
+});
+</pre>
+
+<p>[Version 0.03]</p>
+
+<h3 id="proc::forkhttp:search.cpan.orgaristotleproc-fork"><a href="http://search.cpan.org/~aristotle/Proc-Fork/">Proc::Fork</a></h3>
+
+<p>Provides an interesting perlish forking interface using blocks. No built-in
+support for returning data from children, but provides examples using pipes.
+Dependencies: Exporter::Tidy.</p>
+
+<pre class="sh_perl">
+use Proc::Fork;
+use IO::Pipe;
+use Storable qw(freeze thaw);
+
+my @num = 1 .. 50;
+my @children;
+
+for my $num (@num) {
+    my $pipe = IO::Pipe-&gt;new;
+
+    run_fork{ child {
+        # Child
+        $pipe-&gt;writer;
+        print $pipe freeze([ $num, $num ** 2 ]);
+        exit;
+    } };
+
+    # Parent
+    $pipe-&gt;reader;
+    push @children, $pipe;
+}
+
+my %out;
+for my $pipe (@children) {
+    my $entry = thaw( &lt;$pipe&gt; );
+    $out{ $entry-&gt;[0] } = $entry-&gt;[1];
+}
+</pre>
+
+<p>[Version 0.71]</p>
+
+<h3 id="parallel::preforkhttp:search.cpan.orgkazuhoparallel-prefork"><a href="http://search.cpan.org/~kazuho/Parallel-Prefork/">Parallel::Prefork</a></h3>
+
+<p>Like Parallel::ForkManager, but adds better signal handling. Doesn't
+seem to provide built-in support for returning data from children.
+Dependencies: Proc::Wait3.</p>
+
+<p>[Version 0.08]</p>
+
+<h3 id="parallel::forkerhttp:search.cpan.orgwsnyderparallel-forker"><a href="http://search.cpan.org/~wsnyder/Parallel-Forker/">Parallel::Forker</a></h3>
+
+<p>More complex module, loosely based on ForkManager (?). Includes better signal
+handling, and supports scheduling and dependencies between different groups
+of subprocesses. Doesn't appear to provide built-in support for passing data
+back from children.</p>
+
+<p>[Version 1.232]</p>
+<div class="comments"><a href="/perl/parallel_processing_perl_modules#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="exploring_riak" href="/sysadmin/exploring_riak" title="Permalink: Exploring Riak">Exploring Riak</a></h2>
+<p class="story_meta"><span class="story_date">Tue 16 Nov 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/riak" title="Posts tagged 'riak'">riak</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/brackup" title="Posts tagged 'brackup'">brackup</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p>Been playing with <a href="http://www.basho.com/Riak.html">Riak</a> recently, which is
+one of the modern dynamo-derived nosql databases (the other main ones being
+Cassandra and Voldemort). We're evaluating it for use as a really large
+<a href="http://code.google.com/p/brackup/">brackup</a> datastore, the primary attraction
+being the near linear scalability available by adding (relatively cheap) new
+nodes to the cluster, and decent availability options in the face of node
+failures.</p>
+
+<p>I've built riak packages for RHEL/CentOS 5, available at my
+<a href="http://www.openfusion.net/linux/openfusion_rpm_repository">repository</a>,
+and added support for a riak 'target' to the
+<a href="http://search.cpan.org/dist/Brackup/">latest version (1.10)</a> of brackup
+(packages also available at my repo).</p>
+
+<p>The first thing to figure out is the maximum number of nodes you expect
+your riak cluster to get to. This you use to size the <code>ring_creation_size</code>
+setting, which is the number of partitions the hash space is divided into.
+It must be a power of 2 (64, 128, 256, etc.), and the reason it's important
+is that it cannot be easily changed after the cluster has been created.
+The rule of thumb is that for performance you want at least 10 partitions
+per node/machine, so the default <code>ring_creation_size</code> of 64 is really only
+useful up to about 6 nodes. 128 scales to 10-12, 256 to 20-25, etc. For more
+info see the <a href="https://wiki.basho.com/display/RIAK/Configuration+Files">Riak Wiki</a>.</p>
+
+<p>Here's the script I use for configuring a new node on CentOS. The main
+things to tweak here are the <code>ring_creation_size</code> you want (here I'm using
+512, for a biggish cluster), and the interface to use to get the default ip
+address (here <code>eth0</code>, or you could just hardcode 0.0.0.0 instead of <code>$ip</code>).</p>
+
+<pre class="sh_sh">
+#!/bin/sh
+# Riak configuration script for CentOS/RHEL
+
+# Install riak (and IO::Interface, for next)
+yum -y install riak perl-IO-Interface
+
+# To set app.config:web_ip to use primary ip, do:
+perl -MIO::Interface::Simple -i \
+  -pe "BEGIN { \$ip = IO::Interface::Simple-&gt;new(q/eth0/)-&gt;address; }
+      s/127\.0\.0\.1/\$ip/" /etc/riak/app.config
+
+# To add a ring_creation_size clause to app.config, do:
+perl -i \
+  -pe 's/^((\s*)%% riak_web_ip)/$2%% ring_creation_size is the no. of partitions to divide the hash
+$2%% space into (default: 64).
+$2\{ring_creation_size, 512\},
+
+$1/' /etc/riak/app.config
+
+# To set riak vm_args:name to hostname do:
+perl -MSys::Hostname -i -pe 's/127\.0\.0\.1/hostname/e' /etc/riak/vm.args
+
+# display (bits of) config files for checking
+echo
+echo '********************'
+echo /etc/riak/app.config
+echo '********************'
+head -n30 /etc/riak/app.config
+echo
+echo '********************'
+echo /etc/riak/vm.args
+echo '********************'
+cat /etc/riak/vm.args
+</pre>
+
+<p>Save this to a file called e.g. <code>riak_configure</code>, and then to configure a couple
+of nodes you do the following (note that <code>NODE</code> is any old internal hostname you use
+to ssh to the host in question, but <code>FIRST_NODE</code> needs to use the actual <code>-name</code>
+parameter defined in <code>/etc/riak/vm.args</code> on your first node):</p>
+
+<pre class="sh_sh">
+# First node
+NODE=node1
+cat riak_configure | ssh $NODE sh
+ssh $NODE 'chkconfig riak on; service riak start'
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+
+# All nodes after the first
+FIRST_NODE=riak@node1.example.com
+NODE=node2
+cat riak_configure | ssh $NODE sh
+ssh $NODE "chkconfig riak on; service riak start &amp;&amp; riak-admin join $FIRST_NODE"
+# Run the following until ringready reports TRUE
+ssh $NODE riak-admin ringready
+</pre>
+
+<p>That's it. You should now have a working riak cluster accessible on port 8098 on your
+cluster nodes.</p>
+<div class="comments"><a href="/sysadmin/exploring_riak#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="remote_rebuild_centos_style" href="/linux/remote_rebuild_centos_style" title="Permalink: Remote Rebuild, CentOS-style">Remote Rebuild, CentOS-style</a></h2>
+<p class="story_meta"><span class="story_date">Fri 08 Oct 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/pxe" title="Posts tagged 'pxe'">pxe</a></p>
+<p><em>Problem:</em> you've got a remote server that's significantly hosed, either
+through a screwup somewhere or a power outage that did nasty things to
+your root filesystem or something. You have no available remote hands,
+and/or no boot media anyway.</p>
+
+<p><em>Preconditions:</em> You have another server you can access on the same
+network segment, and remote access to the broken server, either through
+a DRAC or iLO type card, or through some kind of serial console server
+(like a Cyclades/Avocent box).</p>
+
+<p><em>Solution:</em> in extremis, you can do a remote rebuild. Here's the simplest
+recipe I've come up with. I'm rebuilding using centos5-x86_64 version
+5.5; adjust as necessary.</p>
+
+<p><strong>Note:</strong> <code>dnsmasq</code>, <code>mrepo</code> and <code>syslinux</code> are not core CentOS packages,
+so you need to enable the <a href="http://rpmrepo.org/RPMforge">rpmforge</a>
+repository to follow this recipe. This just involves:</p>
+
+<pre class="sh_sh">
+wget <a href="http://packages.sw.be/rpmforge-release/rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm">http://packages.sw.be/rpmforge-release/rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm</a>
+rpm -Uvh rpmforge-release-0.5.1-1.el5.rf.x86_64.rpm
+</pre>
+
+<p>1. On your working box (which you're now going to press into service as a
+build server), install and configure <a href="http://www.thekelleys.org.uk/dnsmasq/">dnsmasq</a>
+to provide <code>dhcp</code> and <code>tftp</code> services:</p>
+
+<pre class="sh_sh">
+# Install dnsmasq
+yum install dnsmasq
+
+# Add the following lines to the bottom of your /etc/dnsmasq.conf file
+# Note that we don't use the following ip address, but the directive
+# itself is required for dnsmasq to turn dhcp functionality on
+dhcp-range=ignore,192.168.1.99,192.168.1.99
+# Here use the broken server's mac addr, hostname, and ip address
+dhcp-host=00:d0:68:09:19:80,broken.example.com,192.168.1.5,net:centos5x
+# Point the centos5x tag at the tftpboot environment you're going to setup
+dhcp-boot=net:centos5x,/centos5x-x86_64/pxelinux.0
+# And enable tftp
+enable-tftp
+tftp-root = /tftpboot
+#log-dhcp
+
+# Then start up dnsmasq
+service dnsmasq start
+</pre>
+
+<p>2. Install and configure <a href="http://dag.wieers.com/home-made/mrepo/">mrepo</a>
+to provide your CentOS build environment:</p>
+
+<pre class="sh_sh">
+# Install mrepo and syslinux
+yum install mrepo syslinux
+
+# Setup a minimal /etc/mrepo.conf e.g.
+cat &gt; /etc/mrepo.conf
+[main]
+srcdir = /var/mrepo
+wwwdir = /var/www/mrepo
+confdir = /etc/mrepo.conf.d
+arch = x86_64
+mailto = root@example.com
+smtp-server = localhost
+pxelinux = /usr/lib/syslinux/pxelinux.0
+tftpdir = /tftpboot
+
+[centos5]
+release = 5
+arch = x86_64
+metadata = repomd repoview
+name = Centos-$release $arch
+#iso = CentOS-$release.5-$arch-bin-DVD-?of2.iso
+#iso = CentOS-$release.5-$arch-bin-?of8.iso
+^D
+# (uncomment one of the iso lines above, either the DVD or the CD one)
+
+# Download the set of DVD or CD ISOs for the CentOS version you want
+# There are fewer DVD ISOs, but you need to use bittorrent to download
+mkdir -p /var/mrepo/iso
+cd /var/mrepo/iso
+elinks <a href="http://isoredirect.centos.org/centos/5.5/isos/x86_64/">http://isoredirect.centos.org/centos/5.5/isos/x86_64/</a>
+
+# Once your ISOs are available in /var/mrepo/iso, and the 'iso' line
+# in /etc/mrepo.conf updated appropriately, run mrepo itself
+mrepo -gvv
+</pre>
+
+<p>3. Finally, finish setting up your tftp environment. mrepo should have copied
+appropriate <code>pxelinux.0</code>, <code>initrd.img</code>, and <code>vmlinuz</code> files into your
+<code>/tftpboot/centos5-x86_64</code> directory, so all you need to supply is an
+appropriate grub boot config:</p>
+
+<pre class="sh_sh">
+cd /tftpboot/centos5-x86_64
+ls
+mkdir -p pxelinux.cfg
+
+# Setup a default grub config (adjust the serial/console and repo params as needed)
+cat &gt; pxelinux.cfg/default
+default linux
+serial 0,9600n8
+label linux
+  root (nd)
+  kernel vmlinuz
+  append initrd=initrd.img console=ttyS0,9600 repo=<a href="http://192.168.1.1/mrepo/centos5-x86_64">http://192.168.1.1/mrepo/centos5-x86_64</a>
+^D
+</pre>
+
+<p>Now get your server to do a PXE boot (via a boot option or the bios or whatever),
+and hopefully your broken server will find your dhcp/tftp environment and boot up
+in install mode, and away you go.</p>
+
+<p>If you have problems with the boot, try checking your <code>/var/log/messages</code> file on the
+boot server for hints.</p>
+<div class="comments"><a href="/linux/remote_rebuild_centos_style#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="dell_omsa" href="/linux/dell_omsa" title="Permalink: Dell OMSA">Dell OMSA</a></h2>
+<p class="story_meta"><span class="story_date">Mon 22 Mar 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/dell" title="Posts tagged 'dell'">dell</a>, <a rel="tag" href="/tags/omsa" title="Posts tagged 'omsa'">omsa</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>Following on from my <a href="/linux/ipmi_on_centos">IPMI explorations</a>, here's the next
+chapter in my getting-down-and-dirty-with-dell-hardware-on-linux adventures.
+This time I'm setting up Dell's
+<a href="http://linux.dell.com/wiki/index.php/Repository/OMSA">OpenManage Server Administrator</a>
+software, primarily in order to explore being able to configure bios settings
+from within the OS. As before, I'm running CentOS 5, but OMSA supports any of
+RHEL4, RHEL5, SLES9, and SLES10, and various versions of Fedora Core and
+OpenSUSE.</p>
+
+<p>Here's what I did to get up and running:</p>
+
+<pre class="sh_sh">
+# Configure the Dell OMSA repository
+wget -O bootstrap.sh <a href="http://linux.dell.com/repo/hardware/latest/bootstrap.cgi">http://linux.dell.com/repo/hardware/latest/bootstrap.cgi</a>
+# Review the script to make sure you trust it, and then run it
+sh bootstrap.sh
+# OR, for CentOS5/RHEL5 x86_64 you can just install the following:
+rpm -Uvh <a href="http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/">http://linux.dell.com/repo/hardware/latest/platform_independent/rh50_64/prereq/</a>\
+dell-omsa-repository-2-5.noarch.rpm
+
+# Install base version of OMSA, without gui (install srvadmin-all for more)
+yum install srvadmin-base
+
+# One of daemons requires /usr/bin/lockfile, so make sure you've got procmail installed
+yum install procmail
+
+# If you're running an x86_64 OS, there are a couple of additional 32-bit
+#   libraries you need that aren't dependencies in the RPMs
+yum install compat-libstdc++-33-3.2.3-61.i386 pam.i386
+
+# Start OMSA daemons
+for i in instsvcdrv dataeng dsm_om_shrsvc; do service $i start; done
+
+# Finally, you can update your path by doing logout/login, or just run:
+. /etc/profile.d/srvadmin-path.sh
+</pre>
+
+<p>Now to check whether you're actually functional you can try a few of the
+following (as root):</p>
+
+<pre class="sh_sh">
+omconfig about
+omreport about
+omreport system -?
+omreport chassis -?
+</pre>
+
+<p><code>omreport</code> is the OMSA CLI reporting/query tool, and <code>omconfig</code> is the
+equivalent update tool. The main documentation for the current version of
+OMSA is <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/index.htm">here</a>.
+I found the <a href="http://support.dell.com/support/edocs/software/svradmin/5.5/en/CLI/pdf/OMSACLIUG.zip">CLI User's Guide</a>
+the most useful.</p>
+
+<p>Here's a sampler of interesting things to try:</p>
+
+<pre class="sh_sh">
+# Report system overview
+omreport chassis
+
+# Report system summary info (OS, CPUs, memory, PCIe slots, DRAC cards, NICs)
+omreport system summary
+
+# Report bios settings
+omreport chassis biossetup
+
+# Fan info
+omreport chassis fans
+
+# Temperature info
+omreport chassis temps
+
+# CPU info
+omreport chassis processors
+
+# Memory and memory slot info
+omreport chassis memory
+
+# Power supply info
+omreport chassis pwrsupplies
+
+# Detailed PCIe slot info
+omreport chassis slots
+
+# DRAC card info
+omreport chassis remoteaccess
+</pre>
+
+<p><code>omconfig</code> allows setting object attributes using a <code>key=value</code> syntax, which
+can get reasonably complex. See the CLI User's Guide above for details, but
+here are some examples of messing with various bios settings:</p>
+
+<pre class="sh_sh">
+# See available attributes and settings
+omconfig chassis biossetup -?
+
+# Turn the AC Power Recovery setting to On
+omconfig chassis biossetup attribute=acpwrrecovery setting=on
+
+# Change the serial communications setting (on with serial redirection via)
+omconfig chassis biossetup attribute=serialcom setting=com1
+omconfig chassis biossetup attribute=serialcom setting=com2
+
+# Change the external serial connector
+omconfig chassis biossetup attribute=extserial setting=com1
+omconfig chassis biossetup attribute=extserial setting=rad
+
+# Change the Console Redirect After Boot (crab) setting
+omconfig chassis biossetup attribute=crab setting=enabled
+omconfig chassis biossetup attribute=crab setting=disabled
+
+# Change NIC settings (turn on PXE on NIC1)
+omconfig chassis biossetup attribute=nic1 setting=enabledwithpxe
+</pre>
+
+<p>Finally, there are some interesting formatting options available to both
+omreport, for use in scripting e.g.</p>
+
+<pre class="sh_sh">
+# Custom delimiter format (default semicolon)
+omreport chassis -fmt cdv
+
+# XML format
+omreport chassis -fmt xml
+
+# To change the default cdv delimiter
+omconfig preferences cdvformat -?
+omconfig preferences cdvformat delimiter=pipe
+</pre>
+<div class="comments"><a href="/linux/dell_omsa#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="ipmi_on_centos" href="/linux/ipmi_on_centos" title="Permalink: IPMI on CentOS/RHEL">IPMI on CentOS/RHEL</a></h2>
+<p class="story_meta"><span class="story_date">Thu 11 Mar 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a>, <a rel="tag" href="/tags/rhel" title="Posts tagged 'rhel'">rhel</a>, <a rel="tag" href="/tags/ipmi" title="Posts tagged 'ipmi'">ipmi</a>, <a rel="tag" href="/tags/dell" title="Posts tagged 'dell'">dell</a></p>
+<p>Spent a few days deep in the bowels of a couple of datacentres last week,
+and realised I didn't know enough about Dell's DRAC base management
+controllers to use them properly. In particular, I didn't know how to
+mess with the drac settings from within the OS. So spent some of today
+researching that.</p>
+
+<p>Turns out there are a couple of routes to do this. You can use the Dell
+native tools (e.g. <code>racadm</code>) included in Dell's
+<a href="http://linux.dell.com/monitoring.shtml">OMSA product</a>, or you can use
+vendor-neutral <a href="http://en.wikipedia.org/wiki/Intelligent_Platform_Management_Interface">IPMI</a>,
+which is well-supported by Dell DRACs. I went with the latter as it's
+more cross-platform, and the tools come native with CentOS, instead of
+having to setup Dell's OMSA repositories. The Dell-native tools may give
+you more functionality, but for what I wanted to do IPMI seems to work
+just fine.</p>
+
+<p>So installation is just:</p>
+
+<pre class="sh_sh">
+yum install OpenIPMI OpenIPMI-tools
+chkconfig ipmi on
+service ipmi start
+</pre>
+
+<p>and then from the local machine you can use <code>ipmitool</code> to access and
+manipulate all kinds of useful stuff:</p>
+
+<pre class="sh_sh">
+# IPMI commands
+ipmitool help
+man ipmitool
+
+# To check firmware version
+ipmitool mc info
+# To reset the management controller
+ipmitool mc reset [ warm | cold ]
+
+# Show field-replaceable-unit details
+ipmitool fru print
+
+# Show sensor output
+ipmitool sdr list
+ipmitool sdr type list
+ipmitool sdr type Temperature
+ipmitool sdr type Fan
+ipmitool sdr type 'Power Supply'
+
+# Chassis commands
+ipmitool chassis status
+ipmitool chassis identify [&lt;interval&gt;]   # turn on front panel identify light (default 15s)
+ipmitool [chassis] power soft            # initiate a soft-shutdown via acpi
+ipmitool [chassis] power cycle           # issue a hard power off, wait 1s, power on
+ipmitool [chassis] power off             # issue a hard power off
+ipmitool [chassis] power on              # issue a hard power on
+ipmitool [chassis] power reset           # issue a hard reset
+
+# Modify boot device for next reboot
+ipmitool chassis bootdev pxe
+ipmitool chassis bootdev cdrom
+ipmitool chassis bootdev bios
+
+# Logging
+ipmitool sel info
+ipmitool sel list
+ipmitool sel elist                       # extended list (see manpage)
+ipmitool sel clear
+</pre>
+
+<p>For remote access, you need to setup user and network settings, either at boot time
+on the DRAC card itself, or from the OS via <code>ipmitool</code>:</p>
+
+<pre class="sh_sh">
+# Display/reset password for default root user (userid '2')
+ipmitool user list 1
+ipmitool user set password 2 &lt;new_password&gt;
+
+# Display/configure lan settings
+ipmitool lan print 1
+ipmitool lan set 1 ipsrc [ static | dhcp ]
+ipmitool lan set 1 ipaddr 192.168.1.101
+ipmitool lan set 1 netmask 255.255.255.0
+ipmitool lan set 1 defgw ipaddr 192.168.1.254
+</pre>
+
+<p>Once this is configured you should be able to connect using the 'lan' interface
+to ipmitool, like this:</p>
+
+<pre class="sh_sh">
+ipmitool -I lan -U root -H 192.168.1.101 chassis status
+</pre>
+
+<p>which will prompt you for your ipmi root password, or you can do the following:</p>
+
+<pre class="sh_sh">
+echo &lt;new_password&gt; &gt; ~/.racpasswd
+chmod 600 ~/.racpasswd
+</pre>
+
+<p>and then use that password file instead of manually entering it each time:</p>
+
+<pre class="sh_sh">
+ipmitool -I lan -U root -f ~/.racpasswd -H 192.168.1.101 chassis status
+</pre>
+
+<p>I'm using an 'ipmi' alias that looks like this:</p>
+
+<pre class="sh_sh">
+alias ipmi='ipmitool -I lan -U root -f ~/.racpasswd -H'
+
+# which then allows you to do the much shorter:
+ipmi 192.168.1.101 chassis status
+# OR
+ipmi &lt;hostname&gt; chassis status
+</pre>
+
+<p>Finally, if you configure serial console redirection in the bios as follows:</p>
+
+<pre class="sh_sh">
+Serial Communication -&gt; Serial Communication:       On with Console Redirection via COM2
+Serial Communication -&gt; External Serial Connector:  COM2
+Serial Communication -&gt; Redirection After Boot:     Disabled
+</pre>
+
+<p>then you can setup standard serial access in grub.conf and inittab on <code>com2/ttyS1</code>
+and get serial console access via IPMI serial-over-lan using the 'lanplus' interface:</p>
+
+<pre class="sh_sh">
+ipmitool -I lanplus -U root -f ~/.racpasswd -H 192.168.1.101 sol activate
+</pre>
+
+<p>which I typically use via a shell function:</p>
+
+<pre class="sh_sh">
+# ipmi serial-over-lan function
+isol() {
+   if [ -n "$1" ]; then
+       ipmitool -I lanplus -U root -f ~/.racpasswd -H $1 sol activate
+   else
+       echo "usage: sol &lt;sol_ip&gt;"
+   fi
+}
+
+# used like:
+isol 192.168.1.101
+isol &lt;hostname&gt;
+</pre>
+
+<p>Further reading:</p>
+
+<ul>
+<li><a href="http://www.cuddletech.com/blog/archives/archive_2008-m06.php"><a href="http://www.cuddletech.com/blog/archives/archive_2008-m06.php">http://www.cuddletech.com/blog/archives/archive_2008-m06.php</a></a></li>
+<li><a href="http://buttersideup.com/docs/howto/IPMI_on_Debian.html"><a href="http://buttersideup.com/docs/howto/IPMI_on_Debian.html">http://buttersideup.com/docs/howto/IPMI_on_Debian.html</a></a></li>
+<li><a href="http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles"><a href="http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles">http://www.nikhef.nl/pub/projects/grid/gridwiki/index.php/Serial_Consoles</a></a></li>
+<li><a href="http://openipmi.sourceforge.net/IPMI.pdf"><a href="http://openipmi.sourceforge.net/IPMI.pdf">http://openipmi.sourceforge.net/IPMI.pdf</a></a></li>
+</ul>
+<div class="comments"><a href="/linux/ipmi_on_centos#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="mocking_rpms" href="/linux/mocking_rpms" title="Permalink: Mocking RPMs on CentOS">Mocking RPMs on CentOS</a></h2>
+<p class="story_meta"><span class="story_date">Fri 26 Feb 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/rpm" title="Posts tagged 'rpm'">rpm</a>, <a rel="tag" href="/tags/centos" title="Posts tagged 'centos'">centos</a></p>
+<p><a href="http://fedoraproject.org/wiki/Projects/Mock">Mock</a> is a Fedora project that allows
+you to build RPM packages within a chroot environment, allowing you to build
+packages for other systems than the one you're running on (e.g. building CentOS 4
+32-bit RPMs on a CentOS 5 64-bit host), and ensuring that all the required build
+dependencies are specified correctly in the RPM spec file.</p>
+
+<p>It's also pretty under-documented, so these are my notes on things I've figured out
+over the last week setting up a decent mock environment on CentOS 5.</p>
+
+<p>First, I'm using mock 1.0.2 from the EPEL repository, rather than older 0.6.13
+available from CentOS Extras. There are apparently backward-compatibility problems
+with versions of mock > 0.6, but as I'm mostly building C5 packages I decided to go
+with the newer version. So installation is just:</p>
+
+<pre class="sh_sh">
+# Install mock and python-ctypes packages (the latter for better setarch support)
+$ sudo yum --enablerepo=epel install mock python-ctypes
+
+# Add yourself to the 'mock' group that will have now been created
+$ sudo usermod -G mock gavin
+</pre>
+
+<p>The mock package creates an <code>/etc/mock</code> directory with configs for various OS
+versions (mostly Fedoras). The first thing you want to tweak there is the
+<code>site-defaults.cfg</code> file which sets up various defaults for all your builds. Mine now
+looks like this:</p>
+
+<pre class="sh_sh">
+# /etc/mock/site-defaults.cfg
+
+# Set this to true if you've installed python-ctypes
+config_opts['internal_setarch'] = True
+
+# Turn off ccache since it was causing errors I haven't bothered debugging
+config_opts['plugin_conf']['ccache_enable'] = False
+
+# (Optional) Fake the build hostname to report
+config_opts['use_host_resolv'] = False
+config_opts['files']['etc/hosts'] = """
+127.0.0.1 buildbox.openfusion.com.au nox.openfusion.com.au localhost
+"""
+config_opts['files']['etc/resolv.conf'] = """
+nameserver 127.0.0.1
+"""
+
+# Setup various rpm macros to use
+config_opts['macros']['%packager'] = 'Gavin Carr &lt;gavin@openfusion.com.au&gt;'
+config_opts['macros']['%debug_package'] = '%{nil}'
+</pre>
+
+<p>You can use the <code>epel-5-{i386,x86_64}.cfg</code> configs as-is if you like; I copied them
+to <code>centos-5-{i386,x86_64}.cfg</code> versions and removed the epel 'extras', 'testing',
+and 'local' repositories from the <code>yum.conf</code> section, since I typically want to build
+using only 'core' and 'update' packages.</p>
+
+<p>You can then run a test by doing:</p>
+
+<pre class="sh_sh">
+# e.g. initialise a centos-5-i386 chroot environment
+$ CONFIG=centos-5-i386
+$ mock -r $CONFIG --init
+</pre>
+
+<p>which will setup an initial chroot environment using the given config. If that
+seemed to work (you weren't inundated with error messages), you can try a build:</p>
+
+<pre class="sh_sh">
+# Rebuild the given source RPM within the chroot environment
+# usage: mock -r &lt;mock_config&gt; --rebuild /path/to/SRPM e.g.
+$ mock -r $CONFIG --rebuild ~/rpmbuild/SRPMS/clix-0.3.4-1.of.src.rpm
+</pre>
+
+<p>If the build succeeds, it drops your packages into the <code>/var/lib/mock/$CONFIG/result</code>
+directory:</p>
+
+<pre class="sh_sh">
+$ ls -1 /var/lib/mock/$CONFIG/result
+build.log
+clix-0.3.4-1.of.noarch.rpm
+clix-0.3.4-1.of.src.rpm
+root.log
+state.log
+</pre>
+
+<p>If it fails, you can check mock output, the <code>*.log</code> files above for more info, and/or
+rerun mock with the <code>-v</code> flag for more verbose messaging.</p>
+
+<p>A couple of final notes:</p>
+
+<ul>
+<li><p>the chroot environments are cached, but rebuilding them and checking for updates
+can be pretty network intensive, so you might want to consider setting up a local
+repository to pull from. <a href="http://freshmeat.net/projects/mrepo">mrepo</a> (available
+from rpmforge) is pretty good for that.</p></li>
+<li><p>there don't seem to be any hooks in mock to allow you to sign packages you've
+built, so if you do want signed packages you need to sign them afterwards via a
+<code>rpm --resign $RPMS</code>.</p></li>
+</ul>
+<div class="comments"><a href="/linux/mocking_rpms#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+<div class="post">
+<h2><a rel="bookmark" id="monthly_brackups" href="/net/monthly_brackups" title="Permalink: Backup Regimes with Brackup">Backup Regimes with Brackup</a></h2>
+<p class="story_meta"><span class="story_date">Wed 20 Jan 2010</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/backups" title="Posts tagged 'backups'">backups</a>, <a rel="tag" href="/tags/brackup" title="Posts tagged 'brackup'">brackup</a>, <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a></p>
+<p>After using <a href="http://code.google.com/p/brackup/">brackup</a> for a while you find
+you have a big list of backups sitting on your server, and start to think
+about cleaning up some of the older ones. The standard brackup tool for this
+is <code>brackup-target</code>, and the <code>prune</code> and <code>gc</code> (garbage collection)
+subcommands.</p>
+
+<p>Typical usage is something like this:</p>
+
+<pre class="sh_sh">
+# List the backups for a particular target on the server e.g.
+TARGET=myserver_images
+brackup-target $TARGET list-backups
+Backup File                      Backup Date                      Size (B)
+-----------                      -----------                      --------
+images-1262106544                Thu 31 Dec 2009 03:32:49          1263128
+images-1260632447                Sun 13 Dec 2009 08:19:13          1168281
+images-1250042378                Wed 25 Nov 2009 06:25:06           977464
+images-1239323644                Mon 09 Nov 2009 00:30:34           846523
+images-1239577352                Thu 29 Oct 2009 13:03:02           846523
+...
+
+# Decide how many backups you want to keep, and prune (delete) the rest
+brackup-target --keep-backups 15 $TARGET prune
+
+# Prune just removes the brackup files on the server, so now you need to
+# run a garbage collect to delete any 'chunks' that are now orphaned
+brackup-target --interactive $TARGET gc
+</pre>
+
+<p>This simple scheme - "keep the last N backups" - works pretty nicely for
+backups you do relatively infrequently. If you do more frequent backups,
+however, you might find yourself wanting to be able to implement more
+sophisticated retention policies. Traditional backup regimes often involve
+policies like this:</p>
+
+<ul>
+<li>keep the last 2 weeks of daily backups</li>
+<li>keep the last 8 weekly backups</li>
+<li>keep monthly backups forever</li>
+</ul>
+
+<p>It's not necessarily obvious how to do something like this with brackup, but
+it's actually pretty straightforward. The trick is to define multiple
+'sources' in your brackup.conf, one for each backup 'level' you want to use.
+For instance, to implement the regime above, you might define the following:</p>
+
+<pre class="sh_sh">
+# Daily backups
+[SOURCE:images]
+path = /data/images
+...
+
+# Weekly backups
+[SOURCE:images-weekly]
+path = /data/images
+...
+
+# Monthly backups
+[SOURCE:images-monthly]
+path = /data/images
+...
+</pre>
+
+<p>You'd then use the <code>images-monthly</code> source once a month, the <code>images-weekly</code>
+source once a week, and the <code>images</code> source the rest of the time. Your list
+of backups would then look something like this:</p>
+
+<pre class="sh_sh">
+Backup File                      Backup Date                      Size (B)
+-----------                      -----------                      --------
+images-1234567899                Sat 05 Dec 2009 03:32:49          1263128
+images-1234567898                Fri 04 Dec 2009 03:19:13          1168281
+images-1234567897                Thu 03 Dec 2009 03:19:13          1168281
+images-1234567896                Wed 02 Dec 2009 03:19:13          1168281
+images-monthly-1234567895        Tue 01 Dec 2009 03:19:13          1168281
+images-1234567894                Mon 30 Nov 2009 03:19:13          1168281
+images-weekly-1234567893         Sun 29 Nov 2009 03:19:13          1168281
+images-1234567892                Sat 28 Nov 2009 03:25:06           977464
+...
+</pre>
+
+<p>And when you <code>prune</code>, you want to specify a --source argument, and specify
+separate --keep-backups settings for each level e.g. for the above:</p>
+
+<pre class="sh_sh">
+# Keep 2 weeks worth of daily backups
+brackup-target --source images --keep-backups 12 $TARGET prune
+
+# Keep 8 weeks worth of weekly backups
+brackup-target --source images-weekly --keep-backups 8 $TARGET prune
+
+# Keep all monthly backups, so we don't prune them at all
+
+# And then garbage collect as normal
+brackup-target --interactive $TARGET gc
+</pre>
+<div class="comments"><a href="/net/monthly_brackups#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+<a href="/index3" class="older">&laquo; Older posts</a>
+<a href="/" class="newer">Newer posts &raquo;</a>
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

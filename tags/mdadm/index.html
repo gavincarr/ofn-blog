@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="mirror_upgrade" href="/linux/mirror_upgrade" title="Permalink: Linux Software RAID Mirror In-Place Upgrade">Linux Software RAID Mirror In-Place Upgrade</a></h2>
+<p class="story_meta"><span class="story_date">Mon 27 Nov 2017</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/mdadm" title="Posts tagged 'mdadm'">mdadm</a>, <a rel="tag" href="/tags/lvm" title="Posts tagged 'lvm'">lvm</a></p>
+<p>Ran out of space on an old CentOS 6.8 server in the weekend, and so had
+to upgrade the main data mirror from a pair of Hitachi 2TB HDDs to a pair
+of 4TB WD Reds I had lying around.</p>
+
+<p>The volume was using <code>mdadm</code>, aka Linux Software RAID, and is a simple mirror
+(RAID1), with <code>LVM</code> volumes on top of the mirror. The safest upgrade path is
+to build a new mirror on the new disks and sync the data across, but there
+weren't any free SATA ports on the motherboard, so instead I opted to do an
+in-place upgrade. I haven't done this for a good few years, and hit a couple
+of wrinkles on the way, so here are the notes from the journey.</p>
+
+<p>Below, the physical disk partitions are <code>/dev/sdb1</code> and <code>/dev/sdd1</code>, the
+mirror is <code>/dev/md1</code>, and the LVM volume group is <code>extra</code>.</p>
+
+<p><strong>1.</strong> Backup your data (or check you have known good rock-solid backups in
+place), because this is a complex process with plenty that could go wrong.
+You want an exit strategy.</p>
+
+<p><strong>2.</strong> Break the mirror, failing and removing one of the old disks</p>
+
+<pre class="sh_sh">
+mdadm --manage /dev/md1 --fail /dev/sdb1
+mdadm --manage /dev/md1 --remove /dev/sdb1
+</pre>
+
+<p><strong>3.</strong> Shutdown the server, remove the disk you've just failed, and insert your
+replacement. Boot up again.</p>
+
+<p><strong>4.</strong> Since these are brand new disks, we need to partition them. And since
+these are 4TB disks, we need to use <code>parted</code> rather than the older <code>fdisk</code>.</p>
+
+<pre class="sh_sh">
+parted /dev/sdb
+print
+mklabel gl
+# Create a partition, skipping the 1st MB at beginning and end
+mkpart primary 1 -1
+unit s
+print
+# Not sure if this flag is required, but whatever
+set 1 raid on
+quit
+</pre>
+
+<p><strong>5.</strong> Then add the new partition back into the mirror. Although this is much
+bigger, it will just sync up at the old size, which is what we want for now.</p>
+
+<pre class="sh_sh">
+mdadm --manage /dev/md1 --add /dev/sdb1
+# This will take a few hours to resync, so let's keep an eye on progress
+watch -n5 cat /proc/mdstat
+</pre>
+
+<p><strong>6.</strong> Once all resynched, rinse and repeat with the other disk - fail and remove
+<code>/dev/sdd1</code>, shutdown and swap the new disk in, boot up again, partition the new
+disk, and add the new partition into the mirror.</p>
+
+<p><strong>7.</strong> Once all resynched again, you'll be back where you started - a nice stable
+mirror of your original size, but with shiny new hardware underneath. Now we
+can grow the mirror to take advantage of all this new space we've got.</p>
+
+<pre class="sh_sh">
+mdadm --grow /dev/md1 --size=max
+mdadm: component size of /dev/md0 has been set to 2147479552K
+</pre>
+
+<p>Ooops! That size doesn't look right, that's 2TB, but these are 4TB disks?!
+Turns out there's a 2TB limit on <code>mdadm</code> metadata version <code>0.90</code>, which this
+mirror is using, as documented on <a href="https://raid.wiki.kernel.org/index.php/RAID_superblock_formats#The_version-0.90_Superblock_Format">https://raid.wiki.kernel.org/index.php/RAID_superblock_formats#The_version-0.90_Superblock_Format</a>.</p>
+
+<pre class="sh_sh">
+mdadm --detail /dev/md1
+/dev/md1:
+        Version : 0.90
+  Creation Time : Thu Aug 26 21:03:47 2010
+    Raid Level : raid1
+    Array Size : 2147483648 (2048.00 GiB 2199.02 GB)
+  Used Dev Size : -1
+  Raid Devices : 2
+  Total Devices : 2
+Preferred Minor : 1
+    Persistence : Superblock is persistent
+
+    Update Time : Mon Nov 27 11:49:44 2017
+          State : clean 
+Active Devices : 2
+Working Devices : 2
+Failed Devices : 0
+  Spare Devices : 0
+
+          UUID : f76c75fb:7506bc25:dab805d9:e8e5d879
+        Events : 0.1438
+
+    Number   Major   Minor   RaidDevice State
+      0       8       17        0      active sync   /dev/sdb1
+      1       8       49        1      active sync   /dev/sdd1
+</pre>
+
+<p>Unfortunately, <code>mdadm</code> doesn't support upgrading the metadata version. But
+there is a workaround documented on that wiki page, so let's try that:</p>
+
+<pre class="sh_sh">
+mdadm --detail /dev/md1
+# (as above)
+# Stop/remove the mirror
+mdadm --stop /dev/md1
+mdadm: Cannot get exclusive access to /dev/md1:Perhaps a running process, mounted filesystem or active volume group?
+# Okay, deactivate our volume group first
+vgchange --activate n extra
+# Retry stop
+mdadm --stop /dev/md1
+mdadm: stopped /dev/md1
+# Recreate the mirror with 1.0 metadata (you can't go to 1.1 or 1.2, because they're located differently)
+# Note that you should specify all your parameters in case the defaults have changed
+mdadm --create /dev/md1 -l1 -n2 --metadata=1.0 --assume-clean --size=2147483648 /dev/sdb1 /dev/sdd1
+</pre>
+
+<p>That outputs:</p>
+
+<pre class="sh_sh">
+mdadm: /dev/sdb1 appears to be part of a raid array:
+      level=raid1 devices=2 ctime=Thu Aug 26 21:03:47 2010
+mdadm: /dev/sdd1 appears to be part of a raid array:
+      level=raid1 devices=2 ctime=Thu Aug 26 21:03:47 2010
+mdadm: largest drive (/dev/sdb1) exceeds size (2147483648K) by more than 1%
+Continue creating array? y
+mdadm: array /dev/md1 started.
+</pre>
+
+<p>Success! Now let's reactivate that volume group again:</p>
+
+<pre class="sh_sh">
+vgchange --activate y extra
+3 logical volume(s) in volume group "extra" now active
+</pre>
+
+<p>Another wrinkle is that recreating the mirror will have changed the array UUID,
+so we need to update the old UUID in <code>/etc/mdadm.conf</code>:</p>
+
+<pre class="sh_sh">
+# Double-check metadata version, and record volume UUID
+mdadm --detail /dev/md1
+# Update the /dev/md1 entry UUID in /etc/mdadm.conf
+$EDITOR /etc/mdadm.conf
+</pre>
+
+<p>So now, let's try that <code>mdadm --grow</code> command again:</p>
+
+<pre class="sh_sh">
+mdadm --grow /dev/md1 --size=max
+mdadm: component size of /dev/md1 has been set to 3907016564K
+# Much better! This will take a while to synch up again now:
+watch -n5 cat /proc/mdstat
+</pre>
+
+<p><strong>8.</strong> (You can wait for this to finish resynching first, but it's optional.)
+Now we need to let LVM know that the physical volume underneath it has changed size:</p>
+
+<pre class="sh_sh">
+# Check our starting point
+pvdisplay /dev/mda1
+--- Physical volume ---
+PV Name               /dev/md1
+VG Name               extra
+PV Size               1.82 TiB / not usable 14.50 MiB
+Allocatable           yes 
+PE Size               64.00 MiB
+Total PE              29808
+Free PE               1072
+Allocated PE          28736
+PV UUID               mzLeMW-USCr-WmkC-552k-FqNk-96N0-bPh8ip
+# Resize the LVM physical volume
+pvresize /dev/md1
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for system
+Cannot process volume group system
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for extra
+Cannot process volume group extra
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm1
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_pool
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm2
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for system
+Cannot process volume group system
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for extra
+Cannot process volume group extra
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm1
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_pool
+Cannot process standalone physical volumes
+Read-only locking type set. Write locks are prohibited.
+Can't get lock for #orphans_lvm2
+Cannot process standalone physical volumes
+Failed to find physical volume "/dev/md1".
+0 physical volume(s) resized / 0 physical volume(s) not resized
+</pre>
+
+<p>Oops - that doesn't look good. But it turns out it's just a weird
+locking type default. If we tell <code>pvresize</code> it can use local filesystem
+write locks we should be good (cf. <code>/etc/lvm/lvm.conf</code>):</p>
+
+<pre class="sh_sh">
+# Let's try that again...
+pvresize --config 'global {locking_type=1}' /dev/md1
+Physical volume "/dev/md1" changed
+1 physical volume(s) resized / 0 physical volume(s) not resized
+# Double-check the PV Size
+pvdisplay /dev/mda1
+--- Physical volume ---
+PV Name               /dev/md1
+VG Name               extra
+PV Size               3.64 TiB / not usable 21.68 MiB
+Allocatable           yes 
+PE Size               64.00 MiB
+Total PE              59616
+Free PE               30880
+Allocated PE          28736
+PV UUID               mzLeMW-USCr-WmkC-552k-FqNk-96N0-bPh8ip
+</pre>
+
+<p>Success!</p>
+
+<p>Finally, you can now resize your logical volumes using <code>lvresize</code> as you
+usually would.</p>
+<div class="comments"><a href="/linux/mirror_upgrade#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

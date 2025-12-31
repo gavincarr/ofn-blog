@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="pvmove_disk_migrations" href="/linux/pvmove_disk_migrations" title="Permalink: pvmove Disk Migrations">pvmove Disk Migrations</a></h2>
+<p class="story_meta"><span class="story_date">Thu 06 Aug 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a>, <a rel="tag" href="/tags/lvm" title="Posts tagged 'lvm'">lvm</a></p>
+<p>Lots of people make use of linux's <code>lvm</code> (Logical Volume Manager) for
+providing services such as disk volume resizing and snapshotting under linux.
+But few people seem to know about the little <code>pvmove</code> utility, which offers a
+very powerful facility for migrating data between disk volumes on the fly.</p>
+
+<p>Let's say, for example, that you have a disk volume you need to rebuild for
+some reason. Perhaps you want to change the raid type you're using on it;
+perhaps you want to rebuild it using larger disks. Whatever the reason, you
+need to migrate all your data to another temporary disk volume so you can
+rebuild your initial one.</p>
+
+<p>The standard way of doing this is probably to just create a new filesystem on
+your new disk volume, and then copy or <code>rsync</code> all the data across. But how
+do you verify that you have all the data at the end of the copy, and that
+nothing has changed on your original disk after the copy started? If you did
+a second rsync and nothing new was copied across, <em>and</em> the disk usage totals
+exactly match, <em>and</em> you remember to unmount the original disk immediately,
+you might have an exact copy. But if your original disk data is changing at
+all, getting a good copy of a large disk volume can actually be pretty tricky.</p>
+
+<p>The elegant <code>lvm/pvmove</code> solution to this problem is this: instead of doing
+a userspace migration between disk volumes, you add your new volume into the
+existing volume group, and then tell lvm to move all the physical extents
+off of your old physical volume, and the migration is magically handled by
+lvm, without even needing to unmount the logical volume!</p>
+
+<pre class="sh_sh">
+# Volume group 'extra' exists on physical volume /dev/sdc1
+$ lvs
+  LV   VG     Attr   LSize  Origin Snap%  Move Log Copy%  Convert
+  data extra  -wi-ao 100.00G
+
+# Add new physical volume /dev/sdd1 into volume group
+$ vgextend extra /dev/sdd1
+  Volume group "extra" successfully extended
+$ lvs
+  LV   VG     Attr   LSize  Origin Snap%  Move Log Copy%  Convert
+  data extra  -wi-ao 200.00G
+
+# Use pvmove to move physical extents off of old /dev/sdc1 (verbose mode)
+$ pvmove -v /dev/sdc1
+# Lots of output in verbose mode ...
+
+# Done - remove old physical volume
+$ pvremove /dev/sdc1
+$ lvs
+  LV   VG     Attr   LSize  Origin Snap%  Move Log Copy%  Convert
+  data extra  -wi-ao 100.00G
+</pre>
+
+<p>The joys of linux.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

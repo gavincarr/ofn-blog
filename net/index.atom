@@ -1,0 +1,410 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/net/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/net/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Backup Regimes with Brackup]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/net/monthly_brackups"/>
+    <id>tag:openfusion.net,2010:/net/monthly_brackups</id>
+    <published>2010-01-20T00:00:00Z</published>
+    <updated>2010-01-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>After using <a href="http://code.google.com/p/brackup/">brackup</a> for a while you find
+you have a big list of backups sitting on your server, and start to think
+about cleaning up some of the older ones. The standard brackup tool for this
+is <code>brackup-target</code>, and the <code>prune</code> and <code>gc</code> (garbage collection)
+subcommands.</p>
+
+<p>Typical usage is something like this:</p>
+
+<pre class="sh_sh">
+# List the backups for a particular target on the server e.g.
+TARGET=myserver_images
+brackup-target $TARGET list-backups
+Backup File                      Backup Date                      Size (B)
+-----------                      -----------                      --------
+images-1262106544                Thu 31 Dec 2009 03:32:49          1263128
+images-1260632447                Sun 13 Dec 2009 08:19:13          1168281
+images-1250042378                Wed 25 Nov 2009 06:25:06           977464
+images-1239323644                Mon 09 Nov 2009 00:30:34           846523
+images-1239577352                Thu 29 Oct 2009 13:03:02           846523
+...
+
+# Decide how many backups you want to keep, and prune (delete) the rest
+brackup-target --keep-backups 15 $TARGET prune
+
+# Prune just removes the brackup files on the server, so now you need to
+# run a garbage collect to delete any 'chunks' that are now orphaned
+brackup-target --interactive $TARGET gc
+</pre>
+
+<p>This simple scheme - "keep the last N backups" - works pretty nicely for
+backups you do relatively infrequently. If you do more frequent backups,
+however, you might find yourself wanting to be able to implement more
+sophisticated retention policies. Traditional backup regimes often involve
+policies like this:</p>
+
+<ul>
+<li>keep the last 2 weeks of daily backups</li>
+<li>keep the last 8 weekly backups</li>
+<li>keep monthly backups forever</li>
+</ul>
+
+<p>It's not necessarily obvious how to do something like this with brackup, but
+it's actually pretty straightforward. The trick is to define multiple
+'sources' in your brackup.conf, one for each backup 'level' you want to use.
+For instance, to implement the regime above, you might define the following:</p>
+
+<pre class="sh_sh">
+# Daily backups
+[SOURCE:images]
+path = /data/images
+...
+
+# Weekly backups
+[SOURCE:images-weekly]
+path = /data/images
+...
+
+# Monthly backups
+[SOURCE:images-monthly]
+path = /data/images
+...
+</pre>
+
+<p>You'd then use the <code>images-monthly</code> source once a month, the <code>images-weekly</code>
+source once a week, and the <code>images</code> source the rest of the time. Your list
+of backups would then look something like this:</p>
+
+<pre class="sh_sh">
+Backup File                      Backup Date                      Size (B)
+-----------                      -----------                      --------
+images-1234567899                Sat 05 Dec 2009 03:32:49          1263128
+images-1234567898                Fri 04 Dec 2009 03:19:13          1168281
+images-1234567897                Thu 03 Dec 2009 03:19:13          1168281
+images-1234567896                Wed 02 Dec 2009 03:19:13          1168281
+images-monthly-1234567895        Tue 01 Dec 2009 03:19:13          1168281
+images-1234567894                Mon 30 Nov 2009 03:19:13          1168281
+images-weekly-1234567893         Sun 29 Nov 2009 03:19:13          1168281
+images-1234567892                Sat 28 Nov 2009 03:25:06           977464
+...
+</pre>
+
+<p>And when you <code>prune</code>, you want to specify a --source argument, and specify
+separate --keep-backups settings for each level e.g. for the above:</p>
+
+<pre class="sh_sh">
+# Keep 2 weeks worth of daily backups
+brackup-target --source images --keep-backups 12 $TARGET prune
+
+# Keep 8 weeks worth of weekly backups
+brackup-target --source images-weekly --keep-backups 8 $TARGET prune
+
+# Keep all monthly backups, so we don't prune them at all
+
+# And then garbage collect as normal
+brackup-target --interactive $TARGET gc
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Brackup Tips and Tricks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/net/brackup_tips_and_tricks"/>
+    <id>tag:openfusion.net,2008:/net/brackup_tips_and_tricks</id>
+    <published>2008-08-20T00:00:00Z</published>
+    <updated>2008-08-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Further to my <a href="/net/fun_with_brackup">earlier post</a>, I've spent a good chunk
+of time implementing <code>brackup</code> over the last few weeks, both at home for my
+personal backups, and at $work on some really large trees. There are a few
+gotchas along the way, so thought I'd document some of them here.</p>
+
+<h3 id="activefilesystems">Active Filesystems</h3>
+
+<p>First, as soon as you start trying to brackup trees on any size you find
+that brackup aborts if it finds a file has changed between the time it
+initially walks the tree and when it comes to back it up. On an active
+filesystem this can happen pretty quickly.</p>
+
+<p>This is arguably reasonable behaviour on brackup's part, but it gets
+annoying pretty fast. The cleanest solution is to use some kind of
+filesystem snapshot to ensure you're backing up a consistent view of your
+data and a quiescent filesystem.</p>
+
+<p>I'm using linux and LVM, so I'm using LVM snapshots for this, using
+something like:</p>
+
+<pre><code>SIZE=250G
+VG=VolGroup00
+PART=${1:-export}
+
+mkdir -p /${PART}_snap
+lvcreate -L$SIZE --snapshot --permission r -n ${PART}_snap /dev/$VG/$PART &amp;&amp; \
+  mount -o ro /dev/$VG/${PART}_snap /${PART}_snap
+</code></pre>
+
+<p>which snapshots /dev/VolGroup00/export to /dev/VolGroup00/export_snap, and
+mounts the snapshot read-only on /export_snap.</p>
+
+<p>The reverse, post-backup, is similar:</p>
+
+<pre><code>VG=VolGroup00
+PART=${1:-export}
+
+umount /${PART}_snap &amp;&amp; \
+  lvremove -f /dev/$VG/${PART}_snap
+</code></pre>
+
+<p>which unmounts the snapshot and then deletes it.</p>
+
+<p>You can then do your backup using the <code>/${PART}_snap</code> tree instead of your
+original <code>${PART}</code> one.</p>
+
+<h3 id="brackupdigests">Brackup Digests</h3>
+
+<p>So snapshots works nicely. Next wrinkle is that by default brackup writes its
+digest cache file to the root of your source tree, which in this case is
+readonly. So you want to tell brackup to put that in the original tree, not
+the snapshot, which you do in the your <code>~/.brackup.conf</code> file e.g.</p>
+
+<pre><code>[SOURCE:home]
+path = /export_snap/home
+digestdb_file = /exportb/home/.brackup-digest.db
+ignore = \.brackup-digest.db$
+</code></pre>
+
+<p>I've also added an explicit ignore rule for these digest files here. You
+don't really need to back these up as they're just caches, and they can get
+pretty large. Brackup automatically skips the digestdb_file for you, but it
+doesn't skip any others you might have, if for instance you're backing up
+the same tree to multiple targets.</p>
+
+<h3 id="synchingbackupsbetweentargets">Synching Backups Between Targets</h3>
+
+<p>Another nice hack you can do with brackup is sync backups on
+filesystem-based targets (that is, Target::Filesystem, Target::Ftp, and
+Target::Sftp) between systems. For instance, I did my initial home directory
+backup of about 10GB onto my laptop, and then carried my laptop into where
+my server is located, and then rsync-ed the backup from my laptop to the
+server. <strong>Much</strong> faster than copying 10GB of data over an ADSL line!</p>
+
+<p>Similarly, at $work I'm doing brackups onto a local backup server on the
+LAN, and then rsyncing the brackup tree to an offsite server for disaster
+recovery purposes.</p>
+
+<p>There are a few gotchas when doing this, though. One is that
+Target::Filesystem backups default to using colons in their chunk file names
+on Unix-like filesystems (for backwards-compatibility reasons), while
+Target::Ftp and Target::Sftp ones don't. The safest thing to do is just to
+turn off colons altogether on Filesystem targets:</p>
+
+<pre><code>[TARGET:server_fs_home]
+type = Filesystem
+path = /export/brackup/nox/home
+no_filename_colons = 1
+</code></pre>
+
+<p>Second, brackup uses a local inventory database to avoid some remote
+filesystem checks to improve performance, so that if you replicate a backup
+onto another target you also need to make a copy of the inventory database
+so that brackup knows which chunks are already on your new target.</p>
+
+<p>The inventory database defaults to $HOME/.brackup-target-TARGETNAME.invdb
+(see <code>perldoc Brackup::InventoryDatabase</code>), so something like the following
+is usually sufficient:</p>
+
+<pre><code>cp $HOME/.brackup-target-OLDTARGET.invdb $HOME/.brackup-target-NEWTARGET.invdb
+</code></pre>
+
+<p>Third, if you want to do a restore using a brackup file (the
+SOURCE-DATE.brackup output file brackup produces) from a different
+target, you typically need to make a copy and then update the header
+portion for the target type and host/path details of your new target.
+Assuming you do that and your new target has all the same chunks, though,
+restores work just fine.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Fun with brackup]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/net/fun_with_brackup"/>
+    <id>tag:openfusion.net,2008:/net/fun_with_brackup</id>
+    <published>2008-07-07T00:00:00Z</published>
+    <updated>2008-07-07T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been playing around with <a href="http://bradfitz.com/">Brad Fitzpatrick's</a>
+<a href="http://code.google.com/p/brackup/">brackup</a> for the last couple of weeks.
+It's a backup tool that "slices, dices, encrypts, and sprays across the
+net" - notably to <a href="http://en.wikipedia.org/wiki/Amazon_S3">Amazon S3</a>,
+but also to filesystems (local or networked), FTP servers, or SSH/SFTP
+servers.</p>
+
+<p>I'm using it to backup my home directories and all my image and music
+files both to a linux server I have available in a data centre (via
+SFTP) and to Amazon S3.</p>
+
+<p>brackup's a bit rough around the edges and could do with some better
+documentation and some optimisation, but it's pretty useful as it stands.
+Here are a few notes and tips from my playing so far, to save others a
+bit of time.</p>
+
+<p>Version: as I write the latest version on CPAN is 1.06, but that's
+pretty old - you really want to use the
+<a href="http://brackup.googlecode.com/svn/trunk">current subversion trunk</a>
+instead. Installation is the standard perl module incantation e.g.</p>
+
+<pre><code># Checkout from svn or whatever
+cd brackup
+perl Makefile.PL
+make
+make test
+sudo make install
+</code></pre>
+
+<p>Basic usage is as follows:</p>
+
+<pre><code># First-time through (on linux, in my case):
+cd
+mkdir brackup
+cd brackup
+brackup
+Error: Your config file needs tweaking. I put a commented-out template at:
+  /home/gavin/.brackup.conf
+
+# Edit the vanilla .brackup.conf that was created for you.
+# You want to setup at least one SOURCE and one TARGET section initially,
+# and probably try something smallish i.e. not your 50GB music collection!
+# The Filesystem target is probably the best one to try out first.
+# See '`perldoc Brackup::Root`' and '`perldoc Brackup::Target`' for examples
+$EDITOR ~/.brackup.conf
+
+# Now run your first backup changing SOURCE and TARGET below to the names
+# you used in your .brackup.conf file
+brackup -v --from=SOURCE --to=TARGET
+
+# You can also do a dry run to see what brackup's going to do (undocumented)
+brackup -v --from=SOURCE --to=TARGET --dry-run
+</code></pre>
+
+<p>If all goes well you should get some fairly verbose output about all the files
+in your SOURCE tree that are being backed up for you, and finally a brackup
+output file (typically named <code>SOURCE-DATE.brackup</code>) should be written to your
+current directory. You'll need this brackup file to do your restores, but it's
+also stored on the target along with your backup, so you can also retrieve it
+from there (using <code>brackup-target</code>, below) if your local copy gets lost, or if
+you need to restore to somewhere else.</p>
+
+<p>Restores reference that <code>SOURCE-DATE.brackup</code> file you just created:</p>
+
+<pre><code># Create somewhere to restore to
+mkdir -p /tmp/brackup-restore/full
+
+# Restore the full tree you just backed up
+brackup-restore -v --from=SOURCE-DATE.brackup --to=/tmp/brackup-restore/full --full
+
+# Or restore just a subset of the tree
+brackup-restore -v --from=SOURCE-DATE.brackup --to=/tmp/brackup-restore --just=DIR
+brackup-restore -v --from=SOURCE-DATE.brackup --to=/tmp/brackup-restore --just=FILE
+</code></pre>
+
+<p>You can also use the <code>brackup-target</code> utility to query a target for the
+backups it has available, and do various kinds of cleanup:</p>
+
+<pre><code># List the backups available on the given target
+brackup-target TARGET list_backups
+
+# Get the brackup output file for a specific backup (to restore)
+brackup-target TARGET get_backup BACKUPFILE
+
+# Delete a brackup file on the target
+brackup-target TARGET delete_backup BACKUPFILE
+
+# Prune the target to the most recent N backup files
+brackup-target --keep-backups 15 TARGET prune
+
+# Remove backup chunks no longer referenced by any backup file
+brackup-target TARGET gc
+</code></pre>
+
+<p>That should be enough to get you up and running with <code>brackup</code> - I'll
+cover some additional tips and tricks in a subsequent post.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Command-line XMPP Client]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/net/clix"/>
+    <id>tag:openfusion.net,2008:/net/clix</id>
+    <published>2008-01-10T00:00:00Z</published>
+    <updated>2008-01-10T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[From the quick-hack-department: I'm online for most of the day,<br>
+and almost always have one or two instant messaging (IM) clients<br>
+open - most often [pidgin/gaim](<a href="http://www.pidgin.im/">http://www.pidgin.im/</a>) and<br>
+[gajim](<a href="http://www.gajim.org/">http://www.gajim.org/</a>) lately. I also use IM to <a href="http://twitter.com/gavincarr">follow<br>
+twitter and to tweet</a>.<br>
+
+<p>Now graphical clients are very nice for lots of uses, but one thing
+they're often not good at is packing info into less space.
+Depending on how many people you're following, twitter in particular
+can get noisy fast, and I found myself really wanting a command-line
+xmpp client that I could just leave open in a term out of the way
+and use as a river-of-news style xmpp stream. Even read-only would
+be fine, since I could always pull up my graphical client to tweet
+(and I'm a
+<a href="http://blog.whatfettle.com/2008/01/05/are-you-a-twitter-twit-or-a-twerp/">twit, not a twerp</a>).</p>
+
+<p>Google turned up a few candidates, but nothing really had my use
+case in mind. So a couple of hours later, the first version of
+<code>clix</code> was born. It's a quick perl script using
+<a href="http://search.cpan.org/~elmex/Net-XMPP2-0.10/lib/Net/XMPP2.pm">Net::XMPP2</a>,
+and is available here:</p>
+
+<ul>
+<li>"http://www.openfusion.com.au/labs/dist/clix"</li>
+<li>"http://www.openfusion.com.au/labs/dist/clix-0.001004.tar.gz"</li>
+<li>"http://www.openfusion.com.au/mrepo/centos5-i386/RPMS.of/clix-0.001004-1.of.noarch.rpm"</li>
+</ul>
+
+<p>It aggregates XMPP posts from any number of accounts into a single
+river-of-news style view, and is (currently at least) read-only
+i.e. there's no post capability.</p>
+
+<p><strong>Update:</strong> updated to version 0.001004 with Yoshizumi's fix from
+comments.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[DJabberd Bookmarks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/net/djabberd"/>
+    <id>tag:openfusion.net,2007:/net/djabberd</id>
+    <published>2007-12-28T00:00:00Z</published>
+    <updated>2007-12-28T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Just started some serious playing with <a href="http://www.danga.com/djabberd/">djabberd</a>,
+<a href="http://www.danga.com/">Danga's</a> pluggable XMPP/Jabber server.</p>
+
+<p>At this stage it's almost more a toolkit than an out-of-the-box jabber server,
+but it's pretty fun. I'm running the
+<a href="http://code.sixapart.com/svn/djabberd/trunk/">subversion trunk</a> version,
+running than the older version on CPAN.</p>
+
+<p>Documentation is pretty sparse though, so thought I'd collate the resources I've
+found useful so far:</p>
+
+<ul>
+<li><a href="http://brad.livejournal.com/2200148.html">Brad's Fitzpatrick's initial DJabberd post</a></li>
+<li><a href="http://brad.livejournal.com/2225369.html">a later Brad post</a></li>
+<li><a href="http://graveyard.martinjansen.com/2006/08/06/djabberd.html">a Martin Jansen blog post on djabberd</a></li>
+<li><a href="http://osterman.com/wordpress/2007/08/11/djabberd-debian-howto">an Erik Osterman blog post on djabberd</a></li>
+<li><a href="http://www.mail-archive.com/djabberd@lists.danga.com/">a djabberd list archive</a></li>
+</ul>
+
+<p>So far I've got an RPM for CentOS 5 of the svn trunk code, and am running it
+in test mode at a couple of places. I've got LDAP auth, rosters, and vcards
+working well, and am still working on offline storage, multi-user chat, and
+bot integration. I'll post the RPM and some example configs when I'm a little
+further along.</p>
+]]></content>
+  </entry>
+</feed>

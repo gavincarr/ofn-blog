@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+<div class="pagination top">
+</div>
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="missing_delicious_feeds" href="/web/missing_delicious_feeds" title="Permalink: Missing Delicious Feeds">Missing Delicious Feeds</a></h2>
+<p class="story_meta"><span class="story_date">Fri 29 May 2009</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/delicious" title="Posts tagged 'delicious'">delicious</a>, <a rel="tag" href="/tags/feeds" title="Posts tagged 'feeds'">feeds</a>, <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a></p>
+<p>I've been playing with using <a href="http://delicious.com/">delicious</a>
+as a lightweight URL database lately, mostly for use by
+<a href="http://www.greasespot.net/">greasemonkey</a>
+scripts of various kinds (e.g.
+<a href="http://www.openfusion.net/web/squatter_domains_tracked_by_delicious">squatter_redirect</a>).</p>
+
+<p>For this kind of use I really just need a lightweight anonymous
+http interface to the bookmarks, and delicious provides a number of
+nice lightweight <a href="http://delicious.com/help/feeds">RSS and JSON feeds</a>
+suitable for this purpose.</p>
+
+<p>But it turns out the feed I really need isn't currently available.
+I mostly want to be able to ask, "Give me the set of bookmarks stored
+for URL X by user Y", or even better, "Give me the set of bookmarks
+stored for URL X by users Y, Z, and A".</p>
+
+<p>Delicious have a feed for recent bookmarks by URL:</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/url/{url md5}
+</code></pre>
+
+<p>and a feed for all a user's bookmarks:</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/{username}
+</code></pre>
+
+<p>and feeds for a user's bookmarks limited by tag(s):</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/{username}/{tag[+tag+...+tag]}
+</code></pre>
+
+<p>but not one for a user limited by URL, or for URL limited by user.</p>
+
+<p>Neither alternative approach is both feasible and reliable: searching
+by url will only return the most recent set of N bookmarks; and searching
+by user and walking the entire (potentially large) set of their bookmarks
+is just too slow.</p>
+
+<p>So for now I'm having to workaround the problem by adding a special
+hostname tag to my bookmarks (e.g. <code>squatter_redirect=www.openfusion.net</code>),
+and then using the <code>username+tag</code> feed as a proxy for my <code>username+domain</code>
+search.</p>
+
+<p>Any cluesticks out there? Any nice delicious folk want to whip up a shiny
+new feed for the adoring throngs? :-)</p>
+<div class="comments"><a href="/web/missing_delicious_feeds#disqus_thread" title="Comments">View Comments</a></div>
+</div>
+
+</div><!-- #main -->
+
+<div class="pagination bottom">
+</div>
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

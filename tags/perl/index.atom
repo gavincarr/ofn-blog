@@ -1,0 +1,884 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/perl/index.atom"/>
+  <updated>2020-06-18T23:49:33Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/perl/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Perl to Go]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/general/perl_to_go"/>
+    <id>tag:openfusion.net,2020:/general/perl_to_go</id>
+    <published>2020-06-17T00:00:00Z</published>
+    <updated>2020-06-18T23:49:33Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I started using perl back in 1996, around version 5.003, while working at UBC
+in Vancover. We were working on a student management system at the time,
+written in C, interfacing to an Oracle database. We started experimenting with
+this Common Gateway Interface thing (CGI) that had recently appeared, and let
+you write interactive applications on the web (!). perl was the tool of
+choice for CGI, and we were able to talk to Oracle using a perl module that
+spoke Oracle Call Interface (OCI).</p>
+
+<p>That project turned out to be pretty successful, and I've been developing in
+perl ever since. Perl has a reputation for being obscure and abstruse, but I
+find it a lovely language - powerful and expressive. Yes it's probably too
+easy to write bad/unreadable perl, but it's also straightforward to write
+elegant, readable perl. I routinely pick up code I wrote 5 years ago and have
+no problems reading it again.</p>
+
+<p>That said, perl is showing its age in places, and over the last few years
+I've also been using other languages where different project requirements
+made that make sense. I've written significant code in C, Java, python,
+ruby, and javascript/nodejs, but for me none of them were sufficiently
+attractive to threaten perl as my language of choice.</p>
+
+<p>About a year ago I started playing with Go at $dayjob, partly interested
+in the performance gains of a compiled language, and partly to try out the
+concurrency features I'd heard about. Learning a new language is always
+challenging, but Go's small footprint, consistency, and well-written
+libraries really made picking it up pretty straightforward.</p>
+
+<p>And for me the killer feature is this: Go is the only language besides
+perl in which I regularly find myself writing a good chunk of code, getting
+it syntactically correct, and then testing it and finding that it Just
+Works, first time. The friction between thinking and coding seems low enough
+(at least the way my brain works) that I can formulate what I'm thinking
+with a pretty high chance of getting it right. I still get surprised when it
+happens, but it's great when it does!</p>
+
+<p>Other things help too - it's crazy fast, especially coming from mostly
+interpreted languages recently; the concurrency stuff really is nice, and
+let's you think about concurrent flows pretty intuitively; and lots of the
+the language decisions like formatting, tooling, and composition just seem
+to sit pretty well with me.</p>
+
+<p>So while I'm still very happy writing perl, especially for less
+performance-intensive applications, I'm now a happy little Go developer
+as well, and enjoying exploring some more advanced corners of a new
+language home.</p>
+
+<p>Yay Go!</p>
+
+<hr>
+
+<p>If you're interested in learning Go, the online docs are pretty great: start
+with the <a href="https://tour.golang.org/">Tour of Go</a> and
+<a href="https://golang.org/doc/code.html">How to write Go code</a>, and then read
+<a href="https://golang.org/doc/effective_go.html">Effective Go</a>.</p>
+
+<p>If you're after a book-length treatment, the standard text is
+<a href="https://www.gopl.io/">The Go Programming Language</a> by Donovan and Kernighan.
+It's excellent but pretty dense, more textbook than tutorial.</p>
+
+<p>I've also read <a href="https://www.manning.com/books/go-in-practice">Go in Practice</a>,
+which is more accessible and cookbook-style. I thought it was okay, and learnt
+a few things, but I wouldn't go out of your way for it.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Parallelising With Perl]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/parallelising_with_perl"/>
+    <id>tag:openfusion.net,2014:/perl/parallelising_with_perl</id>
+    <published>2014-09-20T00:00:00Z</published>
+    <updated>2014-09-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Did a talk at the Sydney Perl Mongers group on Tuesday night,
+called "Parallelising with Perl", covering AnyEvent, MCE, and
+GNU Parallel.</p>
+
+<p><a href="http://www.openfusion.net/talks/pwp/">Slides</a></p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[CSV wrangling with App::CCSV]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/app_ccsv"/>
+    <id>tag:openfusion.net,2014:/perl/app_ccsv</id>
+    <published>2014-09-02T00:00:00Z</published>
+    <updated>2014-09-02T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Well past time to get back on the blogging horse.</p>
+
+<p>I'm now working on a <a href="http://www.profound.net/">big data web mining startup</a>,
+and spending an inordinate amount of time buried in large data files, often
+some variant of CSV.</p>
+
+<p>My favourite new tool over the last few months is is Karlheinz Zoechling's
+<a href="http://search.cpan.org/~gargamel/App-CCSV-0.02/lib/App/CCSV.pm">App::CCSV</a>
+perl module, which lets you do some really powerful CSV processing using
+perl one-liners, instead of having to write a trivial/throwaway script.</p>
+
+<p>If you're familiar with perl's standard autosplit functionality (<code>perl -a</code>)
+then App::CCSV will look pretty similar - it autosplits its input into an
+array on your CSV delimiters for further processing. It handles
+embedded delimiters and CSV quoting conventions correctly, though, which
+perl's standard autosplitting doesn't.</p>
+
+<p>App::CCSV uses <code>@f</code> to hold the autosplit fields, and provides utility
+functions <code>csay</code> and <code>cprint</code> for doing <code>say</code> and <code>print</code> on the CSV-joins
+of your array. So for example:</p>
+
+<pre class="sh_sh">
+# Print just the first 3 fields of your file
+perl -MApp::CCSV -ne 'csay @f[0..2]' &lt; file.csv
+
+# Print only lines where the second field is 'Y' or 'T'
+perl -MApp::CCSV -ne 'csay @f if $f[1] =~ /^[YT]$/' &lt; file.csv
+
+# Print the CSV header and all lines where field 3 is negative
+perl -MApp::CCSV -ne 'csay @f if $. == 1 || ($f[2]||0) &lt; 0' &lt; file.csv
+
+# Insert a new country code field after the first field
+perl -MApp::CCSV -ne '$cc = get_country_code($f[0]); csay $f[0],$cc,@f[1..$#f]' &lt; file.csv
+</pre>
+
+<p>App::CCSV can use a config file to handle different kinds of CSV input.
+Here's what I'm using, which lives in my home directory in <code>~/.CCSVConf</code>:</p>
+
+<pre class="sh_xml">
+&lt;CCSV&gt;
+sep_char ,
+quote_char """
+&lt;names&gt;
+  &lt;comma&gt;
+    sep_char ","
+    quote_char """
+  &lt;/comma&gt;
+  &lt;tabs&gt;
+    sep_char "  "
+    quote_char """
+  &lt;/tabs&gt;
+  &lt;pipe&gt;
+    sep_char "|"
+    quote_char """
+  &lt;/pipe&gt;
+  &lt;commanq&gt;
+    sep_char ","
+    quote_char ""
+  &lt;/comma&gt;
+  &lt;tabsnq&gt;
+    sep_char "  "
+    quote_char ""
+  &lt;/tabs&gt;
+  &lt;pipenq&gt;
+    sep_char "|"
+    quote_char ""
+  &lt;/pipe&gt;
+&lt;/names&gt;
+&lt;/CCSV&gt;
+</pre>
+
+<p>That just defines two sets of names for different kinds of input: <code>comma</code>,
+<code>tabs</code>, and <code>pipe</code> for <code>[,\t|]</code> delimiters with standard CSV quote conventions;
+and three <code>nq</code> ("no-quote") variants - <code>commanq</code>, <code>tabsnq</code>, and <code>pipenq</code> - to
+handle inputs that aren't using standard CSV quoting. It also makes the <code>comma</code>
+behaviour the default.</p>
+
+<p>You use one of the names by specifying it when loading the module, after an <code>=</code>:</p>
+
+<pre class="sh_sh">
+perl -MApp::CCSV=comma ...
+perl -MApp::CCSV=tabs ...
+perl -MApp::CCSV=pipe ...
+</pre>
+
+<p>You can also convert between formats by specifying two names, in
+&lt;input&gt;,&lt;output&gt; format e.g.</p>
+
+<pre class="sh_sh">
+perl -MApp::CCSV=comma,pipe ...
+perl -MApp::CCSV=tabs,comma ...
+perl -MApp::CCSV=pipe,tabs ...
+</pre>
+
+<p>And just to round things off, I have a few aliases defined in my <code>bashrc</code> file
+to make these even easier to use:</p>
+
+<pre class="sh_sh">
+alias perlcsv='perl -CSAD -MApp::CCSV'
+alias perlpsv='perl -CSAD -MApp::CCSV=pipe'
+alias perltsv='perl -CSAD -MApp::CCSV=tabs'
+alias perlcsvnq='perl -CSAD -MApp::CCSV=commanq'
+alias perlpsvnq='perl -CSAD -MApp::CCSV=pipenq'
+alias perltsvnq='perl -CSAD -MApp::CCSV=tabsnq'
+</pre>
+
+<p>That simplifies my standard invocation to something like:</p>
+
+<pre class="sh_sh">
+perlcsv -ne 'csay @f[0..2]' &lt; file.csv
+</pre>
+
+<p>Happy data wrangling!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Parallel Processing Perl Modules]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/parallel_processing_perl_modules"/>
+    <id>tag:openfusion.net,2010:/perl/parallel_processing_perl_modules</id>
+    <published>2010-11-24T00:00:00Z</published>
+    <updated>2010-11-24T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Needed to parallelise some processing in perl the last few days, and
+did a quick survey of some of the parallel processing modules on CPAN,
+of which there is the normal
+<a href="http://search.cpan.org/search?query=parallel+fork&amp;mode=module">bewildering diversity</a>.</p>
+
+<p>As usual, it depends exactly what you're trying to do. In my case I
+just needed to be able to fork a bunch of processes off, have them
+process some data, and hand the results back to the parent.</p>
+
+<p>So here are my notes on a random selection of the available modules.
+The example each time is basically a parallel version of the following
+map:</p>
+
+<pre class="sh_perl">
+my %out = map { $_ ** 2 } 1 .. 50;
+</pre>
+
+<h3 id="parallel::forkmanagerhttp:search.cpan.orgdluxparallel-forkmanager"><a href="http://search.cpan.org/~dlux/Parallel-ForkManager/">Parallel::ForkManager</a></h3>
+
+<p>Object oriented wrapper around 'fork'. Supports parent callbacks.
+Passing data back to parent uses files, and feels a little bit clunky.
+Dependencies: none.</p>
+
+<pre class="sh_perl">
+use Parallel::ForkManager 0.7.6;
+
+my @num = 1 .. 50;
+
+my $pm = Parallel::ForkManager-&gt;new(5);
+
+my %out;
+$pm-&gt;run_on_finish(sub {    # must be declared before first 'start'
+    my ($pid, $exit_code, $ident, $exit_signal, $core_dump, $data) = @_;
+    $out{ $data-&gt;[0] } = $data-&gt;[1];
+});
+
+for my $num (@num) {
+    $pm-&gt;start and next;   # Parent nexts
+
+    # Child
+    my $sq = $num ** 2;
+
+    $pm-&gt;finish(0, [ $num, $sq ]);   # Child exits
+}
+$pm-&gt;wait_all_children;
+</pre>
+
+<p>[Version 0.7.9]</p>
+
+<h3 id="parallel::iteratorhttp:search.cpan.organdyaparallel-iterator"><a href="http://search.cpan.org/~andya/Parallel-Iterator/">Parallel::Iterator</a></h3>
+
+<p>Basically a parallel version of 'map'. Dependencies: none.</p>
+
+<pre class="sh_perl">
+use Parallel::Iterator qw(iterate);
+
+my @num = 1 .. 50;
+
+my $it = iterate( sub {
+    # sub is a closure, return outputs
+    my ($id, $num) = @_;
+    return $num ** 2;
+}, \@num );
+
+my %out = ();
+while (my ($num, $square) = $it-&gt;()) {
+  $out{$num} = $square;
+}
+</pre>
+
+<p>[Version 1.00]</p>
+
+<h3 id="parallel::loopshttp:search.cpan.orgpmorchparallel-loops"><a href="http://search.cpan.org/~pmorch/Parallel-Loops/">Parallel::Loops</a></h3>
+
+<p>Provides parallel versions of 'foreach' and 'while'. It uses 'tie' to allow
+shared data structures between the parent and children. Dependencies:
+Parallel::ForkManager.</p>
+
+<pre class="sh_perl">
+use Parallel::Loops;
+
+my @num = 1 .. 50;
+
+my $pl = Parallel::Loops-&gt;new(5);
+
+my %out;
+$pl-&gt;share(\%out);
+
+$pl-&gt;foreach( \@num, sub {
+    my $num = $_;           # note this uses $_, not @_
+    $out{$num} = $num ** 2;
+});
+</pre>
+
+<p>You can also return values from the subroutine like Iterator, avoiding
+the explicit 'share':</p>
+
+<pre class="sh_perl">
+my %out = $pl-&gt;foreach( \@num, sub {
+    my $num = $_;           # note this uses $_, not @_
+    return ( $num, $num ** 2 );
+});
+</pre>
+
+<p>[Version 0.03]</p>
+
+<h3 id="proc::forkhttp:search.cpan.orgaristotleproc-fork"><a href="http://search.cpan.org/~aristotle/Proc-Fork/">Proc::Fork</a></h3>
+
+<p>Provides an interesting perlish forking interface using blocks. No built-in
+support for returning data from children, but provides examples using pipes.
+Dependencies: Exporter::Tidy.</p>
+
+<pre class="sh_perl">
+use Proc::Fork;
+use IO::Pipe;
+use Storable qw(freeze thaw);
+
+my @num = 1 .. 50;
+my @children;
+
+for my $num (@num) {
+    my $pipe = IO::Pipe-&gt;new;
+
+    run_fork{ child {
+        # Child
+        $pipe-&gt;writer;
+        print $pipe freeze([ $num, $num ** 2 ]);
+        exit;
+    } };
+
+    # Parent
+    $pipe-&gt;reader;
+    push @children, $pipe;
+}
+
+my %out;
+for my $pipe (@children) {
+    my $entry = thaw( &lt;$pipe&gt; );
+    $out{ $entry-&gt;[0] } = $entry-&gt;[1];
+}
+</pre>
+
+<p>[Version 0.71]</p>
+
+<h3 id="parallel::preforkhttp:search.cpan.orgkazuhoparallel-prefork"><a href="http://search.cpan.org/~kazuho/Parallel-Prefork/">Parallel::Prefork</a></h3>
+
+<p>Like Parallel::ForkManager, but adds better signal handling. Doesn't
+seem to provide built-in support for returning data from children.
+Dependencies: Proc::Wait3.</p>
+
+<p>[Version 0.08]</p>
+
+<h3 id="parallel::forkerhttp:search.cpan.orgwsnyderparallel-forker"><a href="http://search.cpan.org/~wsnyder/Parallel-Forker/">Parallel::Forker</a></h3>
+
+<p>More complex module, loosely based on ForkManager (?). Includes better signal
+handling, and supports scheduling and dependencies between different groups
+of subprocesses. Doesn't appear to provide built-in support for passing data
+back from children.</p>
+
+<p>[Version 1.232]</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Currency On-Screen Display]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/currency_osd"/>
+    <id>tag:openfusion.net,2009:/perl/currency_osd</id>
+    <published>2009-06-10T00:00:00Z</published>
+    <updated>2009-06-10T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Here's a quick hack demonstrating a nice juxtaposition between the
+power of a CPAN module - in this case Christopher Laco's
+<a href="http://search.cpan.org/~claco/Finance-Currency-Convert-WebserviceX-0.07001/lib/Finance/Currency/Convert/WebserviceX.pm">Finance::Currency::Convert::WebserviceX</a>
+- and the elegance and utility of the little known <code>osd_cat</code>, putting
+together a desktop currency rates widget in a handful of lines:</p>
+
+<pre class="sh_perl">
+#!/usr/bin/perl
+
+use strict;
+use IO::File;
+use Finance::Currency::Convert::WebserviceX;
+
+# Configuration
+my @currencies = map { uc } @ARGV || qw(USD GBP);
+my $base_currency = 'AUD';
+my $refresh = 300;   # seconds
+my $font = '9x15bold';
+# X colours: <a href="http://sedition.com/perl/rgb.html">http://sedition.com/perl/rgb.html</a>
+my $colour = 'goldenrod3';
+my $align = 'right';
+my $pos = 'top';
+my $offset = 25;
+
+my $lines = scalar @currencies;
+my $osd_refresh = $refresh + 1;
+my $osd = IO::File-&gt;new(
+  "|osd_cat -l $lines -d $osd_refresh -c '$colour' -f $font -p $pos -A $align -o $offset"
+) or die "can't open to osd_cat $!";
+$osd-&gt;autoflush(1);
+local $SIG{PIPE} = sub { die "pipe failed: $!" };
+
+my $cc = Finance::Currency::Convert::WebserviceX-&gt;new;
+
+while (1) {
+  my $output = '';
+  $output .= "$_ " . $cc-&gt;convert(1, $base_currency, $_) . "\n" for @currencies;
+  $osd-&gt;print($output);
+  sleep $refresh;
+}
+</pre>
+
+<p>Most of this is just housekeeping around splitting out various <code>osd_cat</code>
+options for tweaking, and allowing the set of currencies to display
+to be passed in as arguments. I haven't bothered setting up any option
+handling in order to keep the example short, but that would be
+straightforward.</p>
+
+<p>To use, you just run from the command line in the background:</p>
+
+<pre class="sh_sh">
+./currency_osd &amp;
+</pre>
+
+<p>and it shows up in the top right corner of your screen, like so:</p>
+
+<p><a href="/images/currency_osd.png"><img src="/images/currency_osd_small.png" alt="alt
+text" width="640" height="400"></a></p>
+
+<p>Tweak to taste, of course.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[The Joy of Scripting]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/the_joy_of_scripting"/>
+    <id>tag:openfusion.net,2009:/linux/the_joy_of_scripting</id>
+    <published>2009-03-28T00:00:00Z</published>
+    <updated>2009-03-28T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Was going home on the train with Hannah (8) this afternoon, and she says,
+"Dad, what's the longest word you can make without using any letters with
+tails or stalks?". "Do you really want to know?", I asked, and whipping
+out the trusty laptop, we had an answer within a couple of train stops:</p>
+
+<pre class="sh_sh">
+egrep -v '[A-Zbdfghjklpqty]' /usr/share/dict/words | \
+perl -nle 'chomp; push @words, $_;
+  END { @words = sort { length($b) cmp length($a) } @words;
+        print join "\n", @words[0 .. 9] }'
+
+noncarnivorousness
+nonceremoniousness
+overcensoriousness
+carnivorousnesses
+noncensoriousness
+nonsuccessiveness
+overconsciousness
+semiconsciousness
+unacrimoniousness
+uncarnivorousness
+</pre>
+
+<p>Now I just need to teach her how to do that.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[CSS and Javascript Minification]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/css_js_minification"/>
+    <id>tag:openfusion.net,2008:/perl/css_js_minification</id>
+    <published>2008-11-07T00:00:00Z</published>
+    <updated>2008-11-07T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been playing with the very nice
+<a href="http://developer.yahoo.com/yslow/">YSlow</a> firefox plugin recently,
+while doing some front-end optimisation on a
+<a href="http://www.catalystframework.org/">Catalyst</a> web project.</p>
+
+<p>Most of YSlow's tuning tips were reasonably straightforward, but I
+wasn't sure how to approach the concatenation and minification of
+CSS and javascript files that they recommend.</p>
+
+<p>Turns out - as is often the case - there's a very nice packaged
+solution on CPAN.</p>
+
+<p>The <a href="http://search.cpan.org/perldoc?File::Assets">File::Assets</a>
+module provides concatentation and minification for CSS and
+Javascript 'assets' for a web page, using the
+<a href="http://search.cpan.org/perldoc?CSS::Minifier">CSS::Minifier</a>
+(<a href="http://search.cpan.org/perldoc?CSS::Minifier::XS">::XS</a>) and
+<a href="http://search.cpan.org/perldoc?JavaScript::Minifier">JavaScript::Minifier</a>
+(<a href="http://search.cpan.org/perldoc?JavaScript::Minifier::XS">::XS</a>)
+modules for minification. To use, you add a series of .css and .js
+files in building your page, and then 'export' them at the end,
+which generates a concatenated and minified version of each type
+in an export directory, and an appropriate link to the exported
+version. You can do separate exports for CSS and Javascript if you
+want to follow the Yahoo/YSlow recommendation of putting your
+stylesheets at the top and your scripts at the bottom.</p>
+
+<p>There's also a
+<a href="http://search.cpan.org/perldoc?Catalyst::Plugin::Assets">Catalyst::Plugin::Assets</a>
+module to facilitate using File::Assets from Catalyst.</p>
+
+<p>I use <a href="http://www.masonhq.com/">Mason</a> for my Catalyst views (I prefer
+using perl in my views rather than having another mini-language to
+learn) and so use this as follows.</p>
+
+<p>First, you have to configure Catalyst::Plugin::Assets in your
+project config file (e.g. $PROJECT_HOME/project.yml):</p>
+
+<pre><code>Plugin::Assets:
+    path: /static
+    output_path: build/
+    minify: 1
+</code></pre>
+
+<p>Next, I set the per-page javascript and and css files I want to
+include as mason page attributes in my views (using an arrayref
+if there's more than one item of the given type) e.g.</p>
+
+<pre class="sh_perl">
+%# in my person view
+&amp;lt;%attr&amp;gt;
+js =&gt; [ 'jquery.color.js', 'person.js' ]
+css =&gt; 'person.css'
+&amp;lt;/%attr&amp;gt;
+</pre>
+
+<p>Then in my top-level autohandler, I include both global and
+per-page assets like this:</p>
+
+<pre class="sh_perl">
+&amp;lt;%init&amp;gt;
+# Asset collation, javascript (globals, then per-page)
+$c-&gt;assets-&gt;include('js/jquery.min.js');
+$c-&gt;assets-&gt;include('js/global.js');
+if (my $js = $m-&gt;request_comp-&gt;attr_if_exists('js')) {
+  if (ref $js &amp;&amp; ref $js eq 'ARRAY') {
+    $c-&gt;assets-&gt;include("js/$_") foreach @$js;
+  } else {
+    $c-&gt;assets-&gt;include("js/$js");
+  }
+}
+# The CSS version is left as an exercise for the reader ...
+# ...
+&amp;lt;/%init&amp;gt;
+</pre>
+
+<p>Then, elsewhere in the autohandler, you add an exported link at
+the appropriate point in the page:</p>
+
+<pre><code>&amp;lt;% $c-&gt;assets-&gt;export('text/javascript') %&amp;gt;
+</code></pre>
+
+<p>This generates a link something like the following (wrapped here):</p>
+
+<pre class="sh_html">
+&amp;lt;script src="http://www.example.com/static/build/assets-ec556d1e.js"
+  type="text/javascript"&amp;gt;&amp;lt;/script&amp;gt;
+</pre>
+
+<p>Beautiful, easy, maintainable.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Catalyst + Screen]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/catalyst_screen"/>
+    <id>tag:openfusion.net,2008:/perl/catalyst_screen</id>
+    <published>2008-09-05T00:00:00Z</published>
+    <updated>2008-09-05T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I'm an old-school developer, doing all my hacking using terms, the command
+line, and vim, not a heavyweight IDE. Hacking perl
+<a href="http://www.catalystframework.org/">Catalyst</a> projects (and I imagine other
+MVC-type frameworks) can be slightly more challenging in this kind of
+environment because of the widely-branching directory structure. A single
+conceptual change can easily touch controller classes, model classes, view
+templates, and static javascript or css files, for instance.</p>
+
+<p>I've found <a href="http://www.gnu.org/software/screen/">GNU screen</a> to work really
+well in this environment. I use per-project screen sessions set up
+specifically for Catalyst - for my 'usercss' project, for instance, I have
+a <code>~/.screenrc-usercss</code> config that looks like this:</p>
+
+<pre class="sh_sh">
+source $HOME/.screenrc
+setenv PROJDIR ~/work/usercss
+setenv PROJ UserCSS
+screen -t home
+stuff "cd ~^Mclear^M"
+screen -t top
+stuff "cd $PROJDIR^Mclear^M"
+screen -t lib
+stuff "cd $PROJDIR/lib/$PROJ^Mclear^M"
+screen -t controller
+stuff "cd $PROJDIR/lib/Controller^Mclear^M"
+screen -t schema
+stuff "cd $PROJDIR/lib/$PROJ/Schema/Result^Mclear^M"
+screen -t htdocs
+stuff "cd $PROJDIR/root/htdocs^Mclear^M"
+screen -t static
+stuff "cd $PROJDIR/root/static^Mclear^M"
+screen -t sql
+stuff "cd $PROJDIR^Mclear^M"
+select 0
+</pre>
+
+<p>(the <code>^M</code> sequences there are actual Ctrl-M newline characters).</p>
+
+<p>So a:</p>
+
+<pre class="sh_sh">
+screen -c ~/.screenrc-usercss
+</pre>
+
+<p>will give me a set of eight labelled screen windows: home, top, lib,
+controller, schema, htdocs, static, and sql. I usually run a couple of
+these in separate terms, like this:</p>
+
+<p><a href="/images/catalyst_screen_1.png"><img src="/images/catalyst_screen_small_1.png" alt="dual-screen screenshot" width="640" height="400" /></a></p>
+
+<p>To make this completely brainless, I also have the following bash function
+defined in my <code>~/.bashrc</code> file:</p>
+
+<pre class="sh_sh">
+sc ()
+{
+  SC_SESSION=$(screen -ls | egrep -e "\.$1.*Detached" | \
+    awk '{ print $1 }' | head -1);
+  if [ -n "$SC_SESSION" ]; then
+    xtitle $1;
+    screen -R $SC_SESSION;
+  elif [ -f ~/.screenrc-$1 ]; then
+    xtitle $1;
+    screen -S $1 -c ~/.screenrc-$1
+  else
+    echo "Unknown session type '$1'!"
+  fi
+}
+</pre>
+
+<p>which lets me just do <code>sc usercss</code>, which reattaches to the first detached
+'usercss' screen session, if one is available, or starts up a new one.</p>
+
+<p>Fast, flexible, lightweight. Choose any 3.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Notes on TheSchwartz]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/theschwartz"/>
+    <id>tag:openfusion.net,2008:/web/theschwartz</id>
+    <published>2008-04-09T00:00:00Z</published>
+    <updated>2008-04-09T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been playing around with <a href="http://www.sixapart.com/">SixApart's</a>
+<a href="http://code.sixapart.com/">TheSchwartz</a> for the last few days.
+TheSchwartz is a lightweight reliable job queue, typically used for
+handling relatively high latency jobs that you don't want to try and
+handle from a web process e.g. for sending out emails, placing orders
+into some external system, etc. Basically interacting with anything
+which might be down or slow or which you don't really need right away.</p>
+
+<p>Actually, TheSchwartz is a job queue <em>library</em> rather than a job queue
+system, so some assembly is required. Like most Danga/SixApart
+software, it's lightweight, performant, and well-designed, but also
+pretty light on documentation. If you're not comfortable reading the
+(perl) source, it might be a challenging environment to setup.</p>
+
+<p>Notes from the last few days:</p>
+
+<ul>
+<li><p>Don't use the version on CPAN, get the latest code from
+<a href="http://code.sixapart.com/svn/TheSchwartz/trunk">subversion</a>
+instead. At the moment the CPAN version is 1.04, but current
+svn is at 1.07, and has some significant additional
+functionality.</p></li>
+<li><p>Conceptually TheSchwartz is very simple - jobs with opaque
+function names and arguments are inserted into a database
+for workers with a particular 'ability'; workers periodically
+check the database for jobs matching the abilities they have,
+and grab and execute them. Jobs that succeed are marked
+completed and removed from the queue; jobs that fail are
+logged and left on the queue to be retried after some time
+period up to a configurable number of retries.</p></li>
+<li><p>TheSchwartz has two kinds of clients - those that submit
+jobs, and workers that perform jobs. Both are considered
+clients, which is confusing if you're thinking in terms of
+client-server interaction. TheSchwartz considers both
+sides to be clients.</p></li>
+<li><p>There are three main classes to deal with: <code>TheSchwartz</code>,
+which is the main client functionality class;
+<code>TheSchwartz::Job</code>, which models the jobs that are submitted
+to the job queue; and <code>TheSchwartz::Worker</code>, which is a
+role-type class modelling a particular ability that a worker
+is able to perform.</p></li>
+<li><p>New worker abilities are defined by subclassing
+<code>TheSchwartz::Worker</code> and defining your new functionality in
+a <code>work()</code> method. <code>work()</code> receives the job object from the
+queue as its only argument and does its stuff, marking the
+job as completed or failed after processing. A useful real
+example worker is <code>TheSchwartz::Worker::SendEmail</code> (also by
+Brad Fitzpatrick, and available on CPAN) for sending emails from
+TheSchwartz.</p></li>
+<li><p>Depending on your application, it may make sense for workers
+to just have a single ability, or for them to have multiple
+abilities and service more than one type of job. In the latter
+case, TheSchwartz tries to use unused abilities whenever it
+can to avoid certain kinds of jobs getting starved.</p></li>
+<li><p>You can also subclass <code>TheSchwartz</code> itself to modify the standard
+functionality, and I've found that useful where I've wanted more
+visibility of what workers are doing that you get out of the box.
+You don't appear at this point to be able to subclass
+<code>TheSchwartz::Job</code> however - TheSchwartz always uses this as the
+class when autovivifying jobs for workers.</p></li>
+<li><p>There are a bunch of other features I haven't played with yet,
+including job priorities, the ability to <em>coalesce</em> jobs into
+groups to be processed together, and the ability to delay jobs
+until a certain time.</p></li>
+</ul>
+
+<p>I've actually been using it to setup a job queue system for a cluster,
+which is a slightly different application that it was intended for,
+but so far it's been working really well.</p>
+
+<p>I'm still feeling like I'm still getting to grips with the breadth
+of things it could be used for though - more experimentation required.
+I'd be interested in hearing of examples of what people are using it
+for as well.</p>
+
+<p>Recommended.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Finding Core Perl Modules]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/core_modules"/>
+    <id>tag:openfusion.net,2008:/perl/core_modules</id>
+    <published>2008-03-27T00:00:00Z</published>
+    <updated>2008-03-27T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I wasted 15 minutes the other day trying to remember how to do this,
+so here it is for the future: to find out if and when a perl module
+got added to the core, you want Richard Clamp's excellent
+<a href="http://search.cpan.org/dist/Module-CoreList/">Module::CoreList</a>.</p>
+
+<p>Recent versions have a 'corelist' frontend command, so I typically
+use that e.g.</p>
+
+<pre class="sh_sh">
+$ corelist File::Basename
+File::Basename  was first released with perl 5
+
+$ corelist warnings
+warnings  was first released with perl 5.006
+
+$ corelist /^File::Spec/
+File::Spec  was first released with perl 5.00405
+File::Spec::Cygwin  was first released with perl 5.006002
+File::Spec::Epoc  was first released with perl 5.006001
+File::Spec::Functions  was first released with perl 5.00504
+File::Spec::Mac  was first released with perl 5.00405
+File::Spec::OS2  was first released with perl 5.00405
+File::Spec::Unix  was first released with perl 5.00405
+File::Spec::VMS  was first released with perl 5.00405
+File::Spec::Win32  was first released with perl 5.00405
+
+$ corelist URI::Escape
+URI::Escape  was not in CORE (or so I think)
+</pre>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Comparing Directories]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/perl/comparing_directories"/>
+    <id>tag:openfusion.net,2008:/perl/comparing_directories</id>
+    <published>2008-03-17T00:00:00Z</published>
+    <updated>2008-03-17T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[Saw this post fly past in the twitter stream today:<br>
+"http://linuxshellaccount.blogspot.com/2008/03/perl-directory-permissions-difference.html".<br>
+It's a script by Mike Golvach to do something like a `diff -r`, but also<br>
+showing differences in permissions and ownership, rather than just content.<br>
+
+<p>I've written a CPAN module to do stuff like this -
+<a href="http://search.cpan.org/search?query=DirCompare">File::DirCompare</a> - so
+thought I'd check how straightforward this would be using File::DirCompare:</p>
+
+<pre class="sh_perl">
+#!/usr/bin/perl
+
+use strict;
+use File::Basename;
+use File::DirCompare;
+use File::Compare qw(compare);
+use File::stat;
+
+die "Usage: " . basename($0) . " dir1 dir2\n" unless @ARGV == 2;
+
+my ($dir1, $dir2) = @ARGV;
+
+File::DirCompare-&gt;compare($dir1, $dir2, sub {
+  my ($a, $b) = @_;
+  if (! $b) {
+    printf "Only in %s: %s\n", dirname($a), basename($a);
+  } elsif (! $a) {
+    printf "Only in %s: %s\n", dirname($b), basename($b);
+  } else {
+    my $stata = stat $a;
+    my $statb = stat $b;
+
+    # Return unless different
+    return unless compare($a, $b) != 0 ||
+      $stata-&gt;mode != $statb-&gt;mode ||
+      $stata-&gt;uid  != $statb-&gt;uid  ||
+      $stata-&gt;gid  != $statb-&gt;gid;
+
+    # Report
+    printf "%04o %s %s %s\t\t%04o %s %s %s\n",
+      $stata-&gt;mode &amp; 07777, basename($a),
+        (getpwuid($stata-&gt;uid))[0], (getgrgid($stata-&gt;gid))[0],
+      $statb-&gt;mode &amp; 07777, basename($b),
+        (getpwuid($statb-&gt;uid))[0], (getgrgid($statb-&gt;gid))[0];
+  }
+}, { ignore_cmp =&gt; 1 });
+</pre>
+
+<p>So this reports all entries that are different in content or permissions or
+ownership e.g. given a tree like this (slightly modified from Mike's
+example):</p>
+
+<pre class="sh_sh">
+$ ls -lR scripts1 scripts2
+scripts1:
+total 28
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script1
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script1.bak
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script2
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script2.bak
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script3
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script3.bak
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:49 script4
+scripts2:
+total 28
+-rw-r--r-- 1 gavin users 0 Mar 17 16:41 script1
+-rw-r--r-- 1 gavin users 0 Mar 17 16:41 script1.bak
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script2
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:41 script2.bak
+-rwxr-xr-x 1 gavin gavin 0 Mar 17 16:41 script3*
+-rwxr-xr-x 1 gavin gavin 0 Mar 17 16:41 script3.bak*
+-rw-r--r-- 1 gavin gavin 0 Mar 17 16:49 script5
+</pre>
+
+<p>it will give output like the following:</p>
+
+<pre class="sh_sh">
+$ ./pdiff2 scripts1 scripts2
+0644 script1 gavin gavin                0644 script1 gavin users
+0644 script1.bak gavin gavin            0644 script1.bak gavin users
+0644 script3 gavin gavin                0755 script3 gavin gavin
+0644 script3.bak gavin gavin            0755 script3.bak gavin gavin
+Only in scripts1: script4
+Only in scripts2: script5
+</pre>
+
+<p>This obviously has dependencies that Mike's version doesn't have, but it
+comes out much shorter and clearer, I think. It also doesn't fork and parse
+an external <code>ls</code>, so it should be more portable and less fragile. I should
+probably be caching the <code>getpwuid</code> lookups too, but that would have made it
+5 lines longer. ;-)</p>
+]]></content>
+  </entry>
+</feed>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/googleplus/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/googleplus/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Google Hangout on CentOS 6]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/linux/google-hangouts-on-centos"/>
+    <id>tag:openfusion.net,2011:/linux/google-hangouts-on-centos</id>
+    <published>2011-08-08T00:00:00Z</published>
+    <updated>2011-08-08T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Kudos to Google for providing linux plugins for their
+<a href="http://google.com/">Google Plus</a>+
+Hangouts (a multi-way video chat system), for both debian-based and
+rpm-based systems. The library requirements don't seem to be
+documented anywhere though, so here's the magic incantation required
+for installation on CentOS6 x86_64:</p>
+
+<pre class="sh_sh">
+yum install libstdc++.i686 gtk2.i686 \
+  libXrandr.i686 libXcomposite.i686 libXfixes.i686 \
+  pulseaudio-libs.i686 alsa-lib.i686
+</pre>
+]]></content>
+  </entry>
+</feed>

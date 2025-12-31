@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="super_simple_public_location_broadcasting" href="/web/super_simple_public_location_broadcasting" title="Permalink: Super Simple Public Location Broadcasting">Super Simple Public Location Broadcasting</a></h2>
+<p class="story_meta"><span class="story_date">Mon 21 Apr 2008</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/fire eagle" title="Posts tagged 'fire eagle'">fire eagle</a>, <a rel="tag" href="/tags/location" title="Posts tagged 'location'">location</a>, <a rel="tag" href="/tags/web" title="Posts tagged 'web'">web</a>, <a rel="tag" href="/tags/microformats" title="Posts tagged 'microformats'">microformats</a></p>
+<p>I've been thinking about Yahoo's new <a href="http://www.fireeagle.com/">fire eagle</a>
+location-broking service over the last few days. I think it is a really
+exciting service - potentially a game changer - and has the potential to
+move publishing and using location data from a niche product to something
+really mainstream. Really good stuff.</p>
+
+<p>But as <a href="/web/the_long_tail_of_location">I posted here</a>, I also think fire
+eagle (at least as it's currently formulated) is probably only usable by
+a relatively small section of the web - roughly the relatively
+sophisticated "web 2.0" sites who are comfortable with web services and api
+keys and protocols like OAuth.</p>
+
+<p>For the rest of the web - the long web 1.0 tail - the technical bar is
+simply too high for fire eagle as it stands to be useful and usable.</p>
+
+<p>In addition, fire eagle as it currently stands is unicast, acting as a
+mediator between you some particular app acting as a producer or a consumer
+of your location data. But, at least on the consumer side, I want some kind
+of broadcast service, not just a per-app unicast one. I want to be able to
+say "here's my current location for consumption by anyone", and allow that
+to be effectively broadcast to anyone I'm interacting with.</p>
+
+<p>Clearly my granularity/privacy settings might be different for my public
+location, and I might want to be able to blacklist certain sites or parties
+if they prove to be abusers of my data, but for lots of uses a broadcast
+public location is exactly what I want.</p>
+
+<p>How might this work in the web context? Say I'm interacting with an
+e-commerce site, and if they some broad idea of my location (say,
+postcode, state, country) they could default shipping addresses for me,
+and show me shipping costs earlier in the transaction (subject to change,
+of course, if I want to ship somewhere else). How can I communicate my
+public location data to this site?</p>
+
+<p>So here's a crazy super-simple proposal: use <strong>Microformat HTTP Request
+Headers</strong>.</p>
+
+<p>HTTP Request Headers are the only way the browser can pass information
+to a website (unless you consider cookies a separate mechanism, and they
+aren't really useful here because they're domain specific). The
+<a href="http://www.w3.org/Protocols/rfc2616/rfc2616.html">HTTP spec</a>
+even carries over the
+<a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec14.html#sec14.22">&quot;From&quot;</a>
+header from email, to allow browsers to communicate who the user is to
+the website, so there's some kind of precedent for using HTTP headers for
+user info.</p>
+
+<p><a href="http://microformats.org/">Microformats</a> are useful here because they're
+really simple, and they provide useful standardised vocabularies around
+addresses (<a href="http://microformats.org/wiki/adr">adr</a>) and geocoding
+(<a href="http://microformats.org/wiki/geo">geo</a>).</p>
+
+<p>So how about (for example) we define a couple of custom HTTP request
+headers for public location data, and use some kind of microformat-inspired
+serialisation (like e.g. key-value pairs) for the location data? For
+instance:</p>
+
+<pre><code>X-Adr-Current: locality=Sydney; region=NSW; postal-code=2000; country-name=Australia
+X-Geo-Current: latitude=33.717718; longitude=151.117158
+</code></pre>
+
+<p>For websites, the usage is then about as trivial as possible: check for
+the existence of the HTTP header, do some very simple parsing, and use
+the data to personalise the user experience in whatever ways are
+appropriate for the site.</p>
+
+<p>On the browser side we'd need some kind of simple fire eagle client that
+would pull location updates from fire eagle and then publish them via
+these HTTP headers. A firefox plugin would probably be a good proof of
+concept.</p>
+
+<p>I think this is simple, interesting and useful, though it obviously
+requires websites to make use of it before it's of much value in the real
+world.</p>
+
+<p>So is this crazy, or interesting?</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

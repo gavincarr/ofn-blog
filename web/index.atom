@@ -1,0 +1,1348 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/web/index.atom"/>
+  <updated>2021-04-13T04:28:41Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/web/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Scalable Web Fetches using Serverless]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/scalable_web_fetches_using_serverless"/>
+    <id>tag:openfusion.net,2021:/web/scalable_web_fetches_using_serverless</id>
+    <published>2021-04-13T00:00:00Z</published>
+    <updated>2021-04-13T04:28:41Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Let's say you have a list of URLs you need to fetch for some reason -
+perhaps to check that they still exist, perhaps to parse their content
+for updates, whatever.</p>
+
+<p>If the list is small - say up to 1000 urls - this is pretty easy to do
+using just <code>curl(1)</code> or <code>wget(1)</code> e.g.</p>
+
+<pre class="sh_sh">
+INPUT=urls.txt
+wget --execute robots=off --adjust-extension --convert-links \
+  --force-directories --no-check-certificate --no-verbose \
+  --timeout=120 --tries=3 -P ./tmp --warc-file=${INPUT%.txt} \
+  -i "$INPUT"
+</pre>
+
+<p>This iterates over all the urls in <code>urls.txt</code> and fetches them one by
+one, capturing them in <a href="https://en.wikipedia.org/wiki/Web_ARChive">WARC format</a>.
+Easy.</p>
+
+<p>But if your url list is long - thousands or millions of urls - this is
+going to be too slow to be practical. This is a classic
+<a href="https://en.wikipedia.org/wiki/Embarrassingly_parallel">Embarrassingly Parallel</a>
+problem, so to make this scalable the obvious solution is to split your
+input file up and run multiple fetches in parallel, and then merge your
+output files (i.e. a kind of map-reduce job).</p>
+
+<p>But then your problem becomes that you need to run this on multiple
+machines, and setting up and managing and tearing down those machines
+becomes the core of the problem. But really, you don't want to worry
+about machines, you just want an operating system instance available
+that you can make use of.</p>
+
+<p>This is the promise of so-called
+<a href="https://en.wikipedia.org/wiki/Serverless_computing">serverless</a>
+architectures such as AWS "Lambda" and Google Cloud's "Cloud Functions",
+which provide a container-like environment for computing, without
+actually having to worry about managing the containers. The serverless
+environment spins up instances on demand, and then tears them down
+after a fixed period of time or when your job completes.</p>
+
+<p>So to try out this serverless paradigm on our web fetch problem, I've
+written <a href="https://github.com/gavincarr/cloudfunc-geturilist">cloudfunc-geturilist</a>,
+a Google Cloud Platform "Cloud Function" written in go, that is
+triggered by input files being written into an input Google Cloud
+Storage bucket, and writes its output files to another GCS output
+bucket.</p>
+
+<p>See the README instructions if you'd like to try out (which you can
+do using a GCP free tier account).</p>
+
+<p>In terms of scalability, this seems to work pretty well. The biggest
+file I've run so far has been 100k URLs, split into 334 input files
+each containing 300 URLs. With <code>MAX_INSTANCES=20</code>, <code>cloudfunc-geturilist</code>
+processes these 100k URLs in about 18 minutes; with <code>MAX_INSTANCES=100</code>
+that drops to 5 minutes. All at a cost of a few cents.</p>
+
+<p>That's a fair bit quicker than having to run up 100 container instances
+myself, or than using wget!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[My Personal URL Shortener]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/my_personal_url_shortener"/>
+    <id>tag:openfusion.net,2014:/web/my_personal_url_shortener</id>
+    <published>2014-10-12T00:00:00Z</published>
+    <updated>2014-10-12T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I wrote a really simple personal URL shortener a couple of years ago, and
+have been using it happily ever since. It's called <a href="http://ofn.me/shrtn">shrtn</a>
+("shorten"), and is just a simple perl script that captures (or generates) a
+mapping between a URL and a code, records in a simple text db, and then generates
+a static html file that uses HTML meta-redirects to point your browser towards
+the URL.</p>
+
+<p>It was originally based on posts from
+<a href="http://scripting.com/stories/2009/04/27/adjixHasABreakthroughIdeaI.html">Dave Winer</a>
+and <a href="http://www.windley.com/archives/2012/07/my_own_url_shortener.shtml">Phil Windley</a>,
+but was interesting enough that I felt the itch to implement my own.</p>
+
+<p>I just run it on my laptop (<code>shrtn &lt;url&gt; [&lt;code&gt;]</code>), and it has settings to
+commit the mapping to git and push it out to a remote repo (for backup),
+and to push the generated html files up to a webserver somewhere (for
+serving the html).</p>
+
+<p>Most people seem to like the analytics side of personal URL shorteners
+(seeing who clicks your links), but I don't really track that side of it
+at all (it would be easy enought to add Google Analytics to to your html
+files to do that, or just doing some analysis on the access logs). I
+mostly wanted it initially to post nice short links when microblogging,
+where post length is an issue.</p>
+
+<p>Surprisingly though, the most interesting use case in practice is the
+ability to give custom mnemonic code codes to URLs I use reasonably often, or
+cite to other people a bit. If I find myself sharing a URL with more
+than a couple of people, it's easier just to create a shortened version and
+use that instead - it's simpler, easier to type, and easier to remember for
+next time.</p>
+
+<p>So my shortener has sort of become a cross between a Level 1 URL cache
+and a poor man's bookmarking service. For instance:</p>
+
+<ul>
+<li>my blog: <a href="http://ofn.me/blog"><a href="http://ofn.me/blog">http://ofn.me/blog</a></a></li>
+<li>my microblog: <a href="http://ofn.me/mb"><a href="http://ofn.me/mb">http://ofn.me/mb</a></a></li>
+<li>some of my personas on the web: <a href="http://ofn.me/github"><a href="http://ofn.me/github">http://ofn.me/github</a></a>, <a href="http://ofn.me/twitter"><a href="http://ofn.me/twitter">http://ofn.me/twitter</a></a>, <a href="http://ofn.me/keybase"><a href="http://ofn.me/keybase">http://ofn.me/keybase</a></a></li>
+<li>various projects: <a href="http://ofn.me/shrtn"><a href="http://ofn.me/shrtn">http://ofn.me/shrtn</a></a>, <a href="http://ofn.me/extract"><a href="http://ofn.me/extract">http://ofn.me/extract</a></a>, <a href="http://ofn.me/spoor"><a href="http://ofn.me/spoor">http://ofn.me/spoor</a></a></li>
+<li>talks or blog posts I've done: <a href="http://ofn.me/pwp"><a href="http://ofn.me/pwp">http://ofn.me/pwp</a></a>, <a href="http://ofn.me/ebill"><a href="http://ofn.me/ebill">http://ofn.me/ebill</a></a>, <a href="http://ofn.me/pppm"><a href="http://ofn.me/pppm">http://ofn.me/pppm</a></a></li>
+<li>projects I'm interested in: <a href="http://ofn.me/pls"><a href="http://ofn.me/pls">http://ofn.me/pls</a></a>, <a href="http://ofn.me/unglue"><a href="http://ofn.me/unglue">http://ofn.me/unglue</a></a>, <a href="http://ofn.me/lmdb"><a href="http://ofn.me/lmdb">http://ofn.me/lmdb</a></a></li>
+<li>bookmarks for personal use: <a href="http://ofn.me/ci"><a href="http://ofn.me/ci">http://ofn.me/ci</a></a>, <a href="http://ofn.me/time"><a href="http://ofn.me/time">http://ofn.me/time</a></a></li>
+</ul>
+
+<p>If you don't have a personal url shortener you should give it a try - it's
+a surprisingly interesting addition to one's <em>personal cloud</em>. And all you
+need to try it out is a domain and some static webspace somewhere to host
+your html files.</p>
+
+<p>Too easy.</p>
+
+<p>[ <strong>Technical Note</strong>: html-based meta-redirects work just fine with browsers,
+including mobile and text-only ones. They <em>don't</em> work with most spiders and
+bots, however, which may a bug or a feature, depending on your usage. For a
+personal url shortener meta-redirects probably work just fine, and you gain
+all the performance and stability advantages of static html over dynamic
+content. For a <em>corporate</em> url shortener where you want bots to be able to
+follow your links, as well as people, you probably want to use http-level
+redirects instead. In which case you either go with a hosted option, or look
+at something like <a href="http://yourls.org/">YOURLS</a> for a slightly more heavyweight
+self-hosted option. ]</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[e-billing Still Sucks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/ebilling_still_sucks"/>
+    <id>tag:openfusion.net,2014:/web/ebilling_still_sucks</id>
+    <published>2014-09-10T00:00:00Z</published>
+    <updated>2014-09-10T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>You'd think that 20 years into the Web we'd have billing all sorted out.
+(I've got in view here primarily bill/invoice <em>delivery</em>, rather than
+<em>payments</em>, and consumer-focussed billing, rather than B2B invoicing).</p>
+
+<p>We don't. Our bills are probably as likely to still come on paper as in
+digital versions, and the current "e-billing" options all come with
+significant limitations (at least here in Australia - I'd love to hear
+about awesome implementations elsewhere!)</p>
+
+<p>Here, for example, are a representative set of my current vendors, and
+their billing delivery options (I'm not picking on anyone here, just
+grounding the discussion in some specific examples).</p>
+
+<table>
+<col>
+<col>
+<thead>
+<tr>
+	<th>Vendor</th>
+	<th>Billing Delivery Options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td><a href="http://www.citibank.com.au/aus/credit_cards/cards_faqs.htm">Citibank</a></td>
+	<td>email, paper, web</td>
+</tr>
+<tr>
+	<td><a href="https://iihelp.iinet.net.au/Billing_%2526_Accounts_Quick_Help">iinet</a></td>
+	<td>email, paper?, web</td>
+</tr>
+<tr>
+	<td><a href="http://www.kmc.nsw.gov.au/Your_Council/Organisation/Rates_levies_fees_charges/Pay_rates">Kuringai Council</a></td>
+	<td>BPayView, paper</td>
+</tr>
+<tr>
+	<td><a href="https://www.originenergy.com.au/4280/Go-paperless">Origin Energy</a></td>
+	<td>email, paper</td>
+</tr>
+<tr>
+	<td><a href="http://www.sydneywater.com.au/SW/accounts-billing/managing-your-account/online-bills/index.htm">Sydney Water</a></td>
+	<td>Australia Post Digital Mailbox, BPayView, paper</td>
+</tr>
+</tbody>
+</table>
+
+<p>So that all looks pretty reasonable, you might say. All your vendors have
+some kind of e-billing option. What's the problem?</p>
+
+<h3 id="thecurrente-billingoptions">The current e-billing options</h3>
+
+<p>Here's how I'd rate the various options available:</p>
+
+<ul>
+<li><p><em>email</em>: email is IMO the best current option for bill delivery - it's
+decentralised, lightweight, push-rather-than-pull, and relatively easy
+to integrate/automate. Unfortunately, not everyone offers it, and sometimes
+(e.g. Citibank) they insist on putting passwords on the documents they send
+out via email on the grounds of 'security'. (On the other hand, emails
+<em>are</em> notoriously easy to fake, so faking a bill email is a straightforward
+attack vector if you can figure out customer-vendor relationships.)</p>
+
+<p>(Note too that most of the non-email e-billing options still use email
+for sending alerts about a new bill, they just don't also send the bill
+through as an attachment.)</p></li>
+<li><p><em>web</em> (i.e. a company portal of some kind which you log into and can
+then download your bill): this is efficient for the vendor, but pretty
+inefficient for the customer - it requires going to the particular
+website, logging in, and navigating to the correct location before you
+can view or download your bill. So it's an inefficient, pull-based
+solution, requiring yet another username/password, and with few
+integration/automation options (and security issues if you try).</p></li>
+<li><p><a href="http://www.bpay.com.au/Personal/Receiving-bills-with-BPAY-View.aspx">BillPayView</a>
+/ <a href="https://digitalmailbox.com.au/">Australia Post Digital Mailbox</a>:
+for non-Australians, these are free (for consumers) solutions for
+storing and paying bills offered by a consortium of banks
+(BillPayView) and Australia Post (Digital Mailbox) respectively.
+These provide a pretty decent user experience in that your bills are
+centralised, and they can often parse the bill payment options and
+make the payment process easy and less error-prone. On the other
+hand, centralisation is a two-edged sword, as it makes it harder to
+change providers (can you get your data <em>out</em> of these providers?);
+it narrows your choices in terms of bill payment (or at least makes
+certain kinds of payment options easier than others); and it's
+basically still a web-based solution, requiring login and navigation,
+and very difficult to automate or integrate elsewhere. I'm also
+suspicious of 'free' services from corporates - clearly there is value
+in driving you through their preferred payment solutions and/or in the
+transaction data itself, or they wouldn't be offering it to you.</p>
+
+<p>Also, why are there limited providers at all? There should be a
+standard in place so that vendors don't have to integrate separately
+with each provider, and so that customers have maximum choice in whom
+they wish to deal with. Wins all-round.</p></li>
+</ul>
+
+<p>And then there's the issue of formats. I'm not aware of any Australian
+vendors that bill customers in any format except PDF - are there any?</p>
+
+<p>PDFs are reasonable for human consumption, but billing should really be
+done (instead of, or as well as) in a format meant for computer consumption,
+so they can be parsed and processed reliably. This presumably means billing
+in a standardised XML or JSON format of some kind (XBRL?).</p>
+
+<h3 id="howbillingshouldwork">How billing <em>should</em> work</h3>
+
+<p>Here's a strawman workflow for how I think billing should work:</p>
+
+<ul>
+<li><p>the customer's profile with the vendor includes a billing delivery
+URL, which is a vendor-specific location supplied by the customer to
+which their bills are to be HTTP POST-ed. It should be an HTTPS URL to
+secure the content during transmission, and the URL should be treated
+by the vendor as sensitive, since its possession would allow someone
+to post fake invoices to the customer</p></li>
+<li><p>if the vendor supports more than one bill/invoice format, the customer
+should be able to select the format they'd like</p></li>
+<li><p>the vendor posts invoices to the customer's URL and gets back a URL
+referencing the customer's record of that invoice. (The vendor might,
+for instance, be able to query that record for status information, or
+they might supply a webhook of their own to have status updates on the
+invoice pushed back to them.)</p></li>
+<li><p>the customer's billing system should check that the posted invoice has
+the correct customer details (at least, for instance, the vendor/customer
+account number), and ideally should also check the bill payment methods
+against an authoritative set maintained by the vendor (this provides
+protection against someone injecting a fake invoice into the system with
+bogus bill payment details)</p></li>
+<li><p>the customer's billing system is then responsible for facilitating the
+bill payment manually or automatically at or before the due date, using
+the customer's preferred payment method. This might involve billing
+calendar feeds, global or per-vendor preferred payment methods, automatic
+checks on invoice size against vendor history, etc.</p></li>
+<li><p>all billing data (ideally fully parsed, categorised, and tagged) is then
+available for further automation / integration e.g. personal financial
+analytics, custom graphing, etc.</p></li>
+</ul>
+
+<p>This kind of solution would give the customer full control over their
+billing data, the ability to choose a billing provider that's separate from
+(and more agile than) their vendors and banks, as well as significant
+flexibility to integrate and automate further. It should also be pretty
+straightforward on the vendor side - it just requires a standard HTTP POST
+and provides immediate feedback to the vendor on success or failure.</p>
+
+<p>Why doesn't this exist already - it doesn't seem hard?</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Introducing PlanetAUX]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/planetaux"/>
+    <id>tag:openfusion.net,2011:/web/planetaux</id>
+    <published>2011-01-31T00:00:00Z</published>
+    <updated>2011-03-25T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I wrote a <a href="/web/asx20_announcements">post</a> a couple of years ago surveying
+the 20 biggest Australian listed companies in terms of how they syndicate
+the ASX announcements they make when they have news for the market.</p>
+
+<p>All of the companies made their announcements available on their (or an
+associated) website, but that obviously requires that an interested investor
+or follower of the company regularly check the announcements page of each
+company they're interested in - not ideal, timely, or scalable.</p>
+
+<p>"Push" or broadcast approaches are much more useful for this sort of thing,
+and back then 14 or the 20 did make their announcements available via email
+- which is useful enough - and 7 of the 20 also published RSS or Atom feeds,
+which are better still, because they're more lightweight, centralised, and
+standardised/re-mixable.</p>
+
+<p>On the other hand, 7/20 is a pretty ordinary score, especially considering
+these are the biggest Australian listed companies. Smaller companies with
+fewer resources are presumably going to fare even worse.</p>
+
+<p>Two years on the number of ASX20 companies with announcements feeds has now
+leapt to ... 9. :-/</p>
+
+<p>And so towards the end of last year I decided to scratch this particular
+itch, and built an announcement aggregator site called
+<a href="http://www.planetaux.com/">PlanetAUX</a>. It aggregates the announcements
+feeds of the ASX20 companies with them, and generates announcements feeds
+for those that don't have them.</p>
+
+<p>Of the companies in the ASX20, there was only one whose HTML was so terrible
+that I couldn't manage to parse it. I figured 19/20 isn't bad for starters.</p>
+
+<p>Plans are to add more companies as time and interest demands, presumably
+the remainder of the ASX50 initially, and then we'll see how things go.</p>
+
+<p>Happy feeding.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Delicious CSS Bookmarklet]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/delicious_css_bookmarklet"/>
+    <id>tag:openfusion.net,2009:/web/delicious_css_bookmarklet</id>
+    <published>2009-06-09T00:00:00Z</published>
+    <updated>2009-06-09T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Further to my <a href="/web/delicious_css">Delicious CSS</a> post, here's a javascript
+bookmarklet to make adding delicious css tags that much easier:</p>
+
+<p><a href="javascript:(function(){f='<a href="http://delicious.com/save?url=">http://delicious.com/save?url=</a>'+encodeURIComponent(window.location.host)+'&amp;title='+encodeURIComponent(window.location.host)+'&amp;tags=delicious_css%2520delicious_css%253d'+encodeURIComponent(window.location.host)+'&amp;v=5&amp;';a=function(){if(!window.open(f+'noui=1&amp;jump=doclose','deliciousuiv5','location=yes,links=no,scrollbars=no,toolbar=no,width=550,height=550'))location.href=f+'jump=yes'};if(/Firefox/.test(navigator.userAgent)){setTimeout(a,0)}else{a()}})()">Delicious CSS</a></p>
+
+<p>Just drag it to your bookmarks toolbar somewhere, and click to use.</p>
+
+<p>Unfortunately, the latest version of the delicious tag form doesn't accept
+tag arguments in the URL, which is what we need to preset the <code>delicious_css</code>
+tags we need. To workaround this, you need to also install the
+<a href="http://userscripts.org/scripts/show/37076">Auto-Fill Delicious Tag Field</a>
+greasemonkey script.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Delicious CSS]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/delicious_css"/>
+    <id>tag:openfusion.net,2009:/web/delicious_css</id>
+    <published>2009-05-30T00:00:00Z</published>
+    <updated>2009-05-30T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>And from the quick-weekend-hack department ...</p>
+
+<p>Ever wanted to quickly add a style to a page you were on to make it
+more usable? If you're a Firefox user with Firebug installed you can
+do that directly, but it's a temporary and local-only solution. User
+stylesheets are more permanent, but at least in Firefox
+(<a href="/web/site_specific_user_stylesheets">as I've complained before</a>)
+they're relatively difficult to use, and they're still a single-host
+solution.</p>
+
+<p>I've wanted a lightweight method of defining and applying user styles
+on the network for ages now, and this weekend it struck me that a simple
+and relatively elegant hack would be to just store user styles as
+<a href="http://delicious.com/">delicious</a> tags, applying them to a page via
+a <a href="http://www.greasespot.net">greasemonkey</a> script.</p>
+
+<p>So here it is: available at <a href="http://userscripts.org">userscripts.org</a> is a
+relatively trivial <a href="http://userscripts.org/scripts/show/50451">Delicious CSS</a>
+greasemonkey script. It looks for delicious bookmarks belonging to a list
+of  specified delicious usernames that are tagged with
+<code>delicious_css=&lt;current_domain&gt;</code>,
+and applies any 'style tags' it finds on that bookmark to the current
+page.</p>
+
+<p>Say if for example you wanted to hide the sidebar on my blog and make
+the content wider, you might do this in CSS:</p>
+
+<pre class="sh_css">
+div#sidebar { display: none }
+div#main    { width: 100% }
+</pre>
+
+<p>To define these rules for Delicious CSS you'd just create a bookmark
+for <code>www.openfusion.net</code> with the following tags:</p>
+
+<pre class="sh_css">
+delicious_css
+delicious_css=www.openfusion.net
+div#sidebar=display:none
+div#main=width:100%
+</pre>
+
+<p>Note that since delicious tags are space-separated, you have to be
+careful to avoid spaces.</p>
+
+<p>The general format of the style tags is:</p>
+
+<pre><code>ELT[,ELT...]=STYLE[;STYLE...]
+</code></pre>
+
+<p>so more complex styles are fine too. Here for example are the styles
+I'm using for the Sydney Morning Herald:</p>
+
+<pre class="sh_css">
+div.header,div.sidebar,div.aside,div.ad,div.footer=display:none
+div#content,div.col1,.span-11=width:100%
+body=background:none
+</pre>
+
+<p>which turns this:</p>
+
+<p><a href="/images/delicious_css_smh1.png"><img src="/images/delicious_css_smh1_small.png" alt="SMH Article, unstyled" width="640" height="400"></a></p>
+
+<p>into this:</p>
+
+<p><a href="/images/delicious_css_smh2.png"><img src="/images/delicious_css_smh2_small.png" alt="SMH Article, restyled" width="640" height="400"></a></p>
+
+<p>And to setup a new machine, all you need to do is install the
+Delicious CSS greasemonkey script, adjust the usernames you're
+trusting, and all your styles are available immediately.</p>
+
+<p>I'll be setting up my userstyles under my 'gavincarr' delicious account,
+so you should be able to find additional examples at
+<a href="http://delicious.com/gavincarr/delicious_css"><a href="http://delicious.com/gavincarr/delicious_css">http://delicious.com/gavincarr/delicious_css</a></a>.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Missing Delicious Feeds]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/missing_delicious_feeds"/>
+    <id>tag:openfusion.net,2009:/web/missing_delicious_feeds</id>
+    <published>2009-05-29T00:00:00Z</published>
+    <updated>2009-05-29T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been playing with using <a href="http://delicious.com/">delicious</a>
+as a lightweight URL database lately, mostly for use by
+<a href="http://www.greasespot.net/">greasemonkey</a>
+scripts of various kinds (e.g.
+<a href="http://www.openfusion.net/web/squatter_domains_tracked_by_delicious">squatter_redirect</a>).</p>
+
+<p>For this kind of use I really just need a lightweight anonymous
+http interface to the bookmarks, and delicious provides a number of
+nice lightweight <a href="http://delicious.com/help/feeds">RSS and JSON feeds</a>
+suitable for this purpose.</p>
+
+<p>But it turns out the feed I really need isn't currently available.
+I mostly want to be able to ask, "Give me the set of bookmarks stored
+for URL X by user Y", or even better, "Give me the set of bookmarks
+stored for URL X by users Y, Z, and A".</p>
+
+<p>Delicious have a feed for recent bookmarks by URL:</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/url/{url md5}
+</code></pre>
+
+<p>and a feed for all a user's bookmarks:</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/{username}
+</code></pre>
+
+<p>and feeds for a user's bookmarks limited by tag(s):</p>
+
+<pre><code><a href="http://feeds.delicious.com/v2/">http://feeds.delicious.com/v2/</a>{format}/{username}/{tag[+tag+...+tag]}
+</code></pre>
+
+<p>but not one for a user limited by URL, or for URL limited by user.</p>
+
+<p>Neither alternative approach is both feasible and reliable: searching
+by url will only return the most recent set of N bookmarks; and searching
+by user and walking the entire (potentially large) set of their bookmarks
+is just too slow.</p>
+
+<p>So for now I'm having to workaround the problem by adding a special
+hostname tag to my bookmarks (e.g. <code>squatter_redirect=www.openfusion.net</code>),
+and then using the <code>username+tag</code> feed as a proxy for my <code>username+domain</code>
+search.</p>
+
+<p>Any cluesticks out there? Any nice delicious folk want to whip up a shiny
+new feed for the adoring throngs? :-)</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Squatter Domains, Tracked with Delicious]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/squatter_domains_tracked_by_delicious"/>
+    <id>tag:openfusion.net,2009:/web/squatter_domains_tracked_by_delicious</id>
+    <published>2009-04-20T00:00:00Z</published>
+    <updated>2009-04-20T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>A few weeks ago I hit a couple of domain squatter sites in quick
+succession and got a bit annoyed. I asked on twitter/identi.ca
+whether anyone knew of any kind of domain squatter database on the
+web, perhaps along the lines of the email RBL lists, but got no
+replies.</p>
+
+<p>I thought at the time that <a href="http://www.delicious.com/">delicious</a> might
+be useful for this, in much the same way that Jon Udell has been
+<a href="http://blog.jonudell.net/2008/12/24/lightweight-event-syndication-with-trusted-feed/">exploring</a>
+using delicious for collaborative
+<a href="http://blog.jonudell.net/2009/04/08/stepping-into-the-river-with-heraclitu/">event curation</a>.</p>
+
+<p>So here's the results of some hacking time this weekend:
+<a href="http://userscripts.org/scripts/show/47100">Squatter Redirect</a>,
+a <a href="http://www.greasespot.net/">greasemonkey</a> script (i.e. firefox only,
+sorry) that checks whether the sites you visit have been tagged on
+delicious as squatter domains that should be directed elsewhere, and
+if so, does the redirect in your browser.</p>
+
+<p>Here's a few squatter domains to try it out on:</p>
+
+<ul>
+<li><a rel="nofollow" href="http://www.quagga.org/"><a href="http://www.quagga.org">http://www.quagga.org</a></a></li>
+<li><a rel="nofollow" href="http://whatsmyip.com/"><a href="http://whatsmyip.com">http://whatsmyip.com</a></a></li>
+<li><a rel="nofollow" href="http://www.twitterstats.com/"><a href="http://www.twitterstats.com">http://www.twitterstats.com</a></a></li>
+<li><a rel="nofollow" href="http://ozspeedtest.com.au/"><a href="http://ozspeedtest.com.au">http://ozspeedtest.com.au</a></a></li>
+</ul>
+
+<p>The script checks two delicious accounts - your personal account, so
+you can add your own domains without having to wait for them to be
+pulled into the 'official' <code>squatter_redirect</code> stream; and the
+official <code>squatter_redirect</code> delicious account, into which other
+people's tags are periodically pulled after checking.</p>
+
+<p>Marking a new domain as a squatter simply involves creating a delicious
+bookmark for the squatter page with a few special tags:</p>
+
+<ul>
+<li><code>squatter_redirect</code> - flagging the bookmark for the attention of
+the <code>squatter_redirect</code> delicious user</li>
+<li><code>squatter_redirect=www.realdomain.com</code> - setting the real domain that you
+want to be redirected to</li>
+<li>(optional) <code>squatter_domain=www.baddomain.com</code> - marker for the
+squatter domain itself (only required if you want to use from your own
+delicious account)</li>
+</ul>
+
+<p>So <code>www.quagga.org</code> above would be tagged:</p>
+
+<pre><code>squatter_redirect squatter_redirect=www.quagga.net
+# or, optionally:
+squatter_redirect squatter_redirect=www.quagga.net squatter_domain=www.quagga.org
+</code></pre>
+
+<p>Feedback/comments welcome.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[ASX20 Announcements Review]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/asx20_announcements"/>
+    <id>tag:openfusion.net,2009:/web/asx20_announcements</id>
+    <published>2009-03-29T00:00:00Z</published>
+    <updated>2009-03-29T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[Question: you're a small investor with a handful of small share<br>
+investments in Australian companies listed on the ASX. How do you<br>
+keep track of the announcements those companies make to the ASX?<br>
+
+<p>There are a couple of manual methods you can use. You can bookmark
+the announcements page on the various company websites you're
+interested in and go and check them periodically, but that's
+obviously pretty slow and labour intensive.</p>
+
+<p>Or you can go to a centralised point, the
+<a href="http://www.asx.com.au/asx/statistics/announcementSearch.do">ASX Announcements Page</a>,
+and search for all announcements from there. Unfortunately, the ASX
+only lets you search for one company at a time, so that's also
+pretty slow, and still requires you do all the checking manually -
+there's no automation available without subscribing to the ASX's
+expensive data feed services.</p>
+
+<p>There are also other third-party subscription services you can pay for
+that will do this for you, but it's annoying to have to pay for what
+is rightly public information.</p>
+
+<p>The better answer is for the company themselves to provide their
+announcements through some sort of push mechanism. The traditional
+method is via email, where you subscribe to company announcements,
+and they show up in your inbox shortly after they're released.</p>
+
+<p>But the best and most modern solution is for companies to provide a
+syndication feed on their website in a format like RSS or Atom, which
+can be monitored and read using feed readers like
+<a href="http://reader.google.com">Google Reader</a>,
+<a href="http://www.mozillamessaging.com/en-US/thunderbird/">Mozilla Thunderbird</a>,
+or <a href="http://www.jetbrains.com/omea/reader/">Omea Reader</a>. Feeds are superior
+to email announcments in that they're centralised and lightweight (big
+companies don't have to send out thousands of emails, for instance), and
+they're a standardised format, and so can be remixed and repurposed in
+lots of interesting ways.</p>
+
+<p>So out of interest I did a quick survey of the current ASX20 (the top 20
+list of companies on the ASX according to Standards and Poors) to see how
+many of them support syndicating their announcements either by email or by
+RSS/Atom. Here are the results:</p>
+
+<table class="explicit td_centre">
+<caption class="center">Table: Company Announcement Availability, ASX20</caption>
+<tr>
+<th width="200" class="left">Company</th>
+<th width="100">via web</th>
+<th width="100">via email</th>
+<th width="100">via RSS/Atom</th>
+</tr>
+<tr>
+<td class="left"><a href="http://shareholdercentre.amp.com.au/">AMP</a></td>
+<td><a href="http://shareholdercentre.amp.com.au/phoenix.zhtml?c=142072&p=irol-news&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://shareholdercentre.amp.com.au/phoenix.zhtml?c=142072&p=irol-alerts"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://shareholdercentre.amp.com.au/corporate.rss?c=142072&Rule=Cat=news|subcat=ALL"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.anz.com.au/aus/shares/default.asp">ANZ</a></td>
+<td><a href="http://www.anz.com.au/about-us/our-company/media-centre/asx-announcements"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.bhpbilliton.com/bb/investorsMedia.jsp">BHP</a></td>
+<td><a href="http://www.bhpbilliton.com/bb/investorsMedia/news.jsp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.bhpbilliton.com/bb/investorsMedia/news.jsp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.brambles.com/BXB/content/investors_welcome.html">Brambles (BXB)</a></td>
+<td><a href="http://www.brambles.com/BXB/content/investors_asx.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.brambles.com/BXB/content/investors_emailalerts.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.commbank.com.au/about-us/shareholders/default.aspx">Commonwealth Bank (CBA)</a></td>
+<td><a href="http://www.commbank.com.au/about-us/shareholders/asx-announcements-media/asx-announcements/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://shareholders.commbank.com.au/subscribe/0,1711,2,00.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.csl.com.au/s1/cs/auhq/1187378853231/page/1187378853200/prlist.htm">CSL</a></td>
+<td><a href="http://www.csl.com.au/s1/cs/auhq/1187378853231/page/1187378853200/prlist.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.csl.com.au/s1/cs/auhq/1199978953033/page/1199978936034/Register.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://fosters.com.au/investors.htm">Fosters (FGL)</a></td>
+<td><a href="http://fosters.com.au/mediacentre/announcements.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="left">
+<td class="left"><a href="http://www.macquarie.com.au/au/about_macquarie/investor_information.htm">Macquarie Group (MQG)</a></td>
+<td><a href="http://www.macquarie.com.au/au/about_macquarie/media_centre.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.macquarie.com.au/au/about_macquarie/investor_information/registration.htm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.nabgroup.com/">NAB</a></td>
+<td><a href="http://www.nabgroup.com/0,,91975,00.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.newcrest.com.au/">Newcrest Mining (NCM)</a></td>
+<td><a href="http://www.newcrest.com.au/market.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.originenergy.com.au/8/Investor-centre">Origin Energy (ORG)</a></td>
+<td><a href="http://www.originenergy.com.au/news/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="https://www.originenergy.com.au/news/register"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.originenergy.com.au/news/feed/asxmedia-releases.xml"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://group.qbe.com/Insurance.html">QBE Insurance (QBE)</a></td>
+<td><a href="http://group.qbe.com/Investor-Information/Company-Announcements/Insurance.html"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.riotinto.com/index_shareholders.asp">Rio Tinto (RIO)</a></td>
+<td><a href="http://www.riotinto.com/media/5157.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.riotinto.com/media/415_sign_up_for_media_releases_by_email.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.riotinto.com/media/riotinto_mediareleases.xml"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.suncorpgroup.com.au/">Suncorp Metway (SUN)</a></td>
+<td><a href="http://www.suncorpgroup.com.au/phoenix.zhtml?c=144033&p=irol-keynews&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.suncorpgroup.com.au/phoenix.zhtml?c=144033&p=irol-alerts"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.suncorpgroup.com.au/corporate.rss?c=144033&Rule=Cat=news|subcat=ALL"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.telstra.com.au/abouttelstra/investor/">Telstra (TLS)</a></td>
+<td><a href="http://www.telstra.com.au/abouttelstra/investor/asx_announcements.cfm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.telstra.com.au/abouttelstra/media/subscribe/index.cfm"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://feeds.feedburner.com/telstra-asx-announcements"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://ir.wesfarmers.com.au/phoenix.zhtml?c=144042&p=irol-irhome">Wesfarmers (WES)</a></td>
+<td><a href="http://ir.wesfarmers.com.au/phoenix.zhtml?c=144042&p=irol-news&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://ir.wesfarmers.com.au/phoenix.zhtml?c=144042&p=emailPage"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://ir.wesfarmers.com.au/corporate.rss?c=144042&Rule=Cat=news|subcat=ALL"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+<tr>
+<td class="left"><a href="http://westfield.com/corporate/">Westfield (WDC)</a></td>
+<td><a href="http://westfield.com/corporate//news-announcements/asx-announcements/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://westfield.com/corporate/investor-services/e-communications/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.westpac.com.au/internet/publish.nsf/Content/WI+Investor+Centre">Westpac (WBC)</a></td>
+<td><a href="http://www.westpac.com.au/internet/publish.nsf/Content/WIMCMR+Media+releases"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.woodside.com.au/">Woodside Petroleum (WPL)</a></td>
+<td><a href="http://www.woodside.com.au/investors+and+media/announcements/"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.woodside.com.au/email_registration/default2009.asp"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td></td>
+</tr>
+<tr>
+<td class="left"><a href="http://www.woolworthslimited.com.au/">Woolworths (WOW)</a></td>
+<td><a href="http://www.woolworthslimited.com.au/phoenix.zhtml?c=144044&p=irol-news&nyo=0"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.woolworthslimited.com.au/phoenix.zhtml?c=144044&p=irol-alerts"><img src="/public/images/tick.png" alt="tick"></a></td>
+<td><a href="http://www.woolworthslimited.com.au/phoenix.rss?c=144044&p=rssall"><img src="/public/images/feed.png" alt="RSS Feed"></a></td>
+</tr>
+</table>
+
+<p>Some summary ratings:</p>
+
+<ul>
+<li><strong>Grade: A</strong> - announcements available via web, email, and RSS: <strong>AMP, ORG, RIO, SUN, TLS, WES, WOW</strong> (7)</li>
+<li><strong>Grade: B</strong> - announcements available via web and email: <strong>BHP, BXB, CBA, CSL, MQG, WDC, WPL</strong> (7)</li>
+<li><strong>Grade: C</strong> - announcements available via web: <strong>ANZ, FGL, NAB, NCM, QBE, WBC</strong> (6)</li>
+</ul>
+
+<p>Overall, I'm relatively impressed that 7 of the ASX20 do support RSS. On the
+down side, the fact that another 6 don't even provide an email announcements
+service is pretty ordinary, especially considering the number of retail
+shareholders who hold some of these stocks (e.g. three of the big four banks,
+bonus points to CBA, the standout).</p>
+
+<p>Special bonus points go to:</p>
+
+<ul>
+<li><p>Suncorp Metway and Wesfarmers, who also offer RSS feeds for upcoming calendar
+events;</p></li>
+<li><p>Rio Tinto, who have their own announcements <a href="http://twitter.com/riotinto">twitter account</a>.</p></li>
+</ul>
+
+<p>Corrections and updates are welcome in the comments.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Cityrail Timetables Greasemonkey Script]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/cityrail_timetables_greasemonkey_script"/>
+    <id>tag:openfusion.net,2009:/web/cityrail_timetables_greasemonkey_script</id>
+    <published>2009-03-09T00:00:00Z</published>
+    <updated>2009-03-09T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I got sufficiently annoyed over last week's
+<a href="http://bit.ly/14xy69">Cityrail</a>
+<a href="http://www.smh.com.au/articles/2009/03/05/1235842537210.html">Timetable</a>
+<a href="http://www.smh.com.au/articles/2009/03/09/1236447097082.html">fiasco</a>
+that I thought I'd contribute something to the making-Cityrail-bearable
+software ecosystem.</p>
+
+<p>So this post is to announce a new <a href="http://greasespot.net/">Greasemonkey</a> script
+called <a href="http://userscripts.org/scripts/show/43905">Cityrail Timetables Reloaded</a>
+[CTR], available at the standard Greasemonkey repository on
+<a href="http://userscripts.org/">userscripts.org</a>, that cleans up and extensively
+refactors Cityrail's standard timetable pages.</p>
+
+<p>Here's a screenshot of Cityrail's initial timetable page for the Northern
+line:</p>
+
+<p><a href="/images/cityrail_std41.png"><img src="/images/cityrail_std41_small.png" alt="Cityrail standard timetable" width="454" height="480"></a></p>
+
+<p>and here's the same page with CTR loaded:</p>
+
+<p><a href="/images/cityrail_ctr41.png"><img src="/images/cityrail_ctr41_small.png" alt="Cityrail timetable via CTR" width="454" height="480"></a></p>
+
+<p>CTR loads a configurable number of pages rather than forcing you to click
+through them one by one, and in fact will load the whole set if you tell it
+to.</p>
+
+<p>It also has support for you specifying the 'from' and 'to' stations you're
+travelling between, and will highlight them for you, as well as omit stations
+well before or well after yours, and any trains that don't actually stop at
+your stations. This can compress the output a lot, allowing you to fit more
+pages on your screen:</p>
+
+<p><a href="/images/cityrail_ctr42.png"><img src="/images/cityrail_ctr42_small.png" alt="Cityrail timetable via CTR" width="454" height="480"></a></p>
+
+<p>I can't see Cityrail having a problem with this script since it's just
+taking their pages and cleaning them up, but we shall see.</p>
+
+<p>If you're a firefox/greasemonkey user please try it out and post your
+comments/feedback here or on the userscripts site.</p>
+
+<p>Enjoy!</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[mod_auth_tkt 2.0.1]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/mod_auth_tkt_2_0_1"/>
+    <id>tag:openfusion.net,2009:/web/mod_auth_tkt_2_0_1</id>
+    <published>2009-03-03T00:00:00Z</published>
+    <updated>2009-03-03T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I'm happy to announce the release of mod_auth_tkt 2.0.1, the first full release
+of mod_auth_tkt in a couple of years. The 2.0.x release includes numerous
+enhancements and bugfixes, including guest login support and full support for
+apache 2.2.</p>
+
+<p>mod_auth_tkt is a lightweight single-sign-on authentication module for apache,
+supporting versions 1.3.x, 2.0.x, and 2.2.x. It uses secure cookie-based
+tickets to implement a single-signon framework that works across multiple
+apache instances and servers. It's also completely repository agnostic,
+relying on a user-supplied script to perform the actual authentication.</p>
+
+<p>The release is available as a tarball and various RPMs from the
+<a href="http://www.openfusion.com.au/labs/mod_auth_tkt/">mod_auth_tkt homepage</a>.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Testing Disqus]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/disqus_test"/>
+    <id>tag:openfusion.net,2009:/web/disqus_test</id>
+    <published>2009-02-24T00:00:00Z</published>
+    <updated>2009-02-24T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I'm trying out <a href="http://disqus.com/">disqus</a>, since I like the idea
+of being able to track/collate my comments across multiple endpoints,
+rather than have them locked in to various blogging systems. So this
+is a test post to try out commenting. Please feel free to comment ad
+nauseum below (and sign up for a disqus account, if you don't already
+have one).</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Questions That Cannot Be Answered]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/questions_that_cannot_be_answered"/>
+    <id>tag:openfusion.net,2008:/web/questions_that_cannot_be_answered</id>
+    <published>2008-11-26T00:00:00Z</published>
+    <updated>2008-11-26T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Was thinking this morning about my interactions with the web over
+the last couple of weeks, and how I've been frustrated with not
+being able to (simply) get answers to relatively straightforward
+questions from the automated web. This is late 2008, and Google
+and Google Maps and Wikipedia and Freebase etc. etc. have clearly
+pushed back the knowledge boundaries here hugely, but at the same
+time lots of relatively simple questions are as yet largely
+unanswerable.</p>
+
+<p>By way of qualification, I mean are not answerable in an automated
+fashion, not that they cannot be answered by asking the humans on
+the web (invoking the 'lazyweb'). I also don't mean that these
+questions are <em>impossible</em> to answer given the time and energy to
+collate the results available - I mean that they are not simply
+and reasonably trivially answerable, more or less without work on
+my part. (e.g. "How do I get to address X" was kind of answerable
+before Google Maps, but they were arguably the ones who made it
+more-or-less trivial, and thereby really solved the problem.)</p>
+
+<p>So in the interests of helping delineate some remaining frontiers,
+and challenging ourselves, here's my catalogue of questions from
+the last couple of weeks:</p>
+
+<ul>
+<li><p>what indoor climbing gyms are there in Sydney?</p></li>
+<li><p>where are the indoor climbing gyms in Sydney (on a map)?</p></li>
+<li><p>what are the closest gyms to my house?</p></li>
+<li><p>how much are the casual rates for adults and children for the
+gyms near my house?</p></li>
+<li><p>what are the opening hours for the gyms near my house?</p></li>
+<li><p>what shops near my house sell the Nintendo Wii?</p></li>
+<li><p>what shops near my house have the Wii in stock?</p></li>
+<li><p>what shops near my house are selling Wii bundles?</p></li>
+<li><p>what is the pricing for the Wii and Wii bundles from shops near my
+house?</p></li>
+<li><p>of the shops near my house that sell the Wii, who's open late on
+Thursdays?</p></li>
+<li><p>of the shops near my house that sell the Wii, what has been the best
+pricing on bundles over the last 6 months?</p></li>
+<li><p>trading off distance to travel against price, where should I buy a Wii?</p></li>
+<li><p>what are the "specials" at the supermarkets near my house this week?</p></li>
+<li><p>given our grocery shopping habits and the current specials, which
+supermarket should I shop at this week?</p></li>
+<li><p>I need cereal X - do any of the supermarkets have have it on special?</p></li>
+</ul>
+
+<p>That's a useful starting set from the last two weeks. Anyone else? What
+are your recent questions-that-cannot-be-answered? (And if you blog, tag
+with #qtcba pretty please).</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Banking for Geeks]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/banking_for_geeks"/>
+    <id>tag:openfusion.net,2008:/web/banking_for_geeks</id>
+    <published>2008-05-29T00:00:00Z</published>
+    <updated>2008-05-29T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Heard via <a href="http://www.twitter.com/chieftech">@chieftech</a> on twitter that the
+<a href="http://www.onlinebankingreview.com.au/BankTechnology.php">Banking Technology 2008</a>
+conference is on today. It's great to see the financial world engaging with
+developments online and thinking about new technologies and the Web 2.0 space, but
+the agenda strikes me as somewhat weird, perhaps driven mainly by the vendors they
+could get willing to spruik their wares?</p>
+
+<p>How, for instance, can you have a "Banking Technology" conference and not have
+at least one session on 'online banking'? Isn't this the place where your
+technology interfaces with your customers? Weird.</p>
+
+<p>My impression of the state of online banking in Australia is pretty
+underwhelming. As a geek who'd love to see some real technology innovation
+impact our online banking experiences, here are some wishlist items dedicated
+to the participants of Banking Technology 2008. I'd love to see the following:</p>
+
+<ul>
+<li><p>Multiple logins to an account e.g. a readonly account for downloading
+things, a bill-paying account that can make payments to existing vendors,
+but not configure new ones, etc. This kind of differentiation would allow
+automation (scripts/services) using 'safe' accounts, without having to
+put your master online banking details at risk.</p></li>
+<li><p>API access to certain functions e.g. balance checking, transaction
+downloads, bill payment to existing vendors, internal transfers, etc.
+Presumably dependent upon having multiple logins (previous), to help
+mitigate security issues.</p></li>
+<li><p>Tagging functionality - the ability to interactively tag transactions (e.g.
+'utilities', 'groceries', 'leisure', etc.), and to get those tags included
+in transaction reporting and/or downloading. Further, allow autotagging of
+transactions via descriptions/type/other party details etc.</p></li>
+<li><p>Alert conditions - the ability to setup various kinds of alerts on
+various conditions, like low or negative balances, large withdrawals,
+payroll deposit, etc. I'm not so much thinking of plugging into particular
+alert channels here (email, SMS, IM, etc), just the ability to set 'flags'
+on conditions.</p></li>
+<li><p>RSS support - the ability to configure various kinds of RSS feeds of
+'interesting' data. Authenticated, of course. Examples: per-account
+transaction feeds, an alert condition feed (low balance, transaction
+bouncing/reversal, etc.), bill payment feed, etc. Supplying RSS feeds
+also means that such things can be plugged into other channels like email,
+IM, twitter, SMS, etc.</p></li>
+<li><p>Web-friendly interfaces - as Eric Schmidt of Google says, "Don't fight the
+internet". In the online banking context, this means DON'T use technologies
+that work against the goodness of the web (e.g. frames, graphic-heavy design,
+Flash, RIA silos, etc.), and DO focus on simplicity, functionality, mobile
+clients, and web standards (HTML, CSS, REST, etc.).</p></li>
+<li><p>Web 2.0 goodness - on the nice-to-have front (and with the proviso that it
+degrades nicely for non-javascript clients) it would be nice to see some
+ajax goodness allowing more friendly and usable interfaces and faster
+response times.</p></li>
+</ul>
+
+<p>Other things I've missed? Are there banks out there already offering any of
+these?</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Super Simple Public Location Broadcasting]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/super_simple_public_location_broadcasting"/>
+    <id>tag:openfusion.net,2008:/web/super_simple_public_location_broadcasting</id>
+    <published>2008-04-21T00:00:00Z</published>
+    <updated>2008-04-21T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been thinking about Yahoo's new <a href="http://www.fireeagle.com/">fire eagle</a>
+location-broking service over the last few days. I think it is a really
+exciting service - potentially a game changer - and has the potential to
+move publishing and using location data from a niche product to something
+really mainstream. Really good stuff.</p>
+
+<p>But as <a href="/web/the_long_tail_of_location">I posted here</a>, I also think fire
+eagle (at least as it's currently formulated) is probably only usable by
+a relatively small section of the web - roughly the relatively
+sophisticated "web 2.0" sites who are comfortable with web services and api
+keys and protocols like OAuth.</p>
+
+<p>For the rest of the web - the long web 1.0 tail - the technical bar is
+simply too high for fire eagle as it stands to be useful and usable.</p>
+
+<p>In addition, fire eagle as it currently stands is unicast, acting as a
+mediator between you some particular app acting as a producer or a consumer
+of your location data. But, at least on the consumer side, I want some kind
+of broadcast service, not just a per-app unicast one. I want to be able to
+say "here's my current location for consumption by anyone", and allow that
+to be effectively broadcast to anyone I'm interacting with.</p>
+
+<p>Clearly my granularity/privacy settings might be different for my public
+location, and I might want to be able to blacklist certain sites or parties
+if they prove to be abusers of my data, but for lots of uses a broadcast
+public location is exactly what I want.</p>
+
+<p>How might this work in the web context? Say I'm interacting with an
+e-commerce site, and if they some broad idea of my location (say,
+postcode, state, country) they could default shipping addresses for me,
+and show me shipping costs earlier in the transaction (subject to change,
+of course, if I want to ship somewhere else). How can I communicate my
+public location data to this site?</p>
+
+<p>So here's a crazy super-simple proposal: use <strong>Microformat HTTP Request
+Headers</strong>.</p>
+
+<p>HTTP Request Headers are the only way the browser can pass information
+to a website (unless you consider cookies a separate mechanism, and they
+aren't really useful here because they're domain specific). The
+<a href="http://www.w3.org/Protocols/rfc2616/rfc2616.html">HTTP spec</a>
+even carries over the
+<a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec14.html#sec14.22">&quot;From&quot;</a>
+header from email, to allow browsers to communicate who the user is to
+the website, so there's some kind of precedent for using HTTP headers for
+user info.</p>
+
+<p><a href="http://microformats.org/">Microformats</a> are useful here because they're
+really simple, and they provide useful standardised vocabularies around
+addresses (<a href="http://microformats.org/wiki/adr">adr</a>) and geocoding
+(<a href="http://microformats.org/wiki/geo">geo</a>).</p>
+
+<p>So how about (for example) we define a couple of custom HTTP request
+headers for public location data, and use some kind of microformat-inspired
+serialisation (like e.g. key-value pairs) for the location data? For
+instance:</p>
+
+<pre><code>X-Adr-Current: locality=Sydney; region=NSW; postal-code=2000; country-name=Australia
+X-Geo-Current: latitude=33.717718; longitude=151.117158
+</code></pre>
+
+<p>For websites, the usage is then about as trivial as possible: check for
+the existence of the HTTP header, do some very simple parsing, and use
+the data to personalise the user experience in whatever ways are
+appropriate for the site.</p>
+
+<p>On the browser side we'd need some kind of simple fire eagle client that
+would pull location updates from fire eagle and then publish them via
+these HTTP headers. A firefox plugin would probably be a good proof of
+concept.</p>
+
+<p>I think this is simple, interesting and useful, though it obviously
+requires websites to make use of it before it's of much value in the real
+world.</p>
+
+<p>So is this crazy, or interesting?</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[The Long Tail of Location]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/the_long_tail_of_location"/>
+    <id>tag:openfusion.net,2008:/web/the_long_tail_of_location</id>
+    <published>2008-04-15T00:00:00Z</published>
+    <updated>2008-04-15T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Brady Forrest asked in a recent
+<a href="http://radar.oreilly.com/archives/2008/04/get-early-access-to-fire-eagle.html">post</a>
+what kinds of applications people would most like to see working with Yahoo's
+new location-broking service <a href="http://www.fireeagle.com/">Fire Eagle</a> (currently
+in private beta).</p>
+
+<p>It's clear that most of the shiny new web 2.0 sites and apps might be able to
+benefit from such personal location info:</p>
+
+<ul>
+<li><p>photo sites that can do automagic geotagging</p></li>
+<li><p>calendar apps that adapt to our current timezone</p></li>
+<li><p>search engines that can take proximity into account when weighting results</p></li>
+<li><p>social networks that can show us people in town when we're somewhere new</p></li>
+<li><p>maps and mashups that start where you are, rather than with some static default</p></li>
+</ul>
+
+<p>etc.</p>
+
+<p>And such sites and apps will no doubt be early adopters of fire eagle and
+whatever other location brokers might bubble up in the next little while.</p>
+
+<p>Two things struck me with this list though. First, that's a lot of sites and
+apps right there, and unless the friction of authorising new apps to have
+access to my location data is very low, the pain of micromanaging access is
+going to get old fast. Is there some kind of 'public' client level access in
+fire eagle that isn't going to require individual app approval?</p>
+
+<p>Second, I can't help thinking that this still leaves most of the web out in
+the cold. Think about all the non-ajax sites that you interact with doing
+relatively simple stuff that could still benefit from access to your public
+location data:</p>
+
+<ul>
+<li><p>the shipping address forms you fill out at every e-commerce site you buy from</p></li>
+<li><p>store locators and hours pages that ask for a postcode to help you (every time!)</p></li>
+<li><p>timetables that could start with nearby stations or routes or lines if they
+knew where you were</p></li>
+<li><p>intelligent defaults or entry points for sites doing everything from movie
+listings to real estate to classifieds</p></li>
+</ul>
+
+<p>This is the long tail of location: the 80% of the web that won't be using ajax
+or comet or OAuth or web service APIs anytime soon. I'd really like my location
+data to be useful on this end of the web as well, and it's just not going to
+happen if it requires sites to register api keys and use OAuth and make web
+service api calls. The bar is just too high for lots of casual web developers,
+and an awful lot of the web is still custom php or asp scripts written by
+relative newbies (or maybe that's just here in Australia!). If it's not almost
+trivially easy, it won't be used.</p>
+
+<p>So I'm interested in how we do location at this end of the web. What do we
+need on top of fire eagle or similar services to make our location data
+ubiquitous and immediately useful to relatively non-sophisticated websites?
+How do we deal with the long tail?</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Notes on TheSchwartz]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/theschwartz"/>
+    <id>tag:openfusion.net,2008:/web/theschwartz</id>
+    <published>2008-04-09T00:00:00Z</published>
+    <updated>2008-04-09T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been playing around with <a href="http://www.sixapart.com/">SixApart's</a>
+<a href="http://code.sixapart.com/">TheSchwartz</a> for the last few days.
+TheSchwartz is a lightweight reliable job queue, typically used for
+handling relatively high latency jobs that you don't want to try and
+handle from a web process e.g. for sending out emails, placing orders
+into some external system, etc. Basically interacting with anything
+which might be down or slow or which you don't really need right away.</p>
+
+<p>Actually, TheSchwartz is a job queue <em>library</em> rather than a job queue
+system, so some assembly is required. Like most Danga/SixApart
+software, it's lightweight, performant, and well-designed, but also
+pretty light on documentation. If you're not comfortable reading the
+(perl) source, it might be a challenging environment to setup.</p>
+
+<p>Notes from the last few days:</p>
+
+<ul>
+<li><p>Don't use the version on CPAN, get the latest code from
+<a href="http://code.sixapart.com/svn/TheSchwartz/trunk">subversion</a>
+instead. At the moment the CPAN version is 1.04, but current
+svn is at 1.07, and has some significant additional
+functionality.</p></li>
+<li><p>Conceptually TheSchwartz is very simple - jobs with opaque
+function names and arguments are inserted into a database
+for workers with a particular 'ability'; workers periodically
+check the database for jobs matching the abilities they have,
+and grab and execute them. Jobs that succeed are marked
+completed and removed from the queue; jobs that fail are
+logged and left on the queue to be retried after some time
+period up to a configurable number of retries.</p></li>
+<li><p>TheSchwartz has two kinds of clients - those that submit
+jobs, and workers that perform jobs. Both are considered
+clients, which is confusing if you're thinking in terms of
+client-server interaction. TheSchwartz considers both
+sides to be clients.</p></li>
+<li><p>There are three main classes to deal with: <code>TheSchwartz</code>,
+which is the main client functionality class;
+<code>TheSchwartz::Job</code>, which models the jobs that are submitted
+to the job queue; and <code>TheSchwartz::Worker</code>, which is a
+role-type class modelling a particular ability that a worker
+is able to perform.</p></li>
+<li><p>New worker abilities are defined by subclassing
+<code>TheSchwartz::Worker</code> and defining your new functionality in
+a <code>work()</code> method. <code>work()</code> receives the job object from the
+queue as its only argument and does its stuff, marking the
+job as completed or failed after processing. A useful real
+example worker is <code>TheSchwartz::Worker::SendEmail</code> (also by
+Brad Fitzpatrick, and available on CPAN) for sending emails from
+TheSchwartz.</p></li>
+<li><p>Depending on your application, it may make sense for workers
+to just have a single ability, or for them to have multiple
+abilities and service more than one type of job. In the latter
+case, TheSchwartz tries to use unused abilities whenever it
+can to avoid certain kinds of jobs getting starved.</p></li>
+<li><p>You can also subclass <code>TheSchwartz</code> itself to modify the standard
+functionality, and I've found that useful where I've wanted more
+visibility of what workers are doing that you get out of the box.
+You don't appear at this point to be able to subclass
+<code>TheSchwartz::Job</code> however - TheSchwartz always uses this as the
+class when autovivifying jobs for workers.</p></li>
+<li><p>There are a bunch of other features I haven't played with yet,
+including job priorities, the ability to <em>coalesce</em> jobs into
+groups to be processed together, and the ability to delay jobs
+until a certain time.</p></li>
+</ul>
+
+<p>I've actually been using it to setup a job queue system for a cluster,
+which is a slightly different application that it was intended for,
+but so far it's been working really well.</p>
+
+<p>I'm still feeling like I'm still getting to grips with the breadth
+of things it could be used for though - more experimentation required.
+I'd be interested in hearing of examples of what people are using it
+for as well.</p>
+
+<p>Recommended.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Paying Bills]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/paying_bills"/>
+    <id>tag:openfusion.net,2008:/web/paying_bills</id>
+    <published>2008-03-05T00:00:00Z</published>
+    <updated>2008-03-05T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>Was thinking in the weekend about places where I waste time, areas of
+inefficiency in my extremely well-ordered life (<em>cough splutter</em>).</p>
+
+<p>One of the more obvious was bill handling. I receive paper bills during
+the month from the likes of Energy Australia, Sydney Water, David Jones,
+our local council for rates, etc. These all go into a pending file in the
+filing cabinet, in date order, and I then periodically check that file
+during the month and pay any bills that are coming due. If I get busy or
+forgetful I may miss a due date and pay a bill late. If a bill gets lost
+in the post I may not pay it at all. And the process is all dependent on
+me polling my billing file at some reasonable frequency.</p>
+
+<p>There are variants to this process too. Some of my friends do all their
+bills once a month, and just queue the payments in their bank accounts
+for future payment on or near the due date. That's a lower workload
+system than mine, but for some (mostly illogical) reason I find myself
+not really trusting future-dated bill payments in the same way as
+immediate ones.</p>
+
+<p>There's also a free (for users) service available in Australia called
+<a href="http://www.bpay.com.au/consumers/bpay_view/receivebills.aspx">BPay View</a>
+which allows you to receive your bills electronically directly into your
+internet banking account, and pay them from there. This is nice in that
+it removes the paper and data entry pieces of the problem, but it's
+still a pull model - I still have to remember to check the BPay View
+page periodically - and it's limited to vendors that have signed up for
+the program.</p>
+
+<p>As I see it, there are two main areas of friction in this process:</p>
+
+<ol>
+<li><p>using a pull model i.e. the process all being dependent on me
+remembering to check my bill status periodically and pay those that
+are coming due. My mental world is quite cluttered enough without
+having to remember administrivia like bills.</p></li>
+<li><p>the automation friction around paper-based or PDF-based bills,
+and the consequent data entry requirements, the scope for user
+errors, etc.</p></li>
+</ol>
+
+<p>BPay View mostly solves the second of these, but it's a solution that's
+closely coupled with your Internet Banking provider. This has security
+benefits, but it also limits you to your Internet Banking platform. For
+me, the first of these is a bigger issue, so I'd probably prefer a
+solution that was decoupled from my internet banking, and accept a few
+more issues with #2.</p>
+
+<p>So here's what I want:</p>
+
+<ul>
+<li><p>a billing service that receives bills from vendors on my behalf
+and enters them into its system. Ideally this is via email (or even
+a web service) and an XML bill attachment; in the real world it
+probably still involves paper bills and data entry for the short to
+medium term.</p></li>
+<li><p>a flexible notification system that pushes alerts to me when bills
+are due based on per-vendor criteria I configure. This should
+include at least options like email, IM, SMS, twitter, etc.
+Notifications could be fire-once or fire-until-acknowledged, as the
+user chooses.</p></li>
+<li><p>for bonus points, an easy method of transferring bills into my
+internet banking. The dumb solution is probably just a per-bill
+view from which I can cut and paste fields; smarter solutions
+would be great, but are probably dependent on the internet
+banking side. Or maybe we do some kind of per-vendor pay online
+magic, if it's possible to figure out the security side of not
+storing credit card info. Hmmm.</p></li>
+</ul>
+
+<p>That sounds pretty tractable. Anyone know anything like this?</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Site-Specific User Stylesheets]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/site_specific_user_stylesheets"/>
+    <id>tag:openfusion.net,2008:/web/site_specific_user_stylesheets</id>
+    <published>2008-01-16T00:00:00Z</published>
+    <updated>2008-01-16T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>I've been messing with user stylesheets the last couple of days, almost
+getting what I want, but not quite.</p>
+
+<p>I'm a happy little firefox user, but the stock firefox functionality in
+this area really isn't that useful. My gripes:</p>
+
+<ol>
+<li><p>first, firefox/mozilla seems to only support a single global user
+stylesheet, which gets huge and unwieldy awfully fast. Opera does
+this much better than firefox, I hear.</p></li>
+<li><p>because of this, to apply styles to a particular site you have to use
+a magic <code>@-moz-document domain</code> style modifier, and this doesn't
+seem to play nicely with <code>@media</code> modifiers, so afaict there doesn't seem
+to be a way of specifying print styles for a particular site, say.
+If I'm wrong about this, I'd be happy to hear about it.</p></li>
+<li><p>user stylesheets are local files, which means they don't follow me around
+across the different machines I use, and I don't get any
+network effects from the work of others, as is available using a
+'cloud' solution like <a href="https://addons.mozilla.org/en-US/firefox/addon/748">greasemonkey</a></p></li>
+<li><p>(more minor) I know it's to spec, but having to specify <code>!important</code>
+everywhere to force user styles to stick gets old fast</p></li>
+</ol>
+
+<p>As usual with firefox, there's an extension/add-on that does the job
+better though. The <a href="https://addons.mozilla.org/en-US/firefox/addon/2108">Stylish</a>
+extension - "Stylish is to CSS what Greasemonkey is to JavaScript" - does
+a pretty nice job of addressing (1) and some of (3) above (the network
+effects part), allowing you to import and manage multiple per-site
+stylesheets pretty nicely.</p>
+
+<p>My other quibbles remain, though. In particular, there doesn't seem to be
+a nice way of setting up media-specific per-site styles, which is a must-have,
+I think. I'd also really love a solution that would follow me across browsers,
+especially given the number of sites you might want to tweak is typically much
+larger than the number of extensions you typically have installed.</p>
+
+<p>Hmmmm.</p>
+]]></content>
+  </entry>
+  <entry>
+    <title><![CDATA[Transient RSS Feeds]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/web/transient_feeds"/>
+    <id>tag:openfusion.net,2007:/web/transient_feeds</id>
+    <published>2007-12-27T00:00:00Z</published>
+    <updated>2007-12-27T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>As the use of RSS and Atom becomes increasingly widespread (we have people
+talking about Syndication-Oriented Architecture now), it seems to me that
+one of the use cases that isn't particularly well covered off is transient
+or short-term feeds.</p>
+
+<p>In this category are things like short-term blogs (e.g. the feeds on the
+advent blogs I was reading this year:
+<a href="http://catalyst.perl.org/calendar">Catalyst 2007</a> and
+<a href="http://24ways.org">24 Ways 2007</a>), or comment feeds, for tracking the
+comments on a particular post.</p>
+
+<p>Transient feeds require at least the ability to auto-expire a feed after
+some period of time (e.g. 30 days after the last entry) or after a certain
+date, and secondarily, the ability to add feeds almost trivially to your
+newsreader (I'm currently just using the thunderbird news reader, which
+is reasonable, but requires about 5 clicks to add a feed).</p>
+
+<p>Anyone know of newsreaders that offer this functionality?</p>
+]]></content>
+  </entry>
+</feed>

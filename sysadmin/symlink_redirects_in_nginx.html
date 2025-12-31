@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="symlink_redirects_in_nginx" href="/sysadmin/symlink_redirects_in_nginx" title="Permalink: Symlink redirects in nginx">Symlink redirects in nginx</a></h2>
+<p class="story_meta"><span class="story_date">Wed 13 Feb 2019</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/nginx" title="Posts tagged 'nginx'">nginx</a></p>
+<p>Solved an interesting problem this week using <a href="https://www.nginx.com/">nginx</a>.</p>
+
+<p>We have an internal nginx webserver for distributing datasets with
+dated filenames, like <code>foobar-20190213.tar.gz</code>. We also create a symlink
+called <code>foobar-latest.tar.gz</code>, that is updated to point to the latest
+dataset each time a new version is released. This allows users to just
+use a fixed url to grab the latest release, rather than having to scrape
+the page to figure out which version is the latest.</p>
+
+<p>Which generally works well. However, one wrinkle is that when you download
+via the symlink you end up with a file named with the symlink filename
+(<code>foobar-latest.tar.gz</code>), rather than a dated one. For some use cases this
+is fine, but for others you actually want to know what version of the dataset
+you are using.</p>
+
+<p>What would be ideal would be a way to tell nginx to handle symlinks differently
+from other files. Specifically, if the requested file is a symlink, look up the
+file the symlink points to and issue a redirect to request that file. So you'd
+request <code>foobar-latest.tar.gz</code>, but you'd then be redirected to
+<code>foobar-20190213.tar.gz</code> instead. This gets you the best of both worlds - a
+fixed url to request, but a dated filename delivered. (If you don't need dated
+filenames, of course, you just save to a fixed name of your choice.)</p>
+
+<p>Nginx doesn't support this functionality directly, but it turns out it's pretty
+easy to configure - at least as long as your symlinks are strictly local (i.e.
+your target and your symlink both live in the same directory), and as long as you
+have the nginx embedded perl module included in your nginx install (the one from
+RHEL/CentOS EPEL does, for instance.)</p>
+
+<p>Here's how:</p>
+
+<p>1. Add a couple of helper directives in the <code>http</code> context (that's outside/as
+a sibling to your <code>server</code> section):</p>
+
+<pre><code># Setup a variable with the dirname of the current uri
+# cf. <a href="https://serverfault.com/questions/381545/how-to-extract-only-the-file-name-from-the-request-uri">https://serverfault.com/questions/381545/how-to-extract-only-the-file-name-from-the-request-uri</a>
+map $uri $uri_dirname {
+  ~^(?&lt;capture&gt;.*)/ $capture;
+}
+
+# Use the embedded perl module to return (relative) symlink target filenames
+# cf. <a href="https://serverfault.com/questions/305228/nginx-serve-the-latest-download">https://serverfault.com/questions/305228/nginx-serve-the-latest-download</a>
+perl_set $symlink_target_rel '
+  sub {
+    my $r = shift;
+    my $filename = $r-&gt;filename;
+    return "" if ! -l $filename;
+    my $target = readlink($filename);
+    $target =~ s!^.*/!!;    # strip path (if any)
+    return $target;
+  }
+';
+</code></pre>
+
+<p>2. In a <code>location</code> section (or similar), just add a test on <code>$symlink_target_rel</code>
+and issue a redirect using the variables we defined previously:</p>
+
+<pre><code>location / {
+  autoindex on;
+
+  # Symlink redirects FTW!
+  if ($symlink_target_rel != "") {
+    # Note this assumes that your symlink and target are in the same directory
+    return 301 <a href="https://www.example.com">https://www.example.com</a>$uri_dirname/$symlink_target_rel;
+  }
+}
+</code></pre>
+
+<p>Now when you make a request to a symlinked resource you get redirected instead to
+the target, but everything else is handled using the standard nginx pathways.</p>
+
+<pre><code>$ curl -i -X HEAD <a href="https://www.example.com/foobar/foobar-latest.tar.gz">https://www.example.com/foobar/foobar-latest.tar.gz</a>
+HTTP/1.1 301 Moved Permanently
+Server: nginx/1.12.2
+Date: Wed, 13 Feb 2019 05:23:11 GMT
+Location: <a href="https://www.example.com/foobar/foobar-20190213.tar.gz">https://www.example.com/foobar/foobar-20190213.tar.gz</a>
+</code></pre>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

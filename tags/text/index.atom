@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title><![CDATA[Gavin Carr's Hackery]]></title>
+  <subtitle><![CDATA[World disintermediation, one hack at a time]]></subtitle>
+  <link rel="self" href="http://www.openfusion.net/tags/text/index.atom"/>
+  <updated>2013-10-14T00:41:17Z</updated>
+  <author>
+    <name><![CDATA[Gavin Carr]]></name>
+  </author>
+  <id>tag:openfusion.net,2007:/tags/text/</id>
+  <generator uri="https://github.com/gavincarr/statik" version="0.1">Statik</generator>
+  <entry>
+    <title><![CDATA[Subtracting Text Files]]></title>
+    <link rel="alternate" type="text/html" href="http://www.openfusion.net/tips/substracting_text_files"/>
+    <id>tag:openfusion.net,2013:/tips/substracting_text_files</id>
+    <published>2013-03-22T00:00:00Z</published>
+    <updated>2013-03-22T00:00:00Z</updated>
+    <content type="html" xml:lang="en"><![CDATA[<p>This has bitten me a couple of times now, and each time I've had to
+re-google the utility and figure out the appropriate incantation. So
+note to self: to subtract text files use <code>comm(1)</code>.</p>
+
+<p>Input files have to be sorted, but <code>comm</code> accepts a <code>-</code> argument for
+stdin, so you can sort on the fly if you like.</p>
+
+<p>I also find the <code>-1 -2 -3</code> options pretty counter-intuitive, as they
+indicate what you want to <em>suppress</em>, when I seem to want to indicate
+what I want to <em>select</em>. But whatever.</p>
+
+<p>Here's the cheatsheet:</p>
+
+<pre class="sh_sh">
+FILE1=one.txt
+FILE2=two.txt
+
+# FILE1 - FILE2 (lines unique to FILE1)
+comm -23 $FILE1 $FILE2
+
+# FILE2 - FILE1 (lines unique to FILE2)
+comm -13 $FILE1 $FILE2
+
+# intersection (common lines)
+comm -12 $FILE1 $FILE2
+
+# xor (non-common lines, either FILE)
+comm -3 $FILE1 $FILE2
+# or without the column delimiters:
+comm -3 --output-delimiter=' ' $FILE1 $FILE2 | sed 's/^ *//'
+
+# union (all lines)
+comm $FILE1 $FILE2
+# or without the column delimiters:
+comm --output-delimiter=' ' $FILE1 $FILE2 | sed 's/^ *//'
+</pre>
+]]></content>
+  </entry>
+</feed>

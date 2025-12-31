@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="mongo_upgrade" href="/sysadmin/mongo_upgrade" title="Permalink: MongoDB Database Upgrades">MongoDB Database Upgrades</a></h2>
+<p class="story_meta"><span class="story_date">Sat 28 Jul 2018</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/sysadmin" title="Posts tagged 'sysadmin'">sysadmin</a>, <a rel="tag" href="/tags/mongodb" title="Posts tagged 'mongodb'">mongodb</a></p>
+<p>I've been doing a few upgrades of old standalone (not replica set)
+mongodb databases lately, taking them from 2.6, 3.0, or 3.2 up to 3.6.
+Here's my upgrade process on RHEL/CentOS, which has been working pretty
+smoothly (cf. the mongodb notes here: <a href="https://docs.mongodb.com/manual/tutorial/change-standalone-wiredtiger/">https://docs.mongodb.com/manual/tutorial/change-standalone-wiredtiger/</a>).</p>
+
+<p>First, the WiredTiger storage engine (the default since mongodb 3.2)
+"strongly" recommends using the <code>xfs</code> filesystem on linux, rather than
+<code>ext4</code> (see <a href="https://docs.mongodb.com/manual/administration/production-notes/#prod-notes-linux-file-system">https://docs.mongodb.com/manual/administration/production-notes/#prod-notes-linux-file-system</a>
+for details). So the first thing to do is reorganise your disk to make
+sure you have an xfs filesystem available to hold your upgraded database.
+If you have the disk space, this may be reasonably straightforward; if
+you don't, it's a serious PITA.</p>
+
+<p>Once your filesystems are sorted, here's the upgrade procedure.</p>
+
+<p>1. Take a full <code>mongodump</code> of all your databases</p>
+
+<pre class="sh_sh">
+cd /data    # Any path with plenty of disk available
+for $DB in db1 db2 db3; do
+mongodump -d $DB -o mongodump-$DB-$(date +%Y%m%d)
+done
+</pre>
+
+<p>2. Shut the current <code>mongod</code> down</p>
+
+<pre class="sh_sh">
+systemctl stop mongod
+# Save the current mongodb.conf for reference
+mv /etc/mongodb.conf /etc/mongod.conf.rpmsave
+</pre>
+
+<p>3. Hide the current /var/lib/mongo directory to avoid getting confused later.
+Create your new mongo directory on the xfs filesystem you've prepared e.g. <code>/opt</code>.</p>
+
+<pre class="sh_sh">
+cd /var/lib
+mv mongo mongo-old
+# Create new mongo directory on your (new?) xfs filesytem
+mkdir /opt/mongo
+chown mongod:mongod /opt/mongo
+</pre>
+
+<p>4. Upgrade to mongo v3.6</p>
+
+<pre class="sh_sh">
+vi /etc/yum.repos.d/mongodb.repo
+
+# Add the following section, and disable any other mongodb repos you might have
+[mongodb-org-3.6]
+name=MongoDB 3.6 Repository
+baseurl=<a href="https://repo.mongodb.org/yum/redhat/">https://repo.mongodb.org/yum/redhat/</a>$releasever/mongodb-org/3.6/x86_64/
+gpgcheck=1
+enabled=1
+gpgkey=<a href="https://www.mongodb.org/static/pgp/server-3.6.asc">https://www.mongodb.org/static/pgp/server-3.6.asc</a>
+
+# Then do a yum update on the mongodb packages
+yum update mongodb-org-{server,tools,shell}
+</pre>
+
+<p>5. Check/modify the new <code>mongod.conf</code>. See <a href="https://docs.mongodb.com/v3.6/reference/configuration-options/">https://docs.mongodb.com/v3.6/reference/configuration-options/</a>
+for all the details on the 3.6 config file options. In particular, <code>dbPath</code> should point
+to the new xfs-based mongo directory you created in (3) above.</p>
+
+<pre class="sh_sh">
+vi /etc/mongod.conf
+
+# Your 'storage' settings should look something like this:
+storage:
+  dbPath: /opt/mongo
+  journal:
+    enabled: true
+  engine: "wiredTiger"
+  wiredTiger:
+    collectionConfig:
+      blockCompressor: snappy
+    indexConfig:
+      prefixCompression: true
+</pre>
+
+<p>6. Restart <code>mongod</code></p>
+
+<pre class="sh_sh">
+systemctl daemon-reload
+systemctl enable mongod
+systemctl start mongod
+systemctl status mongod
+</pre>
+
+<p>7. If all looks good, reload the <code>mongodump</code> data from (1):</p>
+
+<pre class="sh_sh">
+cd /data
+for $DB in db1 db2 db3; do
+mongorestore --drop mongodump-$DB-$(date +%Y%m%d)
+done
+</pre>
+
+<p>All done!</p>
+
+<p>These are the basics anyway. This doesn't cover configuring access control on your
+new database, or wrangling SELinux permissions on your database directory, but if
+you're doing those currently you should be able to figure those out.</p>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

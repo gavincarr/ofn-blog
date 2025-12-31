@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hackery</title>
+<link rel="alternate" type="application/atom+xml" title="Hackery feed" href="/index.atom" />
+<link rel="icon" type="image/png" href="/public/images/avatar_favicon.png">
+<link rel="stylesheet" href="/public/css/sh_hackery.css" type="text/css" />
+<link rel="stylesheet" href="/public/css/main.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/public/css/print.css" type="text/css" media="print" />
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="head">
+<h1><a href="/">Hackery</a></h1>
+<p id="tagline" class="h2">World disintermediation, one hack at a time</p>
+<p id="author" class="h2"><a href="/about.html" title="About me">Gavin Carr</a></p>
+</div>
+
+
+<div id="main">
+
+<div class="post">
+<h2><a rel="bookmark" id="top_bash_alias_functions" href="/tips/top_bash_alias_functions" title="Permalink: Top 5 Bash Functions">Top 5 Bash Functions</a></h2>
+<p class="story_meta"><span class="story_date">Fri 06 Aug 2021</span></p>
+<p class="story_meta">Tags: <a rel="tag" href="/tags/bash" title="Posts tagged 'bash'">bash</a>, <a rel="tag" href="/tags/linux" title="Posts tagged 'linux'">linux</a></p>
+<p>Here are a few bash functions that I find myself using all the time.</p>
+
+<p>Functions are great where you have something that's slightly more
+complex than an alias, or wants to parse out its arguments, but they
+aren't big enough to turn into a proper script. Drop these into your
+<code>~/.bashrc</code> file (and <code>source ~/.bashrc</code>) and you're good to go!</p>
+
+<p>Hope one or two of these are helpful/interesting.</p>
+
+<p>1. <strong>ssht</strong></p>
+
+<p>Only came across this one fairly recently, but it's nice - you can
+combine the joys of <code>ssh</code> and <code>tmux</code> to drop you automagically into
+a given named session - I use <code>sshgc</code> (with my initials), so as
+not to clobber anyone else's session. (Because <code>ssh</code> and <em>then</em>
+<code>tmux attach</code> is so much typing!) </p>
+
+<pre class="sh_sh">
+ssht() {
+  local SESSION_NAME=sshgc
+  command ssh -t "$1" tmux new-session -A -s $SESSION_NAME
+}
+</pre>
+
+<p>2. <strong>lead</strong></p>
+
+<p><code>lead</code> is a combination of <code>ls -l</code> and <code>head</code>, showing you the most
+recent N files in the given (or current) directory:</p>
+
+<pre class="sh_sh">
+lead() {
+  command ls -lt "$1" | head -n ${2:-30}
+}
+</pre>
+
+<p>Or if you're using <a href="https://github.com/ogham/exa">exa</a> instead of <code>ls</code>,
+you can use:</p>
+
+<pre class="sh_sh">
+lead() {
+  command exa -l -s newest -r --git --color always "$1" | head -n ${2:-30}
+}
+</pre>
+
+<p>Usage:</p>
+
+<pre class="sh_sh">
+# Show the 30 most recent items in the current directory
+lead
+# Show the 30 most recent items in the given directory
+lead /etc
+# Show the 50 most recent items in the current directory
+lead . 50
+</pre>
+
+<p>3. <strong>l1</strong></p>
+
+<p>This ("lowercase L - one", in case it's hard to read) is similar
+in spirit to <code>lead</code>, but it just returns the filename of the most
+recently modifiem item in the current directory.</p>
+
+<pre class="sh_sh">
+l1() {
+  command ls -t | head -n1
+}
+</pre>
+
+<p>This can be used in places where you'd use bash's <code>!$</code> e.g. to edit
+or view some file you just created:</p>
+
+<pre class="sh_sh">
+solve_the_meaning_of_life &gt;| meaning.txt
+cat !$
+42!
+# OR: cat `l1`
+</pre>
+
+<p>But <code>l1</code> can also be used in situations where the filename <em>isn't</em>
+present in the previous command. For instance, I have a script that
+produces a pdf invoice from a given text file, where the pdf name is
+auto-derived from the text file name. With <code>l1</code>, I can just do:</p>
+
+<pre class="sh_sh">
+invoice ~/Invoices/cust/Hours.2107
+evince `l1`
+</pre>
+
+<p>4. <strong>xtitle</strong></p>
+
+<p>This is a cute hack that lets you set the title of your terminal to
+the first argument that doesn't being with a '-':</p>
+
+<pre class="sh_sh">
+function xtitle() {
+  if [ -n "$DISPLAY" ]; then
+    # Try and prune arguments that look like options
+    while [ "${1:0:1}" == '-' ]; do
+      shift
+    done
+    TITLE=${1:-${HOSTNAME%%.*}}
+    echo -ne "\033]0;"$TITLE"\007"
+  fi
+}
+</pre>
+
+<p>Usage:</p>
+
+<pre class="sh_sh">
+# Set your terminal title to 'foo'
+xtitle foo
+# Set your terminal title to the first label of your hostname
+xtitle
+</pre>
+
+<p>I find this nice to use with <code>ssh</code> (or with <code>ssht</code> above) e.g.</p>
+
+<pre class="sh_sh">
+function ssh() {
+  xtitle "$@"
+  command ssh -t "$@"
+  local RC=$?
+  xtitle
+  return $RC
+}
+</pre>
+
+<p>This (hopefully) sets your terminal title to the hostname you're ssh-ing
+to, and then resets it when you exit.</p>
+
+<p>5. <strong>line</strong></p>
+
+<p>This function lets you select a particular line or set of lines from a
+text file:</p>
+
+<pre class="sh_sh">
+function line() {
+  # Usage: line &lt;line&gt; [&lt;window&gt;] [&lt;file&gt;]
+  local LINE=$1
+  shift
+  local WINDOW=1
+  local LEN=$LINE
+  if [[ "$1" =~ ^[0-9][0-9]*$ ]]; then
+    WINDOW=$1
+    LEN=$(( $LINE + $WINDOW/2 ))
+    shift
+  fi
+  head -n "$LEN" "$@" | tail -n "$WINDOW"
+}
+</pre>
+
+<p>Usage:</p>
+
+<pre class="sh_sh">
+# Selecting from a file of line numbers:
+$ line 5 lines.txt
+This is line 5
+$ line 5 3 lines.txt
+This is line 4
+This is line 5
+This is line 6
+$ line 10 6 lines.txt
+This is line 8
+This is line 9
+This is line 10
+This is line 11
+This is line 12
+This is line 13
+</pre>
+
+<p><strong>And a bonus alias:</strong></p>
+
+<pre class="sh_bashrc">
+alias bashrc="$EDITOR ~/.bashrc &amp;&amp; source ~/.bashrc`
+</pre>
+<div id="disqus_thread"></div><script type="text/javascript" src="http://disqus.com/forums/hackery/embed.js"></script><noscript><a href="http://hackery.disqus.com/?url=ref">View the discussion thread.</a></noscript><a href="http://disqus.com" class="dsq-brlink">blog comments powered by <span class="logo-disqus">Disqus</span></a>
+</div>
+
+</div><!-- #main -->
+
+
+</div><!-- #container -->
+
+<script type="text/javascript" src="/public/js/sh_main.min.js"></script>
+<script type="text/javascript">sh_highlightDocument('/public/js/', '.min.js')</script>
+
+<script type="text/javascript">
+//<![CDATA[
+(function() {
+        var links = document.getElementsByTagName('a');
+        var query = '?';
+        for(var i = 0; i < links.length; i++) {
+            if(links[i].href.indexOf('#disqus_thread') >= 0) {
+                query += 'url' + i + '=' + encodeURIComponent(links[i].href) + '&';
+            }
+        }
+        document.write('<script charset="utf-8" type="text/javascript" src="http://disqus.com/forums/hackery/get_num_replies.js' + query + '"></' + 'script>');
+    })();
+//]]>
+</script>
+
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-8455902-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>
